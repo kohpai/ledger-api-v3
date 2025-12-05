@@ -1,8 +1,8 @@
 # TODO
 
-- [ ] Initialize a wallet
-- [ ] Deposit to a wallet with a category
-- [ ] Withdraw from a wallet with a category
+- [ ] Initialize a account
+- [ ] Deposit to a account with a category
+- [ ] Withdraw from a account with a category
 - [ ] Dynamic categories
-- [ ] Transfer between wallets
+- [ ] Transfer between accounts
 - [ ] Generate reports from transactions
