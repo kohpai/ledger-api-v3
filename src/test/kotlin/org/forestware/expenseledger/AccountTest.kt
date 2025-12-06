@@ -18,22 +18,13 @@ class AccountTest {
     @CsvSource(
         "109, 20",
         "-109, 30",
-    )
-    fun depositLongAmount_deposit_amountIsUpdated(amount: Long, balance: Long) {
-        val account = Account(balance)
-        account.deposit(amount)
-        assertEquals(
-            BigDecimal(amount).plus(BigDecimal(balance)),
-            account.balance,
-        )
-    }
-
-    @ParameterizedTest
-    @CsvSource(
         "128.82, 18.56",
         "-128.82, -19.34",
     )
-    fun depositDoubleAmount_deposit_amountIsUpdated(amount: Double, balance: Double) {
+    fun depositNumberAmount_deposit_amountIsUpdated(
+        amount: Double,
+        balance: Double
+    ) {
         val account = Account(balance)
         account.deposit(amount)
         assertEquals(

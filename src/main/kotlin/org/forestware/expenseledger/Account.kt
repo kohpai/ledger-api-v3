@@ -4,8 +4,7 @@ import java.math.BigDecimal
 
 class Account(balance: BigDecimal) {
     constructor() : this(BigDecimal.ZERO)
-    constructor(balance: Long) : this(BigDecimal(balance))
-    constructor(balance: Double) : this(BigDecimal(balance))
+    constructor(balance: Number) : this(BigDecimal(balance.toDouble()))
 
     var balance: BigDecimal = balance
         private set
@@ -14,8 +13,8 @@ class Account(balance: BigDecimal) {
         balance = balance.plus(amount)
     }
 
-    fun deposit(amount: Long) {
-        balance = balance.plus(BigDecimal(amount))
+    fun deposit(amount: Number) {
+        balance = balance.plus(BigDecimal(amount.toDouble()))
     }
 
     fun deposit(amount: Double) {
