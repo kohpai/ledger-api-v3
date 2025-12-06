@@ -2,26 +2,16 @@ package org.forestware.expenseledger
 
 import java.math.BigDecimal
 
-abstract class Transaction(val amount: BigDecimal) {
-    override fun equals(other: Any?): Boolean =
-        other is Transaction && other.amount == amount
-}
+abstract class Transaction(open val amount: BigDecimal)
 
-class Income(amount: BigDecimal, val to: Account) : Transaction(amount) {
-    override fun equals(other: Any?): Boolean =
-        other is Income && super.equals(other) && other.to == to
-}
+data class Income(override val amount: BigDecimal, val to: Account) :
+    Transaction(amount)
 
-class Expense(amount: BigDecimal, val from: Account) : Transaction(amount) {
-    override fun equals(other: Any?): Boolean =
-        other is Expense && super.equals(other) && other.from == from
-}
+data class Expense(override val amount: BigDecimal, val from: Account) :
+    Transaction(amount)
 
-class Transfer(amount: BigDecimal, val from: Account, val to: Account) :
-    Transaction(amount) {
-    override fun equals(other: Any?): Boolean =
-        other is Transfer &&
-            super.equals(other) &&
-            other.from == from &&
-            other.to == to
-}
+data class Transfer(
+    override val amount: BigDecimal,
+    val from: Account,
+    val to: Account
+) : Transaction(amount)
