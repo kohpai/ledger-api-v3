@@ -50,6 +50,13 @@ class AccountTest {
         )
     }
 
+    @Test
+    fun withdrawEmptyAccount_withdraw_balanceIsUpdated() {
+        val account = Account()
+        account.withdraw(100)
+        assertEquals(BigDecimal(100).negate(), account.balance)
+    }
+
     @ParameterizedTest
     @CsvSource(
         "109, 20",
