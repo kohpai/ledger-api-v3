@@ -11,7 +11,7 @@ class AccountTest {
     fun depositEmptyAccount_deposit_balanceIsUpdated() {
         val account = Account()
         account.deposit(100)
-        assertEquals(BigDecimal(100), account.getBalance())
+        assertEquals(BigDecimal(100), account.balance)
     }
 
     @ParameterizedTest
@@ -24,7 +24,7 @@ class AccountTest {
         account.deposit(amount)
         assertEquals(
             BigDecimal(amount).plus(BigDecimal(balance)),
-            account.getBalance(),
+            account.balance,
         )
     }
 
@@ -38,7 +38,7 @@ class AccountTest {
         account.deposit(amount)
         assertEquals(
             BigDecimal(amount).plus(BigDecimal(balance)),
-            account.getBalance(),
+            account.balance,
         )
     }
 
@@ -52,7 +52,7 @@ class AccountTest {
         account.deposit(amount)
         assertEquals(
             amount.plus(balance),
-            account.getBalance(),
+            account.balance,
         )
     }
 }
