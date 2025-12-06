@@ -8,7 +8,7 @@ import java.math.BigDecimal
 
 class AccountTest {
     @Test
-    fun depositEmptyAccount_deposit_balanceIsUpdated() {
+    fun emptyAccount_deposit_balanceIsUpdated() {
         val account = Account()
         account.deposit(100)
         assertEquals(BigDecimal(100), account.balance)
@@ -21,7 +21,7 @@ class AccountTest {
         "128.82, 18.56",
         "-128.82, -19.34",
     )
-    fun depositNumberAmount_deposit_amountIsUpdated(
+    fun numberAmount_deposit_amountIsUpdated(
         amount: Double,
         balance: Double
     ) {
@@ -38,7 +38,7 @@ class AccountTest {
         "360.60, 9",
         "-360.60, 10",
     )
-    fun depositBigDecimalAmount_deposit_amountIsUpdated(
+    fun bigDecimalAmount_deposit_amountIsUpdated(
         amount: BigDecimal,
         balance: BigDecimal
     ) {
@@ -51,7 +51,7 @@ class AccountTest {
     }
 
     @Test
-    fun withdrawEmptyAccount_withdraw_balanceIsUpdated() {
+    fun emptyAccount_withdraw_balanceIsUpdated() {
         val account = Account()
         account.withdraw(100)
         assertEquals(BigDecimal(100).negate(), account.balance)
@@ -64,7 +64,7 @@ class AccountTest {
         "128.82, 18.56",
         "-128.82, -19.34",
     )
-    fun withdrawNumberAmount_withdraw_amountIsUpdated(
+    fun numberAmount_withdraw_amountIsUpdated(
         amount: Double,
         balance: Double,
     ) {
@@ -81,7 +81,7 @@ class AccountTest {
         "360.60, 9",
         "-360.60, 10",
     )
-    fun withdrawBigDecimalAmount_withdraw_amountIsUpdated(
+    fun bigDecimalAmount_withdraw_amountIsUpdated(
         amount: BigDecimal,
         balance: BigDecimal
     ) {
