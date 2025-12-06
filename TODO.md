@@ -1,8 +1,9 @@
 # TODO
 
-- [ ] Initialize a account
-- [ ] Deposit to a account with a category
-- [ ] Withdraw from a account with a category
+- [x] Initialize an account
+- [x] Deposit to an account
+- [ ] Deposit to an account with a category
+- [ ] Withdraw from an account with a category
 - [ ] Dynamic categories
 - [ ] Transfer between accounts
 - [ ] Generate reports from transactions
