@@ -126,4 +126,19 @@ class AccountTest {
         assertEquals(Expense::class, lastTransaction::class)
         assertEquals(amount, lastTransaction.amount)
     }
+
+    @Test
+    fun preExistingTransactions_deposit_transactionsAreAppended() {
+        val tmpAccount = Account(BigDecimal(100))
+        val transactions = listOf(Expense(BigDecimal(10), tmpAccount))
+        val account = Account(transactions = transactions)
+        account.deposit(20)
+        val recordedTransactions = account.transactions
+        assertEquals(2, recordedTransactions.size)
+        assertEquals(transactions.first(), recordedTransactions.first())
+        assertEquals(
+            Income(BigDecimal(20), account),
+            recordedTransactions.last(),
+        )
+    }
 }
