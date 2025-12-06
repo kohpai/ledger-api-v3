@@ -17,7 +17,11 @@ class Account(balance: BigDecimal) {
         balance = balance.plus(BigDecimal(amount.toDouble()))
     }
 
-    fun deposit(amount: Double) {
-        balance = balance.plus(BigDecimal(amount))
+    fun withdraw(amount: BigDecimal) {
+        balance = balance.minus(amount)
+    }
+
+    fun withdraw(amount: Number) {
+        balance = balance.minus(BigDecimal(amount.toDouble()))
     }
 }
