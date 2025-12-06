@@ -8,10 +8,15 @@ import java.math.BigDecimal
 
 class AccountTest {
     @Test
-    fun emptyAccount_deposit_balanceIsUpdated() {
+    fun emptyAccount_deposit_balanceIsUpdatedAndTransactionIsRecorded() {
         val account = Account()
         account.deposit(100)
         assertEquals(BigDecimal(100), account.balance)
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Income::class, lastTransaction::class)
+        assertEquals(BigDecimal(100), lastTransaction.amount)
     }
 
     @ParameterizedTest
@@ -21,7 +26,7 @@ class AccountTest {
         "128.82, 18.56",
         "-128.82, -19.34",
     )
-    fun numberAmount_deposit_amountIsUpdated(
+    fun numberAmount_deposit_amountIsUpdatedAndTransactionIsRecorded(
         amount: Double,
         balance: Double
     ) {
@@ -31,6 +36,11 @@ class AccountTest {
             BigDecimal(amount).plus(BigDecimal(balance)),
             account.balance,
         )
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Income::class, lastTransaction::class)
+        assertEquals(BigDecimal(amount), lastTransaction.amount)
     }
 
     @ParameterizedTest
@@ -38,7 +48,7 @@ class AccountTest {
         "360.60, 9",
         "-360.60, 10",
     )
-    fun bigDecimalAmount_deposit_amountIsUpdated(
+    fun bigDecimalAmount_deposit_amountIsUpdatedAndTransactionIsRecorded(
         amount: BigDecimal,
         balance: BigDecimal
     ) {
@@ -48,13 +58,25 @@ class AccountTest {
             amount.plus(balance),
             account.balance,
         )
+
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Income::class, lastTransaction::class)
+        assertEquals(amount, lastTransaction.amount)
     }
 
     @Test
-    fun emptyAccount_withdraw_balanceIsUpdated() {
+    fun emptyAccount_withdraw_balanceIsUpdatedAndTransactionIsRecorded() {
         val account = Account()
         account.withdraw(100)
         assertEquals(BigDecimal(100).negate(), account.balance)
+
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Expense::class, lastTransaction::class)
+        assertEquals(BigDecimal(100), lastTransaction.amount)
     }
 
     @ParameterizedTest
@@ -64,7 +86,7 @@ class AccountTest {
         "128.82, 18.56",
         "-128.82, -19.34",
     )
-    fun numberAmount_withdraw_amountIsUpdated(
+    fun numberAmount_withdraw_amountIsUpdatedAndTransactionIsRecorded(
         amount: Double,
         balance: Double,
     ) {
@@ -74,6 +96,12 @@ class AccountTest {
             BigDecimal(balance).minus(BigDecimal(amount)),
             account.balance,
         )
+
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Expense::class, lastTransaction::class)
+        assertEquals(BigDecimal(amount), lastTransaction.amount)
     }
 
     @ParameterizedTest
@@ -81,7 +109,7 @@ class AccountTest {
         "360.60, 9",
         "-360.60, 10",
     )
-    fun bigDecimalAmount_withdraw_amountIsUpdated(
+    fun bigDecimalAmount_withdraw_amountIsUpdatedAndTransactionIsRecorded(
         amount: BigDecimal,
         balance: BigDecimal
     ) {
@@ -91,5 +119,11 @@ class AccountTest {
             balance.minus(amount),
             account.balance,
         )
+
+        assertEquals(1, account.transactions.size)
+
+        val lastTransaction = account.transactions.last()
+        assertEquals(Expense::class, lastTransaction::class)
+        assertEquals(amount, lastTransaction.amount)
     }
 }
