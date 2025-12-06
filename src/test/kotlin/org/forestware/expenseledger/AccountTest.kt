@@ -38,7 +38,10 @@ class AccountTest {
         "360.60, 9",
         "-360.60, 10",
     )
-    fun depositBigDecimalAmount_deposit_amountIsUpdated(amount: BigDecimal, balance: BigDecimal) {
+    fun depositBigDecimalAmount_deposit_amountIsUpdated(
+        amount: BigDecimal,
+        balance: BigDecimal
+    ) {
         val account = Account(balance)
         account.deposit(amount)
         assertEquals(
