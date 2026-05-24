@@ -52,7 +52,7 @@ class TransactionTest {
 
     @Test
     fun createTransfer_differentCurrenciesToAccount_exceptionThrown() {
-        val amount = Money(100, Currency.EUR)
+        val amount = Money(100, Currency.USD)
         val convertedAmount = Money(100, Currency.USD)
 
         assertThrows(CurrencyMismatchException::class.java) {
