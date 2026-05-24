@@ -1,5 +1,8 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.transaction
 
+import org.forestware.expenseledger.Account
+import org.forestware.expenseledger.Currency
+import org.forestware.expenseledger.Money
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +14,8 @@ class TransferTest {
     fun commit_uncommittedTransfer_accountsUpdated() {
         val fromAccount = Account("Source", Money(100.0, Currency.USD))
         val toAccount = Account("Destination", Money(0.0, Currency.USD))
-        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+        val transfer =
+            Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
 
         transfer.commit()
 
@@ -24,7 +28,8 @@ class TransferTest {
     fun commit_committedTransfer_throwsException() {
         val fromAccount = Account("Source", Money(100.0, Currency.USD))
         val toAccount = Account("Destination", Money(0.0, Currency.USD))
-        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+        val transfer =
+            Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
 
         transfer.commit()
 
@@ -35,7 +40,8 @@ class TransferTest {
     fun rollBack_committedTransfer_accountsRestored() {
         val fromAccount = Account("Source", Money(100.0, Currency.USD))
         val toAccount = Account("Destination", Money(0.0, Currency.USD))
-        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+        val transfer =
+            Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
 
         transfer.commit()
         transfer.rollBack()
@@ -49,7 +55,8 @@ class TransferTest {
     fun rollBack_uncommittedTransfer_throwsException() {
         val fromAccount = Account("Source", Money(100.0, Currency.USD))
         val toAccount = Account("Destination", Money(0.0, Currency.USD))
-        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+        val transfer =
+            Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
 
         assertThrows<TransactionException> { transfer.rollBack() }
     }

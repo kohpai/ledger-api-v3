@@ -1,5 +1,9 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.transaction
 
+import org.forestware.expenseledger.Account
+import org.forestware.expenseledger.Currency
+import org.forestware.expenseledger.CurrencyMismatchException
+import org.forestware.expenseledger.Money
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 

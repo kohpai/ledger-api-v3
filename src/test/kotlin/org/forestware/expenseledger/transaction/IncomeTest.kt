@@ -1,5 +1,8 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.transaction
 
+import org.forestware.expenseledger.Account
+import org.forestware.expenseledger.Currency
+import org.forestware.expenseledger.Money
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals

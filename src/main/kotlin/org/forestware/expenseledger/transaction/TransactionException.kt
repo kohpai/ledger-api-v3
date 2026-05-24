@@ -1,4 +1,4 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.transaction
 
 open class TransactionException(
     message: String,
