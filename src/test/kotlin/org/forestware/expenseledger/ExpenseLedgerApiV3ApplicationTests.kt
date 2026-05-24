@@ -11,5 +11,4 @@ class ExpenseLedgerApiV3ApplicationTests {
     @Test
     fun contextLoads() {
     }
-
 }

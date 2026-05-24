@@ -20,7 +20,7 @@ data class Money(
         if (currency != other.currency) {
             throw CurrencyMismatchException(
                 expected = currency,
-                actual = other.currency
+                actual = other.currency,
             )
         }
         return Money(amount + other.amount, currency)
@@ -30,13 +30,11 @@ data class Money(
         if (currency != other.currency) {
             throw CurrencyMismatchException(
                 expected = currency,
-                actual = other.currency
+                actual = other.currency,
             )
         }
         return Money(amount - other.amount, currency)
     }
 
-    override fun toString(): String {
-        return "$amount$currency"
-    }
+    override fun toString(): String = "$amount$currency"
 }
