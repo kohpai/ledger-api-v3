@@ -1,17 +1,67 @@
 package org.forestware.expenseledger
 
-import java.math.BigDecimal
+interface Transaction {
+    val amount: Money
+}
 
-abstract class Transaction(open val amount: BigDecimal)
+data class Expense(
+    override val amount: Money,
+    val from: Account,
+) : Transaction {
+    init {
+        if (amount.currency != from.balance.currency) {
+            throw CurrencyMismatchException(
+                expected = from.balance.currency,
+                actual = amount.currency,
+            )
+        }
+    }
+}
 
-data class Income(override val amount: BigDecimal, val to: Account) :
-    Transaction(amount)
-
-data class Expense(override val amount: BigDecimal, val from: Account) :
-    Transaction(amount)
+data class Income(
+    override val amount: Money,
+    val to: Account,
+) : Transaction {
+    init {
+        if (amount.currency != to.balance.currency) {
+            throw CurrencyMismatchException(
+                expected = to.balance.currency,
+                actual = amount.currency,
+            )
+        }
+    }
+}
 
 data class Transfer(
-    override val amount: BigDecimal,
+    override val amount: Money,
     val from: Account,
-    val to: Account
-) : Transaction(amount)
+    val to: Account,
+    val convertedAmount: Money? = null,
+) : Transaction {
+    init {
+        if (amount.currency != from.balance.currency) {
+            throw CurrencyMismatchException(
+                expected = from.balance.currency,
+                actual = amount.currency,
+            )
+        }
+
+        if (from.balance.currency != to.balance.currency) {
+            if (convertedAmount == null) {
+                throw TransferException(
+                    "convertedAmount is null for transferring between " +
+                        "different currencies. Transferring between " +
+                        "different currencies requires providing " +
+                        "convertedAmount.",
+                )
+            }
+
+            if (convertedAmount.currency != to.balance.currency) {
+                throw CurrencyMismatchException(
+                    expected = to.balance.currency,
+                    actual = convertedAmount.currency,
+                )
+            }
+        }
+    }
+}

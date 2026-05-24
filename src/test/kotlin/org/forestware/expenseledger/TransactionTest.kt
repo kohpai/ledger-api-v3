@@ -1,0 +1,55 @@
+package org.forestware.expenseledger
+
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+class TransactionTest {
+    private val fromAccount = Account("From Account", Money(0, Currency.USD))
+    private val toAccount = Account("To Account", Money(0, Currency.JPY))
+
+    @Test
+    fun createExpense_differentCurrencies_exceptionThrown() {
+        val amount = Money(100, Currency.THB)
+
+        assertThrows(CurrencyMismatchException::class.java) {
+            Expense(amount, fromAccount)
+        }
+    }
+
+    @Test
+    fun createIncome_differentCurrencies_exceptionThrown() {
+        val amount = Money(100, Currency.EUR)
+
+        assertThrows(CurrencyMismatchException::class.java) {
+            Income(amount, toAccount)
+        }
+    }
+
+    @Test
+    fun createTransfer_differentCurrenciesFromAccount_exceptionThrown() {
+        val amount = Money(100, Currency.THB)
+
+        assertThrows(CurrencyMismatchException::class.java) {
+            Transfer(amount, fromAccount, toAccount)
+        }
+    }
+
+    @Test
+    fun createTransfer_differentCurrenciesToAccount_exceptionThrown() {
+        val amount = Money(100, Currency.EUR)
+        val convertedAmount = Money(100, Currency.USD)
+
+        assertThrows(CurrencyMismatchException::class.java) {
+            Transfer(amount, fromAccount, toAccount, convertedAmount)
+        }
+    }
+
+    @Test
+    fun createTransfer_differentCurrenciesButConvertedAmountNotProvided_exceptionThrown() {
+        val amount = Money(100, Currency.USD)
+
+        assertThrows(TransferException::class.java) {
+            Transfer(amount, fromAccount, toAccount)
+        }
+    }
+}
