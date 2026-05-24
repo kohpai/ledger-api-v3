@@ -1,0 +1,56 @@
+package org.forestware.expenseledger
+
+import org.junit.jupiter.api.assertThrows
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class TransferTest {
+    @Test
+    fun commit_uncommittedTransfer_accountsUpdated() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+
+        transfer.commit()
+
+        assertEquals(Money(50.0, Currency.USD), fromAccount.balance)
+        assertEquals(Money(50.0, Currency.USD), toAccount.balance)
+        assertTrue(transfer.isCommitted)
+    }
+
+    @Test
+    fun commit_committedTransfer_throwsException() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+
+        transfer.commit()
+
+        assertThrows<TransactionException> { transfer.commit() }
+    }
+
+    @Test
+    fun rollBack_committedTransfer_accountsRestored() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+
+        transfer.commit()
+        transfer.rollBack()
+
+        assertEquals(Money(100.0, Currency.USD), fromAccount.balance)
+        assertEquals(Money(0.0, Currency.USD), toAccount.balance)
+        assertFalse(transfer.isCommitted)
+    }
+
+    @Test
+    fun rollBack_uncommittedTransfer_throwsException() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(Money(50.0, Currency.USD), fromAccount, toAccount)
+
+        assertThrows<TransactionException> { transfer.rollBack() }
+    }
+}
