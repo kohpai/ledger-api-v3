@@ -1,44 +1,31 @@
 package org.forestware.expenseledger
 
-import java.math.BigDecimal
-
 class Account(
-    balance: BigDecimal = BigDecimal.ZERO,
-    transactions: List<Transaction> = emptyList(),
+    val name: String,
+    private var _balance: Money,
 ) {
-    constructor(
-        balance: Number,
-        transactions: List<Transaction> = emptyList(),
-    ) : this(BigDecimal(balance.toDouble()), transactions)
-
-    private var _balance: BigDecimal = balance
-    private val _transactions = transactions.toMutableList()
-
-    val balance: BigDecimal
+    val balance: Money
         get() = _balance
 
-    val transactions: List<Transaction>
-        get() = _transactions.toList()
-
-    fun deposit(amount: BigDecimal) {
+    fun deposit(amount: Money) {
+        if (amount.currency != _balance.currency) {
+            throw CurrencyMismatchException(
+                expected = _balance.currency,
+                actual = amount.currency,
+            )
+        }
         _balance += amount
-        _transactions.add(Income(amount, this))
     }
 
-    fun deposit(amount: Number) {
-        val amountDouble = amount.toDouble()
-        _balance += BigDecimal(amountDouble)
-        _transactions.add(Income(BigDecimal(amountDouble), this))
-    }
-
-    fun withdraw(amount: BigDecimal) {
+    fun withdraw(amount: Money) {
+        if (amount.currency != _balance.currency) {
+            throw CurrencyMismatchException(
+                expected = _balance.currency,
+                actual = amount.currency,
+            )
+        }
         _balance -= amount
-        _transactions.add(Expense(amount, this))
     }
 
-    fun withdraw(amount: Number) {
-        val amountDouble = amount.toDouble()
-        _balance -= (BigDecimal(amountDouble))
-        _transactions.add(Expense(BigDecimal(amountDouble), this))
-    }
+    override fun toString(): String = "Account(name='$name', balance=$_balance)"
 }
