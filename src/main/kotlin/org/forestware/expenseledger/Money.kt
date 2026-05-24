@@ -1,5 +1,8 @@
 package org.forestware.expenseledger
 
+import jakarta.persistence.Embeddable
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import java.math.BigDecimal
 
 enum class Currency {
@@ -9,8 +12,10 @@ enum class Currency {
     JPY,
 }
 
+@Embeddable
 data class Money(
     val amount: BigDecimal,
+    @Enumerated(EnumType.STRING)
     val currency: Currency,
 ) {
     constructor(amount: Double, currency: Currency) : this(BigDecimal(amount), currency)

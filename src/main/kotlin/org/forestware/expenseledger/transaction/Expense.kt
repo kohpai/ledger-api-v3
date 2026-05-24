@@ -1,14 +1,40 @@
 package org.forestware.expenseledger.transaction
 
+import jakarta.persistence.AttributeOverride
+import jakarta.persistence.AttributeOverrides
+import jakarta.persistence.Column
+import jakarta.persistence.Embedded
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
 import org.forestware.expenseledger.Account
 import org.forestware.expenseledger.CurrencyMismatchException
 import org.forestware.expenseledger.Money
 
-data class Expense(
+@Entity
+class Expense(
+    @Embedded
+    @AttributeOverrides(
+        AttributeOverride(
+            name = "amount",
+            column = Column(name = "amount"),
+        ),
+        AttributeOverride(
+            name = "currency",
+            column = Column(name = "currency"),
+        ),
+    )
     override val amount: Money,
+    @ManyToOne
+    @JoinColumn(name = "from_account_id")
     val from: Account,
+    @ManyToOne
     override val category: Category? = null,
 ) : Transaction {
+    @Id
+    override val id: Long? = null
+
     private var _isCommitted: Boolean = false
     override val isCommitted: Boolean
         get() = _isCommitted

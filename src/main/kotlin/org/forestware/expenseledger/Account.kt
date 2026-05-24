@@ -1,9 +1,31 @@
 package org.forestware.expenseledger
 
+import jakarta.persistence.AttributeOverride
+import jakarta.persistence.AttributeOverrides
+import jakarta.persistence.Column
+import jakarta.persistence.Embedded
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+
+@Entity
 class Account(
     val name: String,
+    @Embedded
+    @AttributeOverrides(
+        AttributeOverride(
+            name = "amount",
+            column = Column(name = "balance"),
+        ),
+        AttributeOverride(
+            name = "currency",
+            column = Column(name = "currency"),
+        ),
+    )
     private var _balance: Money,
 ) {
+    @Id
+    val id: Long? = null
+
     val balance: Money
         get() = _balance
 
@@ -27,5 +49,6 @@ class Account(
         _balance -= amount
     }
 
-    override fun toString(): String = "Account(name='$name', balance=$_balance)"
+    override fun toString(): String =
+        "Account(name='$name', balance=$_balance)"
 }
