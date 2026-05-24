@@ -9,6 +9,7 @@ data class Transfer(
     val from: Account,
     val to: Account,
     val convertedAmount: Money? = null,
+    override val category: Category? = null,
 ) : Transaction {
     private var _isCommitted: Boolean = false
     override val isCommitted: Boolean

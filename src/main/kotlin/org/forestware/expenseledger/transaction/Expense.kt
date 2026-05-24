@@ -7,6 +7,7 @@ import org.forestware.expenseledger.Money
 data class Expense(
     override val amount: Money,
     val from: Account,
+    override val category: Category? = null,
 ) : Transaction {
     private var _isCommitted: Boolean = false
     override val isCommitted: Boolean
