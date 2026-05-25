@@ -7,6 +7,8 @@ import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ExpenseTest {
@@ -19,6 +21,7 @@ class ExpenseTest {
 
         assertEquals(Money(-50, Currency.JPY), account.balance)
         assertTrue(expense.isCommitted)
+        assertNotNull(expense.committedAt)
     }
 
     @Test
@@ -40,6 +43,7 @@ class ExpenseTest {
 
         assertEquals(Money(50, Currency.JPY), account.balance)
         assertFalse(expense.isCommitted)
+        assertNull(expense.committedAt)
     }
 
     @Test

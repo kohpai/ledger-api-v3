@@ -27,7 +27,9 @@ CREATE TABLE expense
     currency        TEXT           NOT NULL,
     from_account_id BIGINT         NOT NULL REFERENCES account (id),
     user_id         BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id     BIGINT REFERENCES category (id)
+    category_id     BIGINT REFERENCES category (id),
+    is_committed    BOOLEAN        NOT NULL DEFAULT FALSE,
+    committed_at    TIMESTAMPTZ
 );
 
 CREATE TABLE income
@@ -37,7 +39,9 @@ CREATE TABLE income
     currency      TEXT           NOT NULL,
     to_account_id BIGINT         NOT NULL REFERENCES account (id),
     user_id       BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id   BIGINT REFERENCES category (id)
+    category_id   BIGINT REFERENCES category (id),
+    is_committed  BOOLEAN        NOT NULL DEFAULT FALSE,
+    committed_at  TIMESTAMPTZ
 );
 
 CREATE TABLE transfer
@@ -50,5 +54,7 @@ CREATE TABLE transfer
     from_account_id    BIGINT         NOT NULL REFERENCES account (id),
     to_account_id      BIGINT         NOT NULL REFERENCES account (id),
     user_id            BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id        BIGINT REFERENCES category (id)
+    category_id        BIGINT REFERENCES category (id),
+    is_committed       BOOLEAN        NOT NULL DEFAULT FALSE,
+    committed_at       TIMESTAMPTZ
 );

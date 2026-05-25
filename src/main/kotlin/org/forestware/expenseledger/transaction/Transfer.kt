@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne
 import org.forestware.expenseledger.Account
 import org.forestware.expenseledger.CurrencyMismatchException
 import org.forestware.expenseledger.Money
+import java.time.Instant
 
 @Entity
 class Transfer(
@@ -50,9 +51,15 @@ class Transfer(
     @Id
     override val id: Long? = null
 
+    @Column(name = "is_committed")
     private var _isCommitted: Boolean = false
     override val isCommitted: Boolean
         get() = _isCommitted
+
+    @Column(name = "committed_at")
+    private var _committedAt: Instant? = null
+    override val committedAt: Instant?
+        get() = _committedAt
 
     init {
         if (amount.currency != from.balance.currency) {
@@ -98,6 +105,7 @@ class Transfer(
         to.deposit(convertedAmount ?: amount)
 
         _isCommitted = true
+        _committedAt = Instant.now()
     }
 
     override fun rollBack() {
@@ -111,5 +119,6 @@ class Transfer(
         from.deposit(amount)
 
         _isCommitted = false
+        _committedAt = null
     }
 }
