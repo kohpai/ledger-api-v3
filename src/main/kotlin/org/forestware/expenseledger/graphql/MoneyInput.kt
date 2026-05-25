@@ -1,4 +1,4 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Currency
 
