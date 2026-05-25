@@ -20,9 +20,11 @@ CREATE TABLE category
     UNIQUE (name, user_id)
 );
 
+CREATE SEQUENCE transaction_id_seq;
+
 CREATE TABLE expense
 (
-    id              BIGSERIAL PRIMARY KEY,
+    id              BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
     amount          NUMERIC(19, 4) NOT NULL,
     currency        TEXT           NOT NULL,
     from_account_id BIGINT         NOT NULL REFERENCES account (id),
@@ -34,7 +36,7 @@ CREATE TABLE expense
 
 CREATE TABLE income
 (
-    id            BIGSERIAL PRIMARY KEY,
+    id            BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
     amount        NUMERIC(19, 4) NOT NULL,
     currency      TEXT           NOT NULL,
     to_account_id BIGINT         NOT NULL REFERENCES account (id),
@@ -46,7 +48,7 @@ CREATE TABLE income
 
 CREATE TABLE transfer
 (
-    id                 BIGSERIAL PRIMARY KEY,
+    id                 BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
     amount             NUMERIC(19, 4) NOT NULL,
     currency           TEXT           NOT NULL,
     converted_amount   NUMERIC(19, 4),
