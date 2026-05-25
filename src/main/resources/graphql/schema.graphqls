@@ -1,0 +1,89 @@
+type Query {
+    accounts: [Account!]!
+    account(id: ID!): Account
+    categories: [Category!]!
+    category(id: ID!): Category
+    transactions(filter: TransactionFilter): [Transaction!]!
+    transaction(id: ID!): Transaction
+}
+
+type Mutation {
+    createAccount(name: String!, balance: MoneyInput!): Account!
+    createCategory(name: String!): Category!
+    withdraw(fromAccountId: ID!, amount: MoneyInput!): Expense!
+    deposit(toAccountId: ID!, amount: MoneyInput!): Income!
+    transfer(fromAccountId: ID!, toAccountID: ID!, amount: MoneyInput!, convertedAmount: MoneyInput): Transfer
+    rollBack(transactionId: ID!): Transaction!
+}
+
+type Account {
+    id: ID!
+    name: String!
+    balance: Money!
+}
+
+type Category {
+    id: ID!
+    name: String!
+}
+
+type Money {
+    amount: Float!
+    currency: Currency!
+}
+
+input MoneyInput {
+    amount: Float!
+    currency: Currency!
+}
+
+input TransactionFilter {
+    fromDate: String
+    toDate: String
+    categoryId: ID
+    accountId: ID
+}
+
+interface Transaction {
+    id: ID!
+    amount: Money!
+    category: Category
+    isCommitted: Boolean!
+    committedAt: String
+}
+
+type Expense implements Transaction {
+    id: ID!
+    amount: Money!
+    from: Account!
+    category: Category
+    isCommitted: Boolean!
+    committedAt: String
+}
+
+type Income implements Transaction {
+    id: ID!
+    amount: Money!
+    to: Account!
+    category: Category
+    isCommitted: Boolean!
+    committedAt: String
+}
+
+type Transfer implements Transaction {
+    id: ID!
+    amount: Money!
+    from: Account!
+    to: Account!
+    convertedAmount: Money
+    category: Category
+    isCommitted: Boolean!
+    committedAt: String
+}
+
+enum Currency {
+    USD
+    THB
+    EUR
+    JPY
+}
