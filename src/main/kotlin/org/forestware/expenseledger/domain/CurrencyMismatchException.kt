@@ -1,4 +1,4 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.domain
 
 class CurrencyMismatchException(
     val expected: Currency,

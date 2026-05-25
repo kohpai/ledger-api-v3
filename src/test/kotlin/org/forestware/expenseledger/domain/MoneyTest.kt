@@ -1,4 +1,4 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.domain
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows

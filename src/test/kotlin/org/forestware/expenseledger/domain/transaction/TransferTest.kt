@@ -1,8 +1,8 @@
-package org.forestware.expenseledger.transaction
+package org.forestware.expenseledger.domain.transaction
 
-import org.forestware.expenseledger.Account
-import org.forestware.expenseledger.Currency
-import org.forestware.expenseledger.Money
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals

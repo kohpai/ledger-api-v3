@@ -1,4 +1,4 @@
-package org.forestware.expenseledger.transaction
+package org.forestware.expenseledger.domain.transaction
 
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
@@ -8,9 +8,9 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
-import org.forestware.expenseledger.Account
-import org.forestware.expenseledger.CurrencyMismatchException
-import org.forestware.expenseledger.Money
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.CurrencyMismatchException
+import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
 @Entity

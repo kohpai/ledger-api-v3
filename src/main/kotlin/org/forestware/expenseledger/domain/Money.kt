@@ -1,4 +1,4 @@
-package org.forestware.expenseledger
+package org.forestware.expenseledger.domain
 
 import jakarta.persistence.Embeddable
 import jakarta.persistence.EnumType

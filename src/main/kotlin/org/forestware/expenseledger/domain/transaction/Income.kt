@@ -1,4 +1,4 @@
-package org.forestware.expenseledger.transaction
+package org.forestware.expenseledger.domain.transaction
 
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
@@ -8,13 +8,13 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
-import org.forestware.expenseledger.Account
-import org.forestware.expenseledger.CurrencyMismatchException
-import org.forestware.expenseledger.Money
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.CurrencyMismatchException
+import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
 @Entity
-class Expense(
+class Income(
     @Embedded
     @AttributeOverrides(
         AttributeOverride(
@@ -28,8 +28,8 @@ class Expense(
     )
     override val amount: Money,
     @ManyToOne
-    @JoinColumn(name = "from_account_id")
-    val from: Account,
+    @JoinColumn(name = "to_account_id")
+    val to: Account,
     @ManyToOne
     override val category: Category? = null,
 ) : Transaction {
@@ -47,9 +47,9 @@ class Expense(
         get() = _committedAt
 
     init {
-        if (amount.currency != from.balance.currency) {
+        if (amount.currency != to.balance.currency) {
             throw CurrencyMismatchException(
-                expected = from.balance.currency,
+                expected = to.balance.currency,
                 actual = amount.currency,
             )
         }
@@ -60,7 +60,7 @@ class Expense(
             throw TransactionException("Transaction already committed")
         }
 
-        from.withdraw(amount)
+        to.deposit(amount)
         _isCommitted = true
         _committedAt = Instant.now()
     }
@@ -72,7 +72,7 @@ class Expense(
             )
         }
 
-        from.deposit(amount)
+        to.withdraw(amount)
         _isCommitted = false
         _committedAt = null
     }

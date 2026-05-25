@@ -1,6 +1,6 @@
-package org.forestware.expenseledger.transaction
+package org.forestware.expenseledger.domain.transaction
 
-import org.forestware.expenseledger.Money
+import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
 interface Transaction {
