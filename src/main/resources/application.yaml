@@ -1,3 +1,7 @@
 spring:
   application:
     name: expense-ledger-api-v3
+
+  graphql:
+    graphiql:
+      enabled: true
