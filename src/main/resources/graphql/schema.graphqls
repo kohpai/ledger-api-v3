@@ -16,6 +16,18 @@ type Mutation {
     rollBack(transactionId: ID!): Transaction!
 }
 
+enum Currency {
+    USD
+    THB
+    EUR
+    JPY
+}
+
+type Money {
+    amount: Float!
+    currency: Currency!
+}
+
 type Account {
     id: ID!
     name: String!
@@ -25,30 +37,6 @@ type Account {
 type Category {
     id: ID!
     name: String!
-}
-
-type Money {
-    amount: Float!
-    currency: Currency!
-}
-
-input MoneyInput {
-    amount: Float!
-    currency: Currency!
-}
-
-enum TransactionType {
-    EXPENSE
-    INCOME
-    TRANSFER
-}
-
-input TransactionFilter {
-    fromDate: String
-    toDate: String
-    categoryId: ID
-    accountId: ID
-    type: TransactionType
 }
 
 interface Transaction {
@@ -88,9 +76,23 @@ type Transfer implements Transaction {
     committedAt: String
 }
 
-enum Currency {
-    USD
-    THB
-    EUR
-    JPY
+## Input
+
+input MoneyInput {
+    amount: Float!
+    currency: Currency!
+}
+
+enum TransactionType {
+    EXPENSE
+    INCOME
+    TRANSFER
+}
+
+input TransactionFilter {
+    fromDate: String
+    toDate: String
+    categoryId: ID
+    accountId: ID
+    type: TransactionType
 }
