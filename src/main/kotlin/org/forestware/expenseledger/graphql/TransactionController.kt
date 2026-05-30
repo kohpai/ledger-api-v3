@@ -31,10 +31,12 @@ class TransactionController(
     }
 
     @QueryMapping
+    @Transactional(readOnly = true)
     fun transaction(@Argument id: Long): Transaction? =
         transactionRepository.findById(id).orElse(null)
 
     @QueryMapping
+    @Transactional(readOnly = true)
     fun transactions(@Argument filter: TransactionFilter?): List<Transaction> {
         val fromDate = filter?.fromDate
         val toDate = filter?.toDate
