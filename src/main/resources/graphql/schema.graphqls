@@ -37,11 +37,18 @@ input MoneyInput {
     currency: Currency!
 }
 
+enum TransactionType {
+    EXPENSE
+    INCOME
+    TRANSFER
+}
+
 input TransactionFilter {
     fromDate: String
     toDate: String
     categoryId: ID
     accountId: ID
+    type: TransactionType
 }
 
 interface Transaction {
