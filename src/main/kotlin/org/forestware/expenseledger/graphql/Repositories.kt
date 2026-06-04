@@ -16,21 +16,6 @@ interface CategoryRepository :
     QuerydslPredicateExecutor<Category>
 
 @GraphQlRepository
-interface ExpenseRepository :
-    JpaRepository<Expense, Long>,
-    QuerydslPredicateExecutor<Expense>
-
-@GraphQlRepository
-interface IncomeRepository :
-    JpaRepository<Income, Long>,
-    QuerydslPredicateExecutor<Income>
-
-@GraphQlRepository
-interface TransferRepository :
-    JpaRepository<Transfer, Long>,
-    QuerydslPredicateExecutor<Transfer>
-
-@GraphQlRepository
 interface TransactionRepository :
     JpaRepository<Transaction, Long>,
     QuerydslPredicateExecutor<Transaction>

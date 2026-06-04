@@ -3,6 +3,7 @@ package org.forestware.expenseledger.domain.transaction
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
 import jakarta.persistence.Column
+import jakarta.persistence.DiscriminatorValue
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
@@ -12,6 +13,7 @@ import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
 
 @Entity
+@DiscriminatorValue("TRANSFER")
 class Transfer(
     amount: Money,
     @ManyToOne

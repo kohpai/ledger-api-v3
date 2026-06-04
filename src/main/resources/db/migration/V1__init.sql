@@ -20,43 +20,34 @@ CREATE TABLE category
     UNIQUE (name, user_id)
 );
 
-CREATE SEQUENCE transaction_id_seq;
-
-CREATE TABLE expense
+CREATE TABLE transaction
 (
-    id              BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
-    amount          NUMERIC(19, 4) NOT NULL,
-    currency        TEXT           NOT NULL,
-    from_account_id BIGINT         NOT NULL REFERENCES account (id),
-    user_id         BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id     BIGINT REFERENCES category (id),
-    is_committed    BOOLEAN        NOT NULL DEFAULT FALSE,
-    committed_at    TIMESTAMPTZ
-);
-
-CREATE TABLE income
-(
-    id            BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
-    amount        NUMERIC(19, 4) NOT NULL,
-    currency      TEXT           NOT NULL,
-    to_account_id BIGINT         NOT NULL REFERENCES account (id),
-    user_id       BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id   BIGINT REFERENCES category (id),
-    is_committed  BOOLEAN        NOT NULL DEFAULT FALSE,
-    committed_at  TIMESTAMPTZ
-);
-
-CREATE TABLE transfer
-(
-    id                 BIGINT PRIMARY KEY DEFAULT nextval('transaction_id_seq'),
+    id                 BIGINT PRIMARY KEY,
+    type               VARCHAR(10)    NOT NULL,
     amount             NUMERIC(19, 4) NOT NULL,
     currency           TEXT           NOT NULL,
     converted_amount   NUMERIC(19, 4),
     converted_currency TEXT,
-    from_account_id    BIGINT         NOT NULL REFERENCES account (id),
-    to_account_id      BIGINT         NOT NULL REFERENCES account (id),
+    from_account_id    BIGINT         REFERENCES account (id),
+    to_account_id      BIGINT         REFERENCES account (id),
     user_id            BIGINT         NOT NULL REFERENCES app_user (id),
-    category_id        BIGINT REFERENCES category (id),
+    category_id        BIGINT         REFERENCES category (id),
     is_committed       BOOLEAN        NOT NULL DEFAULT FALSE,
     committed_at       TIMESTAMPTZ
+
+    CONSTRAINT chk_expense_from
+        CHECK (type != 'EXPENSE' OR from_account_id IS NOT NULL),
+    CONSTRAINT chk_expense_no_conversion
+        CHECK (type != 'EXPENSE' OR (converted_amount IS NULL AND converted_currency IS NULL)),
+
+    CONSTRAINT chk_income_to
+        CHECK (type != 'INCOME' OR to_account_id IS NOT NULL),
+    CONSTRAINT chk_income_no_conversion
+        CHECK (type != 'INCOME' OR (converted_amount IS NULL AND converted_currency IS NULL)),
+
+    CONSTRAINT chk_transfer_accounts
+        CHECK (type != 'TRANSFER' OR (from_account_id IS NOT NULL AND to_account_id IS NOT NULL)),
+
+    CONSTRAINT chk_valid_type
+        CHECK (type IN ('EXPENSE', 'INCOME', 'TRANSFER'))
 );
