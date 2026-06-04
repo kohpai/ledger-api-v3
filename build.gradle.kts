@@ -5,6 +5,7 @@ plugins {
     id("org.springframework.boot") version "4.0.6"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("com.google.devtools.ksp") version "2.3.9"
 }
 
 group = "org.forestware"
@@ -22,6 +23,9 @@ repositories {
 }
 
 dependencies {
+    ksp("io.github.openfeign.querydsl:querydsl-ksp-codegen:6.11")
+
+    implementation("io.github.openfeign.querydsl:querydsl-jpa:6.11")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-graphql")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
@@ -50,6 +54,13 @@ kotlin {
             "-Xjsr305=strict",
             "-Xannotation-default-target=param-property",
         )
+    }
+
+    sourceSets.main {
+        kotlin.srcDir("build/generated/ksp/main/kotlin")
+    }
+    sourceSets.test {
+        kotlin.srcDir("build/generated/ksp/test/kotlin")
     }
 }
 
