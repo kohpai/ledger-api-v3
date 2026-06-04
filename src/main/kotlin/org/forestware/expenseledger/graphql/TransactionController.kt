@@ -1,12 +1,11 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Transaction
-import org.forestware.expenseledger.graphql.TransactionType.EXPENSE
-import org.forestware.expenseledger.graphql.TransactionType.INCOME
-import org.forestware.expenseledger.graphql.TransactionType.TRANSFER
+import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.graphql.data.query.ScrollSubrange
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 
@@ -43,26 +42,6 @@ class TransactionController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun transactions(@Argument filter: TransactionFilter?): List<Transaction> {
-        val fromDate = filter?.fromDate
-        val toDate = filter?.toDate
-        val categoryId = filter?.categoryId
-        val accountId = filter?.accountId
-        val type = filter?.type
-
-        val expenses = if (type == null || type == EXPENSE)
-            expenseRepository.findByFilter(fromDate, toDate, categoryId, accountId)
-        else emptyList()
-
-        val incomes = if (type == null || type == INCOME)
-            incomeRepository.findByFilter(fromDate, toDate, categoryId, accountId)
-        else emptyList()
-
-        val transfers = if (type == null || type == TRANSFER)
-            transferRepository.findByFilter(fromDate, toDate, categoryId, accountId)
-        else emptyList()
-
-        return (expenses + incomes + transfers)
-            .sortedWith(compareBy(nullsLast()) { it.committedAt })
-    }
+    fun transactions(subrange: ScrollSubrange): Slice<Transaction> =
+        transactionRepository.findAll(subrange.toPageable())
 }

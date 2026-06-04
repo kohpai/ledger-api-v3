@@ -7,68 +7,35 @@ import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.Transaction
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.jpa.repository.JpaRepository
-import org.springframework.data.jpa.repository.Query
-import org.springframework.data.repository.query.Param
+import org.springframework.data.querydsl.QuerydslPredicateExecutor
+import org.springframework.graphql.data.GraphQlRepository
 
-interface CategoryRepository : JpaRepository<Category, Long>
+@GraphQlRepository
+interface CategoryRepository :
+    JpaRepository<Category, Long>,
+    QuerydslPredicateExecutor<Category>
 
-interface ExpenseRepository : JpaRepository<Expense, Long> {
-    @Query(
-        """
-        SELECT * FROM expense
-        WHERE (:fromDate IS NULL OR committed_at::date >= CAST(:fromDate AS date))
-          AND (:toDate IS NULL OR committed_at::date <= CAST(:toDate AS date))
-          AND (:categoryId IS NULL OR category_id = :categoryId)
-          AND (:accountId IS NULL OR from_account_id = :accountId)
-        """,
-        nativeQuery = true,
-    )
-    fun findByFilter(
-        @Param("fromDate") fromDate: String?,
-        @Param("toDate") toDate: String?,
-        @Param("categoryId") categoryId: Long?,
-        @Param("accountId") accountId: Long?,
-    ): List<Expense>
-}
+@GraphQlRepository
+interface ExpenseRepository :
+    JpaRepository<Expense, Long>,
+    QuerydslPredicateExecutor<Expense>
 
-interface IncomeRepository : JpaRepository<Income, Long> {
-    @Query(
-        """
-        SELECT * FROM income
-        WHERE (:fromDate IS NULL OR committed_at::date >= CAST(:fromDate AS date))
-          AND (:toDate IS NULL OR committed_at::date <= CAST(:toDate AS date))
-          AND (:categoryId IS NULL OR category_id = :categoryId)
-          AND (:accountId IS NULL OR to_account_id = :accountId)
-        """,
-        nativeQuery = true,
-    )
-    fun findByFilter(
-        @Param("fromDate") fromDate: String?,
-        @Param("toDate") toDate: String?,
-        @Param("categoryId") categoryId: Long?,
-        @Param("accountId") accountId: Long?,
-    ): List<Income>
-}
+@GraphQlRepository
+interface IncomeRepository :
+    JpaRepository<Income, Long>,
+    QuerydslPredicateExecutor<Income>
 
-interface TransferRepository : JpaRepository<Transfer, Long> {
-    @Query(
-        """
-        SELECT * FROM transfer
-        WHERE (:fromDate IS NULL OR committed_at::date >= CAST(:fromDate AS date))
-          AND (:toDate IS NULL OR committed_at::date <= CAST(:toDate AS date))
-          AND (:categoryId IS NULL OR category_id = :categoryId)
-          AND (:accountId IS NULL OR from_account_id = :accountId OR to_account_id = :accountId)
-        """,
-        nativeQuery = true,
-    )
-    fun findByFilter(
-        @Param("fromDate") fromDate: String?,
-        @Param("toDate") toDate: String?,
-        @Param("categoryId") categoryId: Long?,
-        @Param("accountId") accountId: Long?,
-    ): List<Transfer>
-}
+@GraphQlRepository
+interface TransferRepository :
+    JpaRepository<Transfer, Long>,
+    QuerydslPredicateExecutor<Transfer>
 
-interface TransactionRepository : JpaRepository<Transaction, Long>
+@GraphQlRepository
+interface TransactionRepository :
+    JpaRepository<Transaction, Long>,
+    QuerydslPredicateExecutor<Transaction>
 
-interface AccountRepository : JpaRepository<Account, Long>
+@GraphQlRepository
+interface AccountRepository :
+    JpaRepository<Account, Long>,
+    QuerydslPredicateExecutor<Account>

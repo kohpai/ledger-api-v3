@@ -1,9 +1,11 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Category
+import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.graphql.data.query.ScrollSubrange
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 
@@ -12,8 +14,8 @@ class CategoryController(private val categoryRepository: CategoryRepository) {
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun categories(): List<Category> =
-        categoryRepository.findAll()
+    fun categories(subrange: ScrollSubrange): Slice<Category> =
+        categoryRepository.findAll(subrange.toPageable())
 
     @QueryMapping
     @Transactional(readOnly = true)

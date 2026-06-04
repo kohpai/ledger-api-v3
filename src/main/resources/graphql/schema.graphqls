@@ -1,9 +1,10 @@
+# noinspection GraphQLUnresolvedReference
 type Query {
-    accounts: [Account!]!
+    accounts(first: Int!, after: String): AccountConnection!
     account(id: ID!): Account
-    categories: [Category!]!
+    categories(first: Int!, after: String): CategoryConnection!
     category(id: ID!): Category
-    transactions(filter: TransactionFilter): [Transaction!]!
+    transactions(first: Int!, after: String): TransactionConnection!
     transaction(id: ID!): Transaction
 }
 
