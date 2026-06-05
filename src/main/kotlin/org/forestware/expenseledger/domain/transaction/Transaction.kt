@@ -35,6 +35,9 @@ abstract class Transaction(
     @SequenceGenerator(name = "transaction_seq", sequenceName = "transaction_id_seq", allocationSize = 1)
     val id: Long? = null
 
+    @Column(name = "type", insertable = false, updatable = false)
+    val dtype: String? = null
+
     @Column(name = "is_committed")
     private var _isCommitted: Boolean = false
     val isCommitted: Boolean

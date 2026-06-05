@@ -1,8 +1,13 @@
 package org.forestware.expenseledger.graphql
 
+import com.querydsl.core.BooleanBuilder
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Income
+import org.forestware.expenseledger.domain.transaction.QExpense
+import org.forestware.expenseledger.domain.transaction.QIncome
+import org.forestware.expenseledger.domain.transaction.QTransaction
+import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.domain.Slice
@@ -13,6 +18,7 @@ import org.springframework.graphql.data.query.ScrollSubrange
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.temporal.ChronoUnit
 
 enum class TransactionType { EXPENSE, INCOME, TRANSFER }
 
@@ -48,8 +54,44 @@ class TransactionController(
     fun transactions(
         subrange: ScrollSubrange,
         @Argument sort: List<OrderInput> = defaultSort,
-    ): Slice<Transaction> =
-        transactionRepository.findAll(subrange.toPageable(sort.toSort()))
+        @Argument filter: TransactionFilter? = null,
+    ): Slice<Transaction> {
+        val tx = QTransaction.transaction
+        val predicate = BooleanBuilder()
+
+        filter?.let {
+            // TODO: use geolocation to determine timezone of the client
+            val fromDate = it.fromDate?.toStartOfDay() ?: today()
+            predicate.and(tx._committedAt.goe(fromDate))
+
+            // TODO: use geolocation to determine timezone of the client
+            val toDate = it.toDate?.toStartOfDay() ?: fromDate.plus(1, ChronoUnit.DAYS)
+            predicate.and(tx._committedAt.lt(toDate))
+
+            it.categoryId?.let { categoryId ->
+                predicate.and(tx.category.id.eq(categoryId))
+            }
+
+            it.accountId?.let { accountId ->
+                // Filter by account (either from_account_id or to_account_id)
+                val expenseFrom = tx.`as`(QExpense::class.java).from.id.eq(accountId)
+                val incomeTo = tx.`as`(QIncome::class.java).to.id.eq(accountId)
+                val transferFrom = tx.`as`(QTransfer::class.java).from.id.eq(accountId)
+                val transferTo = tx.`as`(QTransfer::class.java).to.id.eq(accountId)
+
+                predicate.and(
+                    expenseFrom.or(incomeTo).or(transferFrom).or(transferTo),
+                )
+            }
+
+            it.type?.let { transactionType ->
+                predicate.and(tx.dtype.eq(transactionType.name))
+            }
+        }
+
+        val pageable = subrange.toPageable(sort.toSort())
+        return transactionRepository.findAll(predicate, pageable)
+    }
 
     @MutationMapping
     @Transactional
