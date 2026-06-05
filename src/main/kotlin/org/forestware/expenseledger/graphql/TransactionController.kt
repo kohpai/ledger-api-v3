@@ -45,8 +45,11 @@ class TransactionController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun transactions(subrange: ScrollSubrange): Slice<Transaction> =
-        transactionRepository.findAll(subrange.toPageable())
+    fun transactions(
+        subrange: ScrollSubrange,
+        @Argument sort: List<OrderInput> = defaultSort,
+    ): Slice<Transaction> =
+        transactionRepository.findAll(subrange.toPageable(sort.toSort()))
 
     @MutationMapping
     @Transactional
@@ -91,7 +94,8 @@ class TransactionController(
         val from = accountRepository.findById(fromAccountId).orElseThrow()
         val to = accountRepository.findById(toAccountID).orElseThrow()
         val (amount, currency) = amount
-        val converted = convertedAmount?.let { (a, c) -> Money(BigDecimal(a), c) }
+        val converted =
+            convertedAmount?.let { (a, c) -> Money(BigDecimal(a), c) }
         val transfer =
             Transfer(Money(BigDecimal(amount), currency), from, to, converted)
 
