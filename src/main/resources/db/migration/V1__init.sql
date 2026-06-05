@@ -22,7 +22,7 @@ CREATE TABLE category
 
 CREATE TABLE transaction
 (
-    id                 BIGINT PRIMARY KEY,
+    id                 BIGSERIAL PRIMARY KEY,
     type               VARCHAR(10)    NOT NULL,
     amount             NUMERIC(19, 4) NOT NULL,
     currency           TEXT           NOT NULL,
