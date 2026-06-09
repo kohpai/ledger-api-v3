@@ -21,3 +21,10 @@ interface TransactionRepository :
 interface AccountRepository :
     JpaRepository<Account, Long>,
     QuerydslPredicateExecutor<Account>
+
+@GraphQlRepository
+interface AppUserRepository :
+    JpaRepository<AppUser, Long>,
+    QuerydslPredicateExecutor<AppUser> {
+    fun findAppUserByProviderUserId(providerUserId: String): AppUser?
+}
