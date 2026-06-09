@@ -2,10 +2,7 @@ package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.transaction.Category
-import org.forestware.expenseledger.domain.transaction.Expense
-import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.Transaction
-import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
 import org.springframework.graphql.data.GraphQlRepository
