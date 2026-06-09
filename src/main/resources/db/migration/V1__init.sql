@@ -1,11 +1,11 @@
 CREATE TABLE app_user
 (
-    id BIGSERIAL PRIMARY KEY
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
 );
 
 CREATE TABLE account
 (
-    id       BIGSERIAL PRIMARY KEY,
+    id       BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name     TEXT           NOT NULL,
     balance  NUMERIC(19, 4) NOT NULL,
     currency TEXT           NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE account
 
 CREATE TABLE category
 (
-    id      BIGSERIAL PRIMARY KEY,
+    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name    TEXT   NOT NULL,
     user_id BIGINT NOT NULL REFERENCES app_user (id),
     UNIQUE (name, user_id)
@@ -22,7 +22,7 @@ CREATE TABLE category
 
 CREATE TABLE transaction
 (
-    id                 BIGSERIAL PRIMARY KEY,
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     type               VARCHAR(10)    NOT NULL,
     amount             NUMERIC(19, 4) NOT NULL,
     currency           TEXT           NOT NULL,
