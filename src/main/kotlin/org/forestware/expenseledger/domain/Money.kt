@@ -42,4 +42,11 @@ data class Money(
     }
 
     override fun toString(): String = "$amount$currency"
+
+    override fun equals(other: Any?): Boolean {
+        if (other !is Money) {
+            return false
+        }
+        return amount.compareTo(other.amount) == 0 && currency == other.currency
+    }
 }
