@@ -9,7 +9,8 @@ CREATE TABLE account
     name     TEXT           NOT NULL,
     balance  NUMERIC(19, 4) NOT NULL,
     currency TEXT           NOT NULL,
-    user_id  BIGINT         NOT NULL REFERENCES app_user (id)
+    user_id  BIGINT         NOT NULL REFERENCES app_user (id),
+    UNIQUE (name, user_id)
 );
 
 CREATE TABLE category
