@@ -1,5 +1,6 @@
 package org.forestware.expenseledger.domain
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
 import jakarta.persistence.Column
@@ -23,6 +24,7 @@ class Account(
             column = Column(name = "currency"),
         ),
     )
+    @JsonProperty(value = "balance")
     private var _balance: Money,
 ) {
     @Id
