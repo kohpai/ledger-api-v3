@@ -14,6 +14,14 @@ class SecurityConfig {
             // Disable the auto-generated form login and HTTP Basic
             formLogin { disable() }
             httpBasic { disable() }
+
+            authorizeHttpRequests {
+                authorize(anyRequest, authenticated)
+            }
+
+            oauth2ResourceServer {
+                jwt { }
+            }
         }
         return http.build()
     }
