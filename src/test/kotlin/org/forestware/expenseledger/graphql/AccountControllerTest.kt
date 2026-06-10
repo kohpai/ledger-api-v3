@@ -83,4 +83,27 @@ class AccountControllerTest(
                 assertNotNull(account.id)
             }
     }
+
+    @Test
+    fun getAccount_existingId_returnsAccount() {
+        val expected = graphQlTester
+            .documentName("createAccount")
+            .variable("name", "Account B")
+            .variable("amount", 150)
+            .variable("currency", Currency.THB)
+            .execute()
+            .path("createAccount")
+            .entity<Account>()
+            .get()
+
+        graphQlTester
+            .documentName("getAccount")
+            .variable("id", expected.id)
+            .execute()
+            .path("account")
+            .entity<Account>()
+            .satisfies { actual ->
+                assertEquals(expected, actual)
+            }
+    }
 }

@@ -1,0 +1,10 @@
+query GetAccount($id: ID!) {
+    account(id: $id) {
+        id
+        name
+        balance {
+            amount
+            currency
+        }
+    }
+}
