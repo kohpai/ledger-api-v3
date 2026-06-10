@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureHttpGraphQlTester
@@ -92,7 +93,7 @@ class AccountControllerTest(
             .satisfies { account ->
                 assertEquals(accountName, account.name)
                 assertEquals(balance, account.balance)
-                assertEquals(balance.currency, account.balance.currency)
+                assertNotNull(account.id)
             }
     }
 }

@@ -29,6 +29,7 @@ class Account(
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonProperty("id")
     val id: Long? = null
 
     val balance: Money

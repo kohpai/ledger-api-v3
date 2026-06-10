@@ -1,5 +1,6 @@
 mutation CreateAccount($name: String!, $amount: Float!, $currency: Currency!) {
     createAccount(name: $name, balance: { amount: $amount, currency: $currency }) {
+        id
         name
         balance {
             amount
