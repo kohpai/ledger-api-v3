@@ -1,0 +1,9 @@
+mutation CreateAccount($name: String!, $amount: Float!, $currency: Currency!) {
+    createAccount(name: $name, balance: { amount: $amount, currency: $currency }) {
+        name
+        balance {
+            amount
+            currency
+        }
+    }
+}

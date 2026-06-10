@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.core.io.ClassPathResource
+import org.springframework.graphql.support.ResourceDocumentSource
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 import org.springframework.security.oauth2.jwt.Jwt
@@ -49,6 +51,15 @@ class AccountControllerTest(
             }
             client.responseTimeout(Duration.ofMinutes(5))
         }
+        .documentSource(
+            ResourceDocumentSource(
+                listOf(
+                    ClassPathResource("graphql-test/mutations/"),
+                    ClassPathResource("graphql-test/queries/"),
+                ),
+                ResourceDocumentSource.FILE_EXTENSIONS,
+            ),
+        )
         .build()
 
     @Test
@@ -71,7 +82,7 @@ class AccountControllerTest(
 
         // When & Then
         graphQlTester
-            .document(document)
+            .documentName("createAccount")
             .variable("name", accountName)
             .variable("amount", balance.amount.toDouble())
             .variable("currency", balance.currency)
