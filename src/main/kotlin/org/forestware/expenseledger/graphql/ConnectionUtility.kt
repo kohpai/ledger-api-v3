@@ -19,8 +19,8 @@ fun ScrollSubrange.toPageable(sort: Sort = Sort.unsorted()): PageRequest {
     val limit = this.count().orElse(20)
 
     val offset =
-        if (position.isInitial) 0 else (position.offset / limit).toInt()
-    val pageNumber = if (limit > 0) offset / limit else 0
+        if (position.isInitial) 0 else position.offset + 1
+    val pageNumber = if (limit > 0) (offset / limit).toInt() else 0
 
     return PageRequest.of(pageNumber, limit, sort)
 }
