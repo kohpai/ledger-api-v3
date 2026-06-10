@@ -5,26 +5,15 @@ import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.Transaction
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
-import org.springframework.graphql.data.GraphQlRepository
 
-@GraphQlRepository
-interface CategoryRepository :
-    JpaRepository<Category, Long>,
-    QuerydslPredicateExecutor<Category>
+interface CategoryRepository : JpaRepository<Category, Long>
 
-@GraphQlRepository
 interface TransactionRepository :
     JpaRepository<Transaction, Long>,
     QuerydslPredicateExecutor<Transaction>
 
-@GraphQlRepository
-interface AccountRepository :
-    JpaRepository<Account, Long>,
-    QuerydslPredicateExecutor<Account>
+interface AccountRepository : JpaRepository<Account, Long>
 
-@GraphQlRepository
-interface AppUserRepository :
-    JpaRepository<AppUser, Long>,
-    QuerydslPredicateExecutor<AppUser> {
+interface AppUserRepository : JpaRepository<AppUser, Long> {
     fun findAppUserByProviderUserId(providerUserId: String): AppUser?
 }
