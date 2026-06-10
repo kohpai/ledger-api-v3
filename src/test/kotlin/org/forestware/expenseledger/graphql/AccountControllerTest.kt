@@ -99,6 +99,16 @@ class AccountControllerTest(
     }
 
     @Test
+    fun getAccount_notExistingId_returnsNull() {
+        graphQlTester
+            .documentName("getAccount")
+            .variable("id", 9999)
+            .execute()
+            .path("account")
+            .valueIsNull()
+    }
+
+    @Test
     fun deleteAccount_existingId_deletesAccount() {
         val account = createAccount(Account("Account to Delete", Money(50, Currency.EUR)))
         val accountId = account.id!!
