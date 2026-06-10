@@ -1,0 +1,21 @@
+query getAccounts($first: Int!, $after: String, $sort: [OrderInput!]) {
+    accounts(first: $first, after: $after, sort: $sort) {
+        edges {
+            cursor
+            node {
+                id
+                name
+                balance {
+                    amount
+                    currency
+                }
+            }
+        }
+        pageInfo {
+            hasNextPage
+            hasPreviousPage
+            startCursor
+            endCursor
+        }
+    }
+}

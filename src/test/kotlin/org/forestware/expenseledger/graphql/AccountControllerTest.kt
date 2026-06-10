@@ -16,6 +16,7 @@ import org.springframework.core.io.ClassPathResource
 import org.springframework.graphql.support.ResourceDocumentSource
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
+import org.springframework.graphql.test.tester.entityList
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -116,6 +117,81 @@ class AccountControllerTest(
             .execute()
             .path("account")
             .valueIsNull()
+    }
+
+    @Test
+    fun accounts_noArgs_returnsAllAccounts() {
+        createAccount(Account("Account 1", Money(100, Currency.USD)))
+        createAccount(Account("Account 2", Money(200, Currency.USD)))
+
+        graphQlTester
+            .documentName("getAccounts")
+            .variable("first", 10)
+            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .execute()
+            .path("accounts.edges[*].node")
+            .entityList<Account>()
+            .hasSize(2)
+    }
+
+    @Test
+    fun accounts_pagination_returnsPaginatedResults() {
+        createAccount(Account("Account 1", Money(100, Currency.USD)))
+        createAccount(Account("Account 2", Money(200, Currency.USD)))
+        createAccount(Account("Account 3", Money(300, Currency.USD)))
+
+        // First page
+        val firstPage = graphQlTester
+            .documentName("getAccounts")
+            .variable("first", 2)
+            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .execute()
+
+        firstPage.path("accounts.edges[*].node")
+            .entityList<Account>()
+            .hasSize(2)
+
+        firstPage.path("accounts.pageInfo.hasNextPage")
+            .entity<Boolean>()
+            .isEqualTo(true)
+
+        val endCursor = firstPage.path("accounts.pageInfo.endCursor")
+            .entity<String>()
+            .get()
+
+        // Second page
+        val accounts = graphQlTester
+            .documentName("getAccounts")
+            .variable("first", 2)
+            .variable("after", endCursor)
+            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .execute()
+            .path("accounts.edges[*].node")
+            .entityList<Account>()
+            .get()
+
+        assertEquals(1, accounts.size)
+        assertEquals("Account 3", accounts[0].name)
+    }
+
+    @Test
+    fun accounts_sorting_returnsSortedResults() {
+        createAccount(Account("C Account", Money(100, Currency.USD)))
+        createAccount(Account("A Account", Money(200, Currency.USD)))
+        createAccount(Account("B Account", Money(300, Currency.USD)))
+
+        val accounts = graphQlTester
+            .documentName("getAccounts")
+            .variable("first", 10)
+            .variable("sort", listOf(mapOf("property" to "name", "direction" to "ASC")))
+            .execute()
+            .path("accounts.edges[*].node")
+            .entityList<Account>()
+            .get()
+
+        assertEquals("A Account", accounts[0].name)
+        assertEquals("B Account", accounts[1].name)
+        assertEquals("C Account", accounts[2].name)
     }
 
     private fun createAccount(account: Account): Account {
