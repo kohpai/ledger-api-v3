@@ -10,6 +10,7 @@ type Query {
 
 type Mutation {
     createAccount(name: String!, balance: MoneyInput!): Account!
+    deleteAccount(accountId: ID!): ID!
     createCategory(name: String!): Category!
     withdraw(fromAccountId: ID!, amount: MoneyInput!): Expense!
     deposit(toAccountId: ID!, amount: MoneyInput!): Income!

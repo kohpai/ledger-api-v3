@@ -39,4 +39,11 @@ class AccountController(private val accountRepository: AccountRepository) {
                 Money(BigDecimal.valueOf(balance.amount), balance.currency),
             ),
         )
+
+    @MutationMapping
+    @Transactional
+    fun deleteAccount(@Argument accountId: Long): Long {
+        accountRepository.deleteById(accountId)
+        return accountId
+    }
 }

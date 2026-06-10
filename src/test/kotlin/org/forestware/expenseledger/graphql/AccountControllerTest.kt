@@ -97,6 +97,27 @@ class AccountControllerTest(
             }
     }
 
+    @Test
+    fun deleteAccount_existingId_deletesAccount() {
+        val account = createAccount(Account("Account to Delete", Money(50, Currency.EUR)))
+        val accountId = account.id!!
+
+        graphQlTester
+            .documentName("deleteAccount")
+            .variable("accountId", accountId)
+            .execute()
+            .path("deleteAccount")
+            .entity<Long>()
+            .isEqualTo(accountId)
+
+        graphQlTester
+            .documentName("getAccount")
+            .variable("id", accountId)
+            .execute()
+            .path("account")
+            .valueIsNull()
+    }
+
     private fun createAccount(account: Account): Account {
         val (amount, currency) = account.balance
 
