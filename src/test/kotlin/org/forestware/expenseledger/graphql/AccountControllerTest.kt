@@ -4,6 +4,7 @@ import org.forestware.expenseledger.TestcontainersConfiguration
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
@@ -29,6 +30,8 @@ import kotlin.test.assertNotNull
 class AccountControllerTest(
     @Autowired
     private val prototypeTester: HttpGraphQlTester,
+    @Autowired
+    private val accountRepository: AccountRepository,
 ) {
     @MockitoBean
     private val jwtDecoder = Mockito.mock(JwtDecoder::class.java)
@@ -42,6 +45,11 @@ class AccountControllerTest(
             .claim("sub", "test-user-id")
             .build()
         Mockito.`when`(jwtDecoder.decode(anyString())).thenReturn(jwt)
+    }
+
+    @AfterEach
+    fun cleanup() {
+        accountRepository.deleteAll()
     }
 
     private val graphQlTester = prototypeTester
@@ -65,36 +73,18 @@ class AccountControllerTest(
 
     @Test
     fun createAccount_correctInput_createsAccount() {
-        val accountName = "Account A"
-        val balance = Money(1000, Currency.USD)
-        val (amount, currency) = balance
+        val account = Account("Account A", Money(1000, Currency.USD))
+        val createdAccount = createAccount(account)
 
-        graphQlTester
-            .documentName("createAccount")
-            .variable("name", accountName)
-            .variable("amount", amount)
-            .variable("currency", currency)
-            .execute()
-            .path("createAccount")
-            .entity<Account>()
-            .satisfies { account ->
-                assertEquals(accountName, account.name)
-                assertEquals(balance, account.balance)
-                assertNotNull(account.id)
-            }
+        assertNotNull(createdAccount.id)
+        assertEquals(account.name, createdAccount.name)
+        assertEquals(account.balance, createdAccount.balance)
     }
 
     @Test
     fun getAccount_existingId_returnsAccount() {
-        val expected = graphQlTester
-            .documentName("createAccount")
-            .variable("name", "Account B")
-            .variable("amount", 150)
-            .variable("currency", Currency.THB)
-            .execute()
-            .path("createAccount")
-            .entity<Account>()
-            .get()
+        val expected =
+            createAccount(Account("Account B", Money(150, Currency.THB)))
 
         graphQlTester
             .documentName("getAccount")
@@ -105,5 +95,19 @@ class AccountControllerTest(
             .satisfies { actual ->
                 assertEquals(expected, actual)
             }
+    }
+
+    private fun createAccount(account: Account): Account {
+        val (amount, currency) = account.balance
+
+        return graphQlTester
+            .documentName("createAccount")
+            .variable("name", account.name)
+            .variable("amount", amount)
+            .variable("currency", currency)
+            .execute()
+            .path("createAccount")
+            .entity<Account>()
+            .get()
     }
 }
