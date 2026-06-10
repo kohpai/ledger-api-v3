@@ -56,4 +56,11 @@ class Account(
 
     override fun toString(): String =
         "Account(name='$name', balance=$_balance)"
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Account) return false
+
+        return id == other.id && name == other.name && _balance == other._balance
+    }
 }
