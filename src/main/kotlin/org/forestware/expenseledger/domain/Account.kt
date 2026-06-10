@@ -24,7 +24,7 @@ class Account(
             column = Column(name = "currency"),
         ),
     )
-    @JsonProperty(value = "balance")
+    @JsonProperty("balance")
     private var _balance: Money,
 ) {
     @Id
