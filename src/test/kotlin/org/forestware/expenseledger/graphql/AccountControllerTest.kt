@@ -65,28 +65,15 @@ class AccountControllerTest(
 
     @Test
     fun createAccount_correctInput_createsAccount() {
-        val accountName = "Checking Account"
+        val accountName = "Account A"
         val balance = Money(1000, Currency.USD)
+        val (amount, currency) = balance
 
-        val document =
-            $$"""
-                    mutation CreateAccount($name: String!, $amount: Float!, $currency: Currency!) {
-                        createAccount(name: $name, balance: { amount: $amount, currency: $currency }) {
-                            name
-                            balance {
-                                amount
-                                currency
-                            }
-                        }
-                    }
-            """.trimIndent()
-
-        // When & Then
         graphQlTester
             .documentName("createAccount")
             .variable("name", accountName)
-            .variable("amount", balance.amount.toDouble())
-            .variable("currency", balance.currency)
+            .variable("amount", amount)
+            .variable("currency", currency)
             .execute()
             .path("createAccount")
             .entity<Account>()
