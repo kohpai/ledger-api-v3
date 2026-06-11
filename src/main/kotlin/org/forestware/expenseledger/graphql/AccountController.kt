@@ -42,12 +42,12 @@ class AccountController(private val accountRepository: AccountRepository) {
 
     @MutationMapping
     @Transactional
-    fun deleteAccount(@Argument accountId: Long): Long {
-        if (!accountRepository.existsById(accountId)) {
-            throw ResourceNotFoundException("Account $accountId not found")
+    fun deleteAccount(@Argument id: Long): Long {
+        if (!accountRepository.existsById(id)) {
+            throw ResourceNotFoundException("Account $id not found")
         }
 
-        accountRepository.deleteById(accountId)
-        return accountId
+        accountRepository.deleteById(id)
+        return id
     }
 }

@@ -117,7 +117,7 @@ class AccountControllerTest(
 
         graphQlTester
             .documentName("deleteAccount")
-            .variable("accountId", accountId)
+            .variable("id", accountId)
             .execute()
             .path("deleteAccount")
             .entity<Long>()
@@ -224,7 +224,7 @@ class AccountControllerTest(
 
         graphQlTester
             .documentName("deleteAccount")
-            .variable("accountId", nonExistingId)
+            .variable("id", nonExistingId)
             .execute()
             .errors()
             .satisfy { errors ->
