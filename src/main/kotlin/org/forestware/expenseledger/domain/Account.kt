@@ -62,6 +62,8 @@ class Account(
         if (this === other) return true
         if (other !is Account) return false
 
-        return id == other.id && name == other.name && _balance == other._balance
+        return id == other.id &&
+            name == other.name &&
+            _balance == other._balance
     }
 }

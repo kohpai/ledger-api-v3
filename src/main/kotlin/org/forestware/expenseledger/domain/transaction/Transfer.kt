@@ -24,8 +24,14 @@ class Transfer(
     val to: Account,
     @Embedded
     @AttributeOverrides(
-        AttributeOverride(name = "amount", column = Column(name = "converted_amount")),
-        AttributeOverride(name = "currency", column = Column(name = "converted_currency")),
+        AttributeOverride(
+            name = "amount",
+            column = Column(name = "converted_amount"),
+        ),
+        AttributeOverride(
+            name = "currency",
+            column = Column(name = "converted_currency"),
+        ),
     )
     val convertedAmount: Money? = null,
     category: Category? = null,

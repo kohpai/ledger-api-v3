@@ -18,8 +18,15 @@ data class Money(
     @Enumerated(EnumType.STRING)
     val currency: Currency,
 ) {
-    constructor(amount: Double, currency: Currency) : this(BigDecimal(amount), currency)
-    constructor(amount: Int, currency: Currency) : this(BigDecimal(amount), currency)
+    constructor(
+        amount: Double,
+        currency: Currency,
+    ) : this(BigDecimal(amount), currency)
+
+    constructor(
+        amount: Int,
+        currency: Currency,
+    ) : this(BigDecimal(amount), currency)
 
     operator fun plus(other: Money): Money {
         if (currency != other.currency) {
@@ -41,7 +48,8 @@ data class Money(
         return Money(amount - other.amount, currency)
     }
 
-    override fun toString(): String = "$amount$currency"
+    override fun toString(): String =
+        "$amount$currency"
 
     override fun equals(other: Any?): Boolean {
         if (other !is Money) {

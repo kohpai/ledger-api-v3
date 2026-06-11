@@ -25,7 +25,9 @@ class RlsAspect(
         val auth = SecurityContextHolder.getContext().authentication
         val principal = auth?.principal
         if (principal == null || principal !is Jwt) {
-            throw IllegalStateException("Authentication or principal is null or not JWT")
+            throw IllegalStateException(
+                "Authentication or principal is null or not JWT",
+            )
         }
 
         val providerUserid = principal.getClaimAsString("sub")

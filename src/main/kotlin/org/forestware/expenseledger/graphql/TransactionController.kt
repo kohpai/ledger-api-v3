@@ -39,7 +39,9 @@ class TransactionController(
     @Transactional
     fun rollBack(@Argument transactionId: Long): Transaction {
         val tx = transactionRepository.findById(transactionId)
-            .orElseThrow { NoSuchElementException("Transaction $transactionId not found") }
+            .orElseThrow {
+                NoSuchElementException("Transaction $transactionId not found")
+            }
         tx.rollBack()
         return transactionRepository.save(tx)
     }
@@ -65,7 +67,8 @@ class TransactionController(
             predicate.and(tx._committedAt.goe(fromDate))
 
             // TODO: use geolocation to determine timezone of the client
-            val toDate = it.toDate?.toStartOfDay() ?: fromDate.plus(1, ChronoUnit.DAYS)
+            val toDate =
+                it.toDate?.toStartOfDay() ?: fromDate.plus(1, ChronoUnit.DAYS)
             predicate.and(tx._committedAt.lt(toDate))
 
             it.categoryId?.let { categoryId ->
@@ -74,10 +77,16 @@ class TransactionController(
 
             it.accountId?.let { accountId ->
                 // Filter by account (either from_account_id or to_account_id)
-                val expenseFrom = tx.`as`(QExpense::class.java).from.id.eq(accountId)
+                val expenseFrom = tx.`as`(
+                    QExpense::class.java,
+                ).from.id.eq(accountId)
                 val incomeTo = tx.`as`(QIncome::class.java).to.id.eq(accountId)
-                val transferFrom = tx.`as`(QTransfer::class.java).from.id.eq(accountId)
-                val transferTo = tx.`as`(QTransfer::class.java).to.id.eq(accountId)
+                val transferFrom = tx.`as`(
+                    QTransfer::class.java,
+                ).from.id.eq(accountId)
+                val transferTo = tx.`as`(
+                    QTransfer::class.java,
+                ).to.id.eq(accountId)
 
                 predicate.and(
                     expenseFrom.or(incomeTo).or(transferFrom).or(transferTo),

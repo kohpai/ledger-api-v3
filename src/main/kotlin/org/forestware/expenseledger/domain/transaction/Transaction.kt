@@ -13,18 +13,23 @@ import jakarta.persistence.Id
 import jakarta.persistence.Inheritance
 import jakarta.persistence.InheritanceType
 import jakarta.persistence.ManyToOne
-import jakarta.persistence.SequenceGenerator
 import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
 @Entity
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING)
+@DiscriminatorColumn(
+    name = "type",
+    discriminatorType = DiscriminatorType.STRING,
+)
 abstract class Transaction(
     @Embedded
     @AttributeOverrides(
         AttributeOverride(name = "amount", column = Column(name = "amount")),
-        AttributeOverride(name = "currency", column = Column(name = "currency")),
+        AttributeOverride(
+            name = "currency",
+            column = Column(name = "currency"),
+        ),
     )
     val amount: Money,
     @ManyToOne
@@ -71,7 +76,9 @@ abstract class Transaction(
 
     private fun markRolledBack() {
         if (!_isCommitted) {
-            throw TransactionException("Cannot roll back uncommitted transaction")
+            throw TransactionException(
+                "Cannot roll back uncommitted transaction",
+            )
         }
         _isCommitted = false
         _committedAt = null

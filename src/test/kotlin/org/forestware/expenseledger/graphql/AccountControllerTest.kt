@@ -137,7 +137,10 @@ class AccountControllerTest(
         graphQlTester
             .documentName("getAccounts")
             .variable("first", 10)
-            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "id", "direction" to "ASC")),
+            )
             .execute()
             .path("accounts.edges[*].node")
             .entityList<Account>()
@@ -154,7 +157,10 @@ class AccountControllerTest(
         val firstPage = graphQlTester
             .documentName("getAccounts")
             .variable("first", 2)
-            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "id", "direction" to "ASC")),
+            )
             .execute()
 
         firstPage.path("accounts.edges[*].node")
@@ -174,7 +180,10 @@ class AccountControllerTest(
             .documentName("getAccounts")
             .variable("first", 2)
             .variable("after", endCursor)
-            .variable("sort", listOf(mapOf("property" to "id", "direction" to "ASC")))
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "id", "direction" to "ASC")),
+            )
             .execute()
             .path("accounts.edges[*].node")
             .entityList<Account>()
@@ -193,7 +202,10 @@ class AccountControllerTest(
         val accounts = graphQlTester
             .documentName("getAccounts")
             .variable("first", 10)
-            .variable("sort", listOf(mapOf("property" to "name", "direction" to "ASC")))
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "name", "direction" to "ASC")),
+            )
             .execute()
             .path("accounts.edges[*].node")
             .entityList<Account>()

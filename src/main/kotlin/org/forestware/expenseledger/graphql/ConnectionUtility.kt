@@ -6,12 +6,10 @@ import org.springframework.data.domain.ScrollPosition
 import org.springframework.data.domain.Sort
 import org.springframework.graphql.data.query.ScrollSubrange
 
-data class OrderInput(
-    val property: String,
-    val direction: Sort.Direction,
-)
+data class OrderInput(val property: String, val direction: Sort.Direction)
 
-val defaultSort = listOf(OrderInput(property = "id", direction = Sort.Direction.ASC))
+val defaultSort =
+    listOf(OrderInput(property = "id", direction = Sort.Direction.ASC))
 
 fun ScrollSubrange.toPageable(sort: Sort = Sort.unsorted()): PageRequest {
     val position = this.position()
@@ -29,7 +27,7 @@ fun List<OrderInput>.toSort(): Sort {
     val orders = this.map { input ->
         Sort.Order(
             input.direction,
-            input.property
+            input.property,
         )
     }
     return Sort.by(orders)
