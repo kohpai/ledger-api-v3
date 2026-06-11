@@ -13,6 +13,7 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.core.io.ClassPathResource
+import org.springframework.graphql.execution.ErrorType
 import org.springframework.graphql.support.ResourceDocumentSource
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
@@ -215,6 +216,29 @@ class AccountControllerTest(
         assertEquals("A Account", accounts[0].name)
         assertEquals("B Account", accounts[1].name)
         assertEquals("C Account", accounts[2].name)
+    }
+
+    @Test
+    fun deleteAccount_nonExistingId_throwsException() {
+        val nonExistingId = 9999L
+
+        graphQlTester
+            .documentName("deleteAccount")
+            .variable("accountId", nonExistingId)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
     }
 
     private fun createAccount(account: Account): Account {
