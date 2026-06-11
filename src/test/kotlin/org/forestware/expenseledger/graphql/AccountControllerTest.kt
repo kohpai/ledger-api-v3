@@ -99,15 +99,6 @@ class AccountControllerTest(
             }
     }
 
-    @Test
-    fun getAccount_notExistingId_returnsNull() {
-        graphQlTester
-            .documentName("getAccount")
-            .variable("id", 9999)
-            .execute()
-            .path("account")
-            .valueIsNull()
-    }
 
     @Test
     fun deleteAccount_existingId_deletesAccount() {
@@ -127,8 +118,14 @@ class AccountControllerTest(
             .documentName("getAccount")
             .variable("id", accountId)
             .execute()
-            .path("account")
-            .valueIsNull()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    errors.first().extensions["code"],
+                )
+            }
     }
 
     @Test
@@ -224,6 +221,29 @@ class AccountControllerTest(
 
         graphQlTester
             .documentName("deleteAccount")
+            .variable("id", nonExistingId)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun getAccount_nonExistingId_throwsException() {
+        val nonExistingId = 9999L
+
+        graphQlTester
+            .documentName("getAccount")
             .variable("id", nonExistingId)
             .execute()
             .errors()

@@ -24,8 +24,10 @@ class AccountController(private val accountRepository: AccountRepository) {
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun account(@Argument id: Long): Account? =
-        accountRepository.findById(id).orElse(null)
+    fun account(@Argument id: Long): Account =
+        accountRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Account $id not found")
+        }
 
     @MutationMapping
     @Transactional
