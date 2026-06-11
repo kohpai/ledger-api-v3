@@ -1,3 +1,4 @@
 [*.{kt,kts}]
 ktlint_code_style = intellij_idea
 ktlint_function_signature_body_expression_wrapping = always
+max_line_length = 80
