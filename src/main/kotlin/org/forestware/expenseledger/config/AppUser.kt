@@ -1,4 +1,4 @@
-package org.forestware.expenseledger.graphql
+package org.forestware.expenseledger.config
 
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue

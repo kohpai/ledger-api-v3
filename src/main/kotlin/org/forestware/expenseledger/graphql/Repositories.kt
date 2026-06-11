@@ -13,7 +13,3 @@ interface TransactionRepository :
     QuerydslPredicateExecutor<Transaction>
 
 interface AccountRepository : JpaRepository<Account, Long>
-
-interface AppUserRepository : JpaRepository<AppUser, Long> {
-    fun findAppUserByProviderUserId(providerUserId: String): AppUser?
-}

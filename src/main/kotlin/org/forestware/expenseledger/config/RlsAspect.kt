@@ -3,8 +3,6 @@ package org.forestware.expenseledger.config
 import jakarta.persistence.EntityManager
 import org.aspectj.lang.annotation.Aspect
 import org.aspectj.lang.annotation.Before
-import org.forestware.expenseledger.graphql.AppUser
-import org.forestware.expenseledger.graphql.AppUserRepository
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.security.core.context.SecurityContextHolder
