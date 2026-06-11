@@ -110,7 +110,8 @@ class AccountControllerTest(
 
     @Test
     fun deleteAccount_existingId_deletesAccount() {
-        val account = createAccount(Account("Account to Delete", Money(50, Currency.EUR)))
+        val account =
+            createAccount(Account("Account to Delete", Money(50, Currency.EUR)))
         val accountId = account.id!!
 
         graphQlTester
