@@ -27,10 +27,8 @@ import kotlin.test.assertNotNull
 @AutoConfigureHttpGraphQlTester
 @Import(TestcontainersConfiguration::class)
 class AccountControllerTest(
-    @Autowired
-    private val prototypeTester: HttpGraphQlTester,
-    @Autowired
-    private val accountService: AccountService,
+    @Autowired private val prototypeTester: HttpGraphQlTester,
+    @Autowired private val accountService: AccountService,
 ) : WithMockJwt(prototypeTester) {
     @MockitoBean
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
@@ -46,7 +44,7 @@ class AccountControllerTest(
     }
 
     @AfterEach
-    fun cleanup() {
+    fun teardown() {
         SecurityContextHolder.getContext().authentication = authentication
         accountService.deleteAll()
     }
@@ -62,7 +60,7 @@ class AccountControllerTest(
     }
 
     @Test
-    fun getAccount_existingId_returnsAccount() {
+    fun account_existingId_returnsAccount() {
         val expected =
             createAccount(Account("Account B", Money(150, Currency.THB)))
 
@@ -216,7 +214,7 @@ class AccountControllerTest(
     }
 
     @Test
-    fun getAccount_nonExistingId_throwsException() {
+    fun account_nonExistingId_throwsException() {
         val nonExistingId = 9999L
 
         graphQlTester
