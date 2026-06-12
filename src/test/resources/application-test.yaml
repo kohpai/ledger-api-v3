@@ -1,0 +1,7 @@
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.springframework.transaction: TRACE
+    org.springframework.transaction.interceptor: TRACE
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.graphql.test.tester.HttpGraphQlTester: DEBUG
