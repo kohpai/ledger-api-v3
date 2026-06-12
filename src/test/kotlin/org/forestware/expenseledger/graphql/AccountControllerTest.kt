@@ -99,7 +99,6 @@ class AccountControllerTest(
             }
     }
 
-
     @Test
     fun deleteAccount_existingId_deletesAccount() {
         val account =
