@@ -34,13 +34,13 @@ class AccountControllerTest(
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
 
     private val jwtSubject = "test-user-id"
-    private lateinit var graphQlTester: HttpGraphQlTester
+    private lateinit var tester: HttpGraphQlTester
     private val authentication =
         JwtAuthenticationToken(createJwt(jwtSubject))
 
     @BeforeEach
     fun setUp() {
-        graphQlTester = createTester(jwtSubject)
+        tester = createTester(jwtSubject)
     }
 
     @AfterEach
@@ -52,7 +52,7 @@ class AccountControllerTest(
     @Test
     fun createAccount_correctInput_createsAccount() {
         val account = Account("Account A", Money(1000, Currency.USD))
-        val createdAccount = createAccount(account)
+        val createdAccount = tester.createAccount(account)
 
         assertNotNull(createdAccount.id)
         assertEquals(account.name, createdAccount.name)
@@ -62,9 +62,9 @@ class AccountControllerTest(
     @Test
     fun account_existingId_returnsAccount() {
         val expected =
-            createAccount(Account("Account B", Money(150, Currency.THB)))
+            tester.createAccount(Account("Account B", Money(150, Currency.THB)))
 
-        graphQlTester
+        tester
             .documentName("getAccount")
             .variable("id", expected.id)
             .execute()
@@ -78,10 +78,12 @@ class AccountControllerTest(
     @Test
     fun deleteAccount_existingId_deletesAccount() {
         val account =
-            createAccount(Account("Account to Delete", Money(50, Currency.EUR)))
+            tester.createAccount(
+                Account("Account to Delete", Money(50, Currency.EUR)),
+            )
         val accountId = account.id!!
 
-        graphQlTester
+        tester
             .documentName("deleteAccount")
             .variable("id", accountId)
             .execute()
@@ -89,7 +91,7 @@ class AccountControllerTest(
             .entity<Long>()
             .isEqualTo(accountId)
 
-        graphQlTester
+        tester
             .documentName("getAccount")
             .variable("id", accountId)
             .execute()
@@ -105,10 +107,10 @@ class AccountControllerTest(
 
     @Test
     fun accounts_noArgs_returnsAllAccounts() {
-        createAccount(Account("Account 1", Money(100, Currency.USD)))
-        createAccount(Account("Account 2", Money(200, Currency.USD)))
+        tester.createAccount(Account("Account 1", Money(100, Currency.USD)))
+        tester.createAccount(Account("Account 2", Money(200, Currency.USD)))
 
-        graphQlTester
+        tester
             .documentName("getAccounts")
             .variable("first", 10)
             .variable(
@@ -123,12 +125,12 @@ class AccountControllerTest(
 
     @Test
     fun accounts_pagination_returnsPaginatedResults() {
-        createAccount(Account("Account 1", Money(100, Currency.USD)))
-        createAccount(Account("Account 2", Money(200, Currency.USD)))
-        createAccount(Account("Account 3", Money(300, Currency.USD)))
+        tester.createAccount(Account("Account 1", Money(100, Currency.USD)))
+        tester.createAccount(Account("Account 2", Money(200, Currency.USD)))
+        tester.createAccount(Account("Account 3", Money(300, Currency.USD)))
 
         // First page
-        val firstPage = graphQlTester
+        val firstPage = tester
             .documentName("getAccounts")
             .variable("first", 2)
             .variable(
@@ -150,7 +152,7 @@ class AccountControllerTest(
             .get()
 
         // Second page
-        val accounts = graphQlTester
+        val accounts = tester
             .documentName("getAccounts")
             .variable("first", 2)
             .variable("after", endCursor)
@@ -169,11 +171,11 @@ class AccountControllerTest(
 
     @Test
     fun accounts_sorting_returnsSortedResults() {
-        createAccount(Account("C Account", Money(100, Currency.USD)))
-        createAccount(Account("A Account", Money(200, Currency.USD)))
-        createAccount(Account("B Account", Money(300, Currency.USD)))
+        tester.createAccount(Account("C Account", Money(100, Currency.USD)))
+        tester.createAccount(Account("A Account", Money(200, Currency.USD)))
+        tester.createAccount(Account("B Account", Money(300, Currency.USD)))
 
-        val accounts = graphQlTester
+        val accounts = tester
             .documentName("getAccounts")
             .variable("first", 10)
             .variable(
@@ -194,7 +196,7 @@ class AccountControllerTest(
     fun deleteAccount_nonExistingId_throwsException() {
         val nonExistingId = 9999L
 
-        graphQlTester
+        tester
             .documentName("deleteAccount")
             .variable("id", nonExistingId)
             .execute()
@@ -217,7 +219,7 @@ class AccountControllerTest(
     fun account_nonExistingId_throwsException() {
         val nonExistingId = 9999L
 
-        graphQlTester
+        tester
             .documentName("getAccount")
             .variable("id", nonExistingId)
             .execute()
@@ -234,19 +236,5 @@ class AccountControllerTest(
                     extensions["code"],
                 )
             }
-    }
-
-    private fun createAccount(account: Account): Account {
-        val (amount, currency) = account.balance
-
-        return graphQlTester
-            .documentName("createAccount")
-            .variable("name", account.name)
-            .variable("amount", amount)
-            .variable("currency", currency)
-            .execute()
-            .path("createAccount")
-            .entity<Account>()
-            .get()
     }
 }
