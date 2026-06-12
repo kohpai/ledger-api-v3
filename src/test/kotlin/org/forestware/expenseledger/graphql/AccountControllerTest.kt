@@ -6,22 +6,19 @@ import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
-import org.springframework.core.io.ClassPathResource
 import org.springframework.graphql.execution.ErrorType
-import org.springframework.graphql.support.ResourceDocumentSource
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 import org.springframework.graphql.test.tester.entityList
-import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,44 +30,25 @@ class AccountControllerTest(
     @Autowired
     private val prototypeTester: HttpGraphQlTester,
     @Autowired
-    private val accountRepository: AccountRepository,
-) {
+    private val accountService: AccountService,
+) : WithMockJwt(prototypeTester) {
     @MockitoBean
-    private val jwtDecoder = Mockito.mock(JwtDecoder::class.java)
+    override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
 
-    private val graphQlTester = prototypeTester
-        .mutate()
-        .webTestClient { client ->
-            client.defaultHeaders { headers ->
-                headers.setBearerAuth("mock-token")
-            }
-            client.responseTimeout(Duration.ofMinutes(5))
-        }
-        .documentSource(
-            ResourceDocumentSource(
-                listOf(
-                    ClassPathResource("graphql-test/mutations/"),
-                    ClassPathResource("graphql-test/queries/"),
-                ),
-                ResourceDocumentSource.FILE_EXTENSIONS,
-            ),
-        )
-        .build()
+    private val jwtSubject = "test-user-id"
+    private lateinit var graphQlTester: HttpGraphQlTester
+    private val authentication =
+        JwtAuthenticationToken(createJwt(jwtSubject))
 
     @BeforeEach
-    fun setupJwtDecoder() {
-        val jwt = Jwt
-            .withTokenValue("mock-token")
-            .header("alg", "RS256")
-            .subject("test-user-id")
-            .claim("sub", "test-user-id")
-            .build()
-        Mockito.`when`(jwtDecoder.decode(anyString())).thenReturn(jwt)
+    fun setUp() {
+        graphQlTester = createTester(jwtSubject)
     }
 
     @AfterEach
     fun cleanup() {
-        accountRepository.deleteAll()
+        SecurityContextHolder.getContext().authentication = authentication
+        accountService.deleteAll()
     }
 
     @Test
