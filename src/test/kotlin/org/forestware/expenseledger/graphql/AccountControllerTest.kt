@@ -38,22 +38,6 @@ class AccountControllerTest(
     @MockitoBean
     private val jwtDecoder = Mockito.mock(JwtDecoder::class.java)
 
-    @BeforeEach
-    fun setupJwtDecoder() {
-        val jwt = Jwt
-            .withTokenValue("mock-token")
-            .header("alg", "RS256")
-            .subject("test-user-id")
-            .claim("sub", "test-user-id")
-            .build()
-        Mockito.`when`(jwtDecoder.decode(anyString())).thenReturn(jwt)
-    }
-
-    @AfterEach
-    fun cleanup() {
-        accountRepository.deleteAll()
-    }
-
     private val graphQlTester = prototypeTester
         .mutate()
         .webTestClient { client ->
@@ -72,6 +56,22 @@ class AccountControllerTest(
             ),
         )
         .build()
+
+    @BeforeEach
+    fun setupJwtDecoder() {
+        val jwt = Jwt
+            .withTokenValue("mock-token")
+            .header("alg", "RS256")
+            .subject("test-user-id")
+            .claim("sub", "test-user-id")
+            .build()
+        Mockito.`when`(jwtDecoder.decode(anyString())).thenReturn(jwt)
+    }
+
+    @AfterEach
+    fun cleanup() {
+        accountRepository.deleteAll()
+    }
 
     @Test
     fun createAccount_correctInput_createsAccount() {
