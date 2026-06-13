@@ -5,6 +5,8 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Expense
+import org.forestware.expenseledger.domain.transaction.Income
+import org.forestware.expenseledger.domain.transaction.Transfer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
@@ -182,7 +184,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_existingTransaction_rollsBackBalances() {
+    fun rollBack_existingExpense_increasesBalance() {
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
         )
@@ -198,8 +200,17 @@ class TransactionControllerTest(
         assertNull(tx.committedAt)
 
         // Verify transaction is deleted via GraphQL query
-        tester.documentName("getTransaction")
-            .variable("id", expense.id!!)
+        tester.assertNotExist(expense.id!!)
+
+        // Verify account balance restored
+        val updatedAccount = tester.getAccount(account.id!!)
+        assertEquals(Money(1000, Currency.USD), updatedAccount.balance)
+    }
+    
+    @Test
+    fun rollBack_nonExistingTransaction_throwsError() {
+        tester.documentName("rollBack")
+            .variable("transactionId", 999999)
             .execute()
             .errors()
             .satisfy { errors ->
@@ -214,6 +225,26 @@ class TransactionControllerTest(
                     extensions["code"],
                 )
             }
+    }
+
+    @Test
+    fun rollBack_existingIncome_decreasesBalance() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val income = tester.deposit(account.id!!, 200.0, "USD")
+
+        val tx = tester.documentName("rollBack")
+            .variable("transactionId", income.id!!)
+            .execute()
+            .path("rollBack")
+            .entity<Income>()
+            .get()
+
+        assertNull(tx.committedAt)
+
+        // Verify transaction is deleted via GraphQL query
+        tester.assertNotExist(income.id!!)
 
         // Verify account balance restored
         val updatedAccount = tester.getAccount(account.id!!)
@@ -221,7 +252,78 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun getTransactions_noFilter_returnsAllResults() {
+    fun rollBack_existingTransfer_restoresBalances() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+        )
+
+        val tx = tester.documentName("rollBack")
+            .variable("transactionId", transfer.id!!)
+            .execute()
+            .path("rollBack")
+            .entity<Transfer>()
+            .get()
+
+        assertNull(tx.committedAt)
+
+        // Verify transaction is deleted via GraphQL query
+        tester.assertNotExist(transfer.id!!)
+
+        // Verify balances restored
+        val updatedFrom = tester.getAccount(fromAccount.id!!)
+        val updatedTo = tester.getAccount(toAccount.id!!)
+        assertEquals(Money(1000, Currency.USD), updatedFrom.balance)
+        assertEquals(Money(500, Currency.USD), updatedTo.balance)
+    }
+
+    @Test
+    fun rollBack_existingTransferCrossCurrency_restoresBalances() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(100, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.THB)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+        )
+
+        val tx = tester.documentName("rollBack")
+            .variable("transactionId", transfer.id!!)
+            .execute()
+            .path("rollBack")
+            .entity<Transfer>()
+            .get()
+
+        assertNull(tx.committedAt)
+
+        // Verify transaction is deleted via GraphQL query
+        tester.assertNotExist(transfer.id!!)
+
+        // Verify balances restored
+        val updatedFrom = tester.getAccount(fromAccount.id!!)
+        val updatedTo = tester.getAccount(toAccount.id!!)
+        assertEquals(Money(100, Currency.USD), updatedFrom.balance)
+        assertEquals(Money(0, Currency.THB), updatedTo.balance)
+    }
+
+    @Test
+    fun transactions_noFilter_returnsAllResults() {
         val accountA = tester.createAccount(
             Account("A", Money(1000, Currency.USD)),
         )
@@ -264,4 +366,23 @@ class TransactionControllerTest(
             .path("account")
             .entity<Account>()
             .get()
+
+    private fun HttpGraphQlTester.assertNotExist(id: Long) {
+        this.documentName("getTransaction")
+            .variable("id", id)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
 }
