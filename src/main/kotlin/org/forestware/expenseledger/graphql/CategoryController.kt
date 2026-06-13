@@ -22,8 +22,10 @@ class CategoryController(private val categoryRepository: CategoryRepository) {
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun category(@Argument id: Long): Category? =
-        categoryRepository.findById(id).orElse(null)
+    fun category(@Argument id: Long): Category =
+        categoryRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Category $id not found")
+        }
 
     @MutationMapping
     @Transactional
