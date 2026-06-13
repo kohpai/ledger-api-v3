@@ -136,7 +136,7 @@ class TransactionController(
         return transactionRepository.save(transfer)
     }
 
-    fun BooleanBuilder.fromFilter(filter: TransactionFilter?) {
+    private fun BooleanBuilder.fromFilter(filter: TransactionFilter?) {
         if (filter == null) {
             return
         }
