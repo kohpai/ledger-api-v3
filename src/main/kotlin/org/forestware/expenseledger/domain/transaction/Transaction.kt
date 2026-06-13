@@ -1,5 +1,6 @@
 package org.forestware.expenseledger.domain.transaction
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
 import jakarta.persistence.Column
@@ -37,6 +38,7 @@ abstract class Transaction(
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonProperty("id")
     val id: Long? = null
 
     @Column(name = "type", insertable = false, updatable = false)
