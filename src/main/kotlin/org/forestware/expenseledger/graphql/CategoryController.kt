@@ -31,4 +31,15 @@ class CategoryController(private val categoryRepository: CategoryRepository) {
     @Transactional
     fun createCategory(@Argument name: String): Category =
         categoryRepository.save(Category(name))
+
+    @MutationMapping
+    @Transactional
+    fun deleteCategory(@Argument id: Long): Long {
+        if (!categoryRepository.existsById(id)) {
+            throw ResourceNotFoundException("Category $id not found")
+        }
+
+        categoryRepository.deleteById(id)
+        return id
+    }
 }

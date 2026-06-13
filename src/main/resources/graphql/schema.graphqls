@@ -12,6 +12,7 @@ type Mutation {
     createAccount(name: String!, balance: MoneyInput!): Account!
     deleteAccount(id: ID!): ID!
     createCategory(name: String!): Category!
+    deleteCategory(id: ID!): ID!
     withdraw(fromAccountId: ID!, amount: MoneyInput!): Expense!
     deposit(toAccountId: ID!, amount: MoneyInput!): Income!
     transfer(fromAccountId: ID!, toAccountID: ID!, amount: MoneyInput!, convertedAmount: MoneyInput): Transfer
