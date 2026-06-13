@@ -1,0 +1,6 @@
+mutation rollBack($transactionId: ID!) {
+    rollBack(transactionId: $transactionId) {
+        id
+        isCommitted
+    }
+}

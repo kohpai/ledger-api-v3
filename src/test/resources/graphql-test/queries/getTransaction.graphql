@@ -1,0 +1,27 @@
+query getTransaction($id: ID!) {
+    transaction(id: $id) {
+        ... on Expense {
+            id
+            amount { amount currency }
+            from { id name }
+            isCommitted
+            committedAt
+        }
+        ... on Income {
+            id
+            amount { amount currency }
+            to { id name }
+            isCommitted
+            committedAt
+        }
+        ... on Transfer {
+            id
+            amount { amount currency }
+            from { id name }
+            to { id name }
+            convertedAmount { amount currency }
+            isCommitted
+            committedAt
+        }
+    }
+}

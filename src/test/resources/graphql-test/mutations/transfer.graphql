@@ -1,0 +1,30 @@
+mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $currency: Currency!, $convertedAmount: MoneyInput) {
+    transfer(
+        fromAccountId: $fromAccountId,
+        toAccountID: $toAccountID,
+        amount: { amount: $amount, currency: $currency },
+        convertedAmount: $convertedAmount
+    ) {
+        id
+        amount { amount currency }
+        from {
+            id
+            name
+            balance {
+                amount
+                currency
+            }
+        }
+        to {
+            id
+            name
+            balance {
+                amount
+                currency
+            }
+        }
+        convertedAmount { amount currency }
+        isCommitted
+        committedAt
+    }
+}

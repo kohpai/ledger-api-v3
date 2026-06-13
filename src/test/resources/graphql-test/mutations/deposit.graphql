@@ -1,0 +1,16 @@
+mutation deposit($toAccountId: ID!, $amount: Float!, $currency: Currency!) {
+    deposit(toAccountId: $toAccountId, amount: { amount: $amount, currency: $currency }) {
+        id
+        amount { amount currency }
+        to {
+            id
+            name
+            balance {
+                amount
+                currency
+            }
+        }
+        isCommitted
+        committedAt
+    }
+}

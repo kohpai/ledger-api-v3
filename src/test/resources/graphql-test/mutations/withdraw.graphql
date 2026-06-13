@@ -1,0 +1,16 @@
+mutation withdraw($fromAccountId: ID!, $amount: Float!, $currency: Currency!) {
+    withdraw(fromAccountId: $fromAccountId, amount: { amount: $amount, currency: $currency }) {
+        id
+        amount { amount currency }
+        from {
+            id
+            name
+            balance {
+                amount
+                currency
+            }
+        }
+        isCommitted
+        committedAt
+    }
+}

@@ -1,0 +1,16 @@
+query getTransactions($first: Int!, $after: String, $sort: [OrderInput!], $filter: TransactionFilter) {
+    transactions(first: $first, after: $after, sort: $sort, filter: $filter) {
+        edges {
+            node {
+                id
+                amount { amount currency }
+                isCommitted
+                committedAt
+            }
+        }
+        pageInfo {
+            hasNextPage
+            endCursor
+        }
+    }
+}

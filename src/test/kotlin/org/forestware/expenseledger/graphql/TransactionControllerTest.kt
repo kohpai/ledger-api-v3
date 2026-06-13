@@ -1,0 +1,197 @@
+package org.forestware.expenseledger.graphql
+
+import org.forestware.expenseledger.TestcontainersConfiguration
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.Money
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.mockito.Mockito
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureHttpGraphQlTester
+@Import(TestcontainersConfiguration::class)
+@ActiveProfiles("test")
+class TransactionControllerTest(
+    @Autowired prototypeTester: HttpGraphQlTester,
+    @Autowired private val accountService: AccountService,
+    @Autowired private val transactionService: TransactionService,
+    @Autowired private val categoryService: CategoryService,
+) : WithMockJwt(prototypeTester) {
+    @MockitoBean
+    override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
+
+    private val jwtSubject = "test-user-id"
+    private lateinit var tester: HttpGraphQlTester
+    private val authentication =
+        JwtAuthenticationToken(createJwt(jwtSubject))
+
+    @BeforeEach
+    fun setUp() {
+        tester = createTester(jwtSubject)
+    }
+
+    @AfterEach
+    fun teardown() {
+        SecurityContextHolder.getContext().authentication = authentication
+        transactionService.deleteAll()
+        accountService.deleteAll()
+        categoryService.deleteAll()
+    }
+
+    @Test
+    fun withdraw_correctInput_createsExpense() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        assertEquals(Money(100, Currency.USD), expense.amount)
+
+        // Verify account balance
+        val updatedAccount = tester.getAccount(account.id!!)
+        assertEquals(Money(900, Currency.USD), updatedAccount.balance)
+    }
+
+    @Test
+    fun deposit_correctInput_createsIncome() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        val income = tester.deposit(account.id!!, 200.0, "USD")
+
+        assertEquals(Money(200, Currency.USD), income.amount)
+
+        // Verify account balance
+        val updatedAccount = tester.getAccount(account.id!!)
+        assertEquals(Money(700, Currency.USD), updatedAccount.balance)
+    }
+
+    @Test
+    fun transfer_sameCurrency_createsTransfer() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+        )
+
+        assertEquals(Money(300, Currency.USD), transfer.amount)
+
+        // Verify balances
+        val updatedFrom = tester.getAccount(fromAccount.id!!)
+        val updatedTo = tester.getAccount(toAccount.id!!)
+        assertEquals(Money(700, Currency.USD), updatedFrom.balance)
+        assertEquals(Money(800, Currency.USD), updatedTo.balance)
+    }
+
+    @Test
+    fun transfer_crossCurrency_createsTransferWithConvertedAmount() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(100, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.THB)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+        )
+
+        assertEquals(Money(10, Currency.USD), transfer.amount)
+        assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
+
+        // Verify balances
+        val updatedFrom = tester.getAccount(fromAccount.id!!)
+        val updatedTo = tester.getAccount(toAccount.id!!)
+        assertEquals(Money(90, Currency.USD), updatedFrom.balance)
+        assertEquals(Money(350, Currency.THB), updatedTo.balance)
+    }
+
+    @Test
+    fun rollBack_existingTransaction_rollsBackBalances() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        tester.documentName("rollBack")
+            .variable("transactionId", expense.id!!)
+            .execute()
+
+        // Verify account balance restored
+        val updatedAccount = tester.getAccount(account.id!!)
+        assertEquals(Money(1000, Currency.USD), updatedAccount.balance)
+    }
+
+    @Test
+    fun getTransactions_noFilter_returnsAllResults() {
+        val accountA = tester.createAccount(
+            Account("A", Money(1000, Currency.USD)),
+        )
+        tester.withdraw(accountA.id!!, 10.0, "USD")
+
+        // No filter should return everything
+        val txsAll = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(1, txsAll.size)
+
+        // Filter with fromDate in the past should return the result
+        val txsFiltered = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("fromDate" to "2000-01-01T00:00:00Z"))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(1, txsFiltered.size)
+
+        // Filter with fromDate in the future should return nothing
+        val txsFuture = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("fromDate" to "2099-01-01T00:00:00Z"))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(0, txsFuture.size)
+    }
+
+    private fun HttpGraphQlTester.getAccount(id: Long): Account =
+        this.documentName("getAccount")
+            .variable("id", id)
+            .execute()
+            .path("account")
+            .entity(Account::class.java)
+            .get()
+}
