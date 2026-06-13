@@ -34,8 +34,7 @@ CREATE TABLE transaction
     to_account_id      BIGINT         REFERENCES account (id),
     user_id            BIGINT         NOT NULL REFERENCES app_user (id),
     category_id        BIGINT         REFERENCES category (id),
-    is_committed       BOOLEAN        NOT NULL DEFAULT FALSE,
-    committed_at       TIMESTAMPTZ
+    committed_at       TIMESTAMPTZ    DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_expense_from
         CHECK (type != 'EXPENSE' OR from_account_id IS NOT NULL),

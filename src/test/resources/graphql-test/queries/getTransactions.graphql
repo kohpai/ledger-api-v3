@@ -4,7 +4,6 @@ query getTransactions($first: Int!, $after: String, $sort: [OrderInput!], $filte
             node {
                 id
                 amount { amount currency }
-                isCommitted
                 committedAt
             }
         }

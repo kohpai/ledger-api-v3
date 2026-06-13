@@ -10,7 +10,6 @@ mutation withdraw($fromAccountId: ID!, $amount: Float!, $currency: Currency!) {
                 currency
             }
         }
-        isCommitted
         committedAt
     }
 }

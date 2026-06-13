@@ -20,7 +20,6 @@ class IncomeTest {
         income.commit()
 
         assertEquals(Money(150, Currency.JPY), account.balance)
-        assertTrue(income.isCommitted)
         assertNotNull(income.committedAt)
     }
 
@@ -42,7 +41,6 @@ class IncomeTest {
         income.rollBack()
 
         assertEquals(Money(50, Currency.JPY), account.balance)
-        assertFalse(income.isCommitted)
         assertNull(income.committedAt)
     }
 

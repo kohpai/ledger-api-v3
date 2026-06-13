@@ -23,7 +23,6 @@ class TransferTest {
 
         assertEquals(Money(50.0, Currency.USD), fromAccount.balance)
         assertEquals(Money(50.0, Currency.USD), toAccount.balance)
-        assertTrue(transfer.isCommitted)
         assertNotNull(transfer.committedAt)
     }
 
@@ -51,7 +50,6 @@ class TransferTest {
 
         assertEquals(Money(100.0, Currency.USD), fromAccount.balance)
         assertEquals(Money(0.0, Currency.USD), toAccount.balance)
-        assertFalse(transfer.isCommitted)
         assertNull(transfer.committedAt)
     }
 

@@ -20,7 +20,6 @@ class ExpenseTest {
         expense.commit()
 
         assertEquals(Money(-50, Currency.JPY), account.balance)
-        assertTrue(expense.isCommitted)
         assertNotNull(expense.committedAt)
     }
 
@@ -42,7 +41,6 @@ class ExpenseTest {
         expense.rollBack()
 
         assertEquals(Money(50, Currency.JPY), account.balance)
-        assertFalse(expense.isCommitted)
         assertNull(expense.committedAt)
     }
 

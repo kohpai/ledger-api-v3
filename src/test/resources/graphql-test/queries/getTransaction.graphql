@@ -4,14 +4,12 @@ query getTransaction($id: ID!) {
             id
             amount { amount currency }
             from { id name }
-            isCommitted
             committedAt
         }
         ... on Income {
             id
             amount { amount currency }
             to { id name }
-            isCommitted
             committedAt
         }
         ... on Transfer {
@@ -20,7 +18,6 @@ query getTransaction($id: ID!) {
             from { id name }
             to { id name }
             convertedAmount { amount currency }
-            isCommitted
             committedAt
         }
     }

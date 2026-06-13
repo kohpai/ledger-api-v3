@@ -44,12 +44,8 @@ abstract class Transaction(
     @Column(name = "type", insertable = false, updatable = false)
     val dtype: String? = null
 
-    @Column(name = "is_committed")
-    private var _isCommitted: Boolean = false
-    val isCommitted: Boolean
-        get() = _isCommitted
-
     @Column(name = "committed_at")
+    @JsonProperty("committedAt")
     private var _committedAt: Instant? = null
     val committedAt: Instant?
         get() = _committedAt
@@ -69,20 +65,18 @@ abstract class Transaction(
     }
 
     private fun markCommitted() {
-        if (_isCommitted) {
+        if (_committedAt != null) {
             throw TransactionException("Transaction already committed")
         }
-        _isCommitted = true
         _committedAt = Instant.now()
     }
 
     private fun markRolledBack() {
-        if (!_isCommitted) {
+        if (_committedAt == null) {
             throw TransactionException(
                 "Cannot roll back uncommitted transaction",
             )
         }
-        _isCommitted = false
         _committedAt = null
     }
 }

@@ -4,6 +4,7 @@ import org.forestware.expenseledger.TestcontainersConfiguration
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
+import org.forestware.expenseledger.domain.transaction.Expense
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
@@ -12,6 +13,7 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.graphql.test.tester.entity
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
@@ -19,6 +21,8 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureHttpGraphQlTester
@@ -60,6 +64,7 @@ class TransactionControllerTest(
         val expense = tester.withdraw(account.id!!, 100.0, "USD")
 
         assertEquals(Money(100, Currency.USD), expense.amount)
+        assertNotNull(expense.committedAt)
 
         // Verify account balance
         val updatedAccount = tester.getAccount(account.id!!)
@@ -75,6 +80,7 @@ class TransactionControllerTest(
         val income = tester.deposit(account.id!!, 200.0, "USD")
 
         assertEquals(Money(200, Currency.USD), income.amount)
+        assertNotNull(income.committedAt)
 
         // Verify account balance
         val updatedAccount = tester.getAccount(account.id!!)
@@ -98,6 +104,7 @@ class TransactionControllerTest(
         )
 
         assertEquals(Money(300, Currency.USD), transfer.amount)
+        assertNotNull(transfer.committedAt)
 
         // Verify balances
         val updatedFrom = tester.getAccount(fromAccount.id!!)
@@ -126,6 +133,7 @@ class TransactionControllerTest(
 
         assertEquals(Money(10, Currency.USD), transfer.amount)
         assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
+        assertNotNull(transfer.committedAt)
 
         // Verify balances
         val updatedFrom = tester.getAccount(fromAccount.id!!)
@@ -141,9 +149,14 @@ class TransactionControllerTest(
         )
         val expense = tester.withdraw(account.id!!, 100.0, "USD")
 
-        tester.documentName("rollBack")
+        val tx = tester.documentName("rollBack")
             .variable("transactionId", expense.id!!)
             .execute()
+            .path("rollBack")
+            .entity<Expense>()
+            .get()
+
+        assertNull(tx.committedAt)
 
         // Verify account balance restored
         val updatedAccount = tester.getAccount(account.id!!)
@@ -192,6 +205,6 @@ class TransactionControllerTest(
             .variable("id", id)
             .execute()
             .path("account")
-            .entity(Account::class.java)
+            .entity<Account>()
             .get()
 }

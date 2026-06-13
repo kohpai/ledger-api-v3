@@ -24,7 +24,6 @@ mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $curr
             }
         }
         convertedAmount { amount currency }
-        isCommitted
         committedAt
     }
 }

@@ -46,7 +46,6 @@ interface Transaction {
     id: ID!
     amount: Money!
     category: Category
-    isCommitted: Boolean!
     committedAt: String
 }
 
@@ -55,7 +54,6 @@ type Expense implements Transaction {
     amount: Money!
     from: Account!
     category: Category
-    isCommitted: Boolean!
     committedAt: String
 }
 
@@ -64,7 +62,6 @@ type Income implements Transaction {
     amount: Money!
     to: Account!
     category: Category
-    isCommitted: Boolean!
     committedAt: String
 }
 
@@ -75,7 +72,6 @@ type Transfer implements Transaction {
     to: Account!
     convertedAmount: Money
     category: Category
-    isCommitted: Boolean!
     committedAt: String
 }
 
