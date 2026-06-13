@@ -62,51 +62,8 @@ class TransactionController(
         @Argument sort: List<OrderInput>?,
         @Argument filter: TransactionFilter?,
     ): Slice<Transaction> {
-        val tx = QTransaction.transaction
         val predicate = BooleanBuilder()
-
-        filter?.let {
-            // TODO: use geolocation to determine timezone of the client
-            val fromDate = it.fromDate?.toStartOfDay() ?: today()
-            predicate.and(tx._committedAt.goe(fromDate))
-
-            // TODO: use geolocation to determine timezone of the client
-            val toDate =
-                it.toDate?.toStartOfDay() ?: fromDate.plus(1, ChronoUnit.DAYS)
-            predicate.and(tx._committedAt.lt(toDate))
-
-            if (fromDate.isAfter(toDate)) {
-                throw TransactionFilterInvalidDateRangeException(
-                    "fromDate must be before toDate",
-                )
-            }
-
-            it.categoryId?.let { categoryId ->
-                predicate.and(tx.category.id.eq(categoryId))
-            }
-
-            it.accountId?.let { accountId ->
-                // Filter by account (either from_account_id or to_account_id)
-                val expenseFrom = tx.`as`(
-                    QExpense::class.java,
-                ).from.id.eq(accountId)
-                val incomeTo = tx.`as`(QIncome::class.java).to.id.eq(accountId)
-                val transferFrom = tx.`as`(
-                    QTransfer::class.java,
-                ).from.id.eq(accountId)
-                val transferTo = tx.`as`(
-                    QTransfer::class.java,
-                ).to.id.eq(accountId)
-
-                predicate.and(
-                    expenseFrom.or(incomeTo).or(transferFrom).or(transferTo),
-                )
-            }
-
-            it.type?.let { transactionType ->
-                predicate.and(tx.dtype.eq(transactionType.name))
-            }
-        }
+        predicate.fromFilter(filter)
 
         val effectiveSort = sort ?: defaultSort
         val pageable = subrange.toPageable(effectiveSort.toSort())
@@ -182,5 +139,57 @@ class TransactionController(
         accountRepository.save(to)
 
         return transactionRepository.save(transfer)
+    }
+
+    fun BooleanBuilder.fromFilter(filter: TransactionFilter?) {
+        if (filter == null) {
+            return
+        }
+
+        val tx = QTransaction.transaction
+
+        // TODO: use geolocation to determine timezone of the client
+        val fromDate = filter.fromDate?.toStartOfDay()
+        fromDate?.let {
+            this.and(tx._committedAt.goe(it))
+        }
+
+        // TODO: use geolocation to determine timezone of the client
+        val toDate = filter.toDate?.toStartOfDay()?.plus(1, ChronoUnit.DAYS)
+        toDate?.let {
+            this.and(tx._committedAt.lt(it))
+        }
+
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw TransactionFilterInvalidDateRangeException(
+                "fromDate must be before toDate",
+            )
+        }
+
+        filter.categoryId?.let { categoryId ->
+            this.and(tx.category.id.eq(categoryId))
+        }
+
+        filter.accountId?.let { accountId ->
+            // Filter by account (either from_account_id or to_account_id)
+            val expenseFrom = tx.`as`(
+                QExpense::class.java,
+            ).from.id.eq(accountId)
+            val incomeTo = tx.`as`(QIncome::class.java).to.id.eq(accountId)
+            val transferFrom = tx.`as`(
+                QTransfer::class.java,
+            ).from.id.eq(accountId)
+            val transferTo = tx.`as`(
+                QTransfer::class.java,
+            ).to.id.eq(accountId)
+
+            this.and(
+                expenseFrom.or(incomeTo).or(transferFrom).or(transferTo),
+            )
+        }
+
+        filter.type?.let { transactionType ->
+            this.and(tx.dtype.eq(transactionType.name))
+        }
     }
 }
