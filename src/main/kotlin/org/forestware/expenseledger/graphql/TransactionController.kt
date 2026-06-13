@@ -85,8 +85,6 @@ class TransactionController(
         val expense = Expense(Money(BigDecimal(amount), currency), from)
 
         expense.commit()
-        accountRepository.save(from)
-
         return transactionRepository.save(expense)
     }
 
@@ -105,8 +103,6 @@ class TransactionController(
         val income = Income(Money(BigDecimal(amount), currency), to)
 
         income.commit()
-        accountRepository.save(to)
-
         return transactionRepository.save(income)
     }
 
@@ -135,9 +131,6 @@ class TransactionController(
             Transfer(Money(BigDecimal(amount), currency), from, to, converted)
 
         transfer.commit()
-        accountRepository.save(from)
-        accountRepository.save(to)
-
         return transactionRepository.save(transfer)
     }
 
