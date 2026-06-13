@@ -144,6 +144,44 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun transaction_existingId_returnsTransaction() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        val tx = tester.documentName("getTransaction")
+            .variable("id", expense.id!!)
+            .execute()
+            .path("transaction")
+            .entity<Expense>()
+            .get()
+
+        assertEquals(expense.id, tx.id)
+        assertEquals(Money(100, Currency.USD), tx.amount)
+    }
+
+    @Test
+    fun transaction_nonExistingId_returnsError() {
+        tester.documentName("getTransaction")
+            .variable("id", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun rollBack_existingTransaction_rollsBackBalances() {
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
