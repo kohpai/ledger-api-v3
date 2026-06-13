@@ -27,7 +27,7 @@ import kotlin.test.assertNotNull
 @AutoConfigureHttpGraphQlTester
 @Import(TestcontainersConfiguration::class)
 class AccountControllerTest(
-    @Autowired private val prototypeTester: HttpGraphQlTester,
+    @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val accountService: AccountService,
 ) : WithMockJwt(prototypeTester) {
     @MockitoBean

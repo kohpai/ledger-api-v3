@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 @Import(TestcontainersConfiguration::class)
 @ActiveProfiles("test")
 class AccountAccessControlTest(
-    @Autowired private val prototypeTester: HttpGraphQlTester,
+    @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val accountService: AccountService,
 ) : WithMockJwt(prototypeTester) {
     @MockitoBean
