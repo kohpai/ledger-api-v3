@@ -5,6 +5,7 @@ import org.springframework.graphql.execution.ErrorType
 
 enum class ErrorCode {
     RESOURCE_NOT_FOUND,
+    TRANSACTION_FILTER_INVALID_DATE_RANGE,
 }
 
 abstract class ExpenseLedgerException(
@@ -24,5 +25,12 @@ class ResourceNotFoundException(message: String) :
     ExpenseLedgerException(
         ErrorType.NOT_FOUND,
         ErrorCode.RESOURCE_NOT_FOUND,
+        message,
+    )
+
+class TransactionFilterInvalidDateRangeException(message: String) :
+    ExpenseLedgerException(
+        ErrorType.BAD_REQUEST,
+        ErrorCode.TRANSACTION_FILTER_INVALID_DATE_RANGE,
         message,
     )

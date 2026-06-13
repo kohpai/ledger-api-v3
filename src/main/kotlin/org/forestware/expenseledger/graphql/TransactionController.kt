@@ -40,7 +40,9 @@ class TransactionController(
     fun rollBack(@Argument transactionId: Long): Transaction {
         val tx = transactionRepository.findById(transactionId)
             .orElseThrow {
-                NoSuchElementException("Transaction $transactionId not found")
+                ResourceNotFoundException(
+                    "Transaction $transactionId not found",
+                )
             }
         tx.rollBack()
         return transactionRepository.save(tx)
@@ -48,8 +50,10 @@ class TransactionController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun transaction(@Argument id: Long): Transaction? =
-        transactionRepository.findById(id).orElse(null)
+    fun transaction(@Argument id: Long): Transaction =
+        transactionRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Transaction $id not found")
+        }
 
     @QueryMapping
     @Transactional(readOnly = true)
@@ -70,6 +74,12 @@ class TransactionController(
             val toDate =
                 it.toDate?.toStartOfDay() ?: fromDate.plus(1, ChronoUnit.DAYS)
             predicate.and(tx._committedAt.lt(toDate))
+
+            if (fromDate.isAfter(toDate)) {
+                throw TransactionFilterInvalidDateRangeException(
+                    "fromDate must be before toDate",
+                )
+            }
 
             it.categoryId?.let { categoryId ->
                 predicate.and(tx.category.id.eq(categoryId))
@@ -108,7 +118,11 @@ class TransactionController(
         @Argument fromAccountId: Long,
         @Argument amount: MoneyInput,
     ): Expense {
-        val from = accountRepository.findById(fromAccountId).orElseThrow()
+        val from = accountRepository.findById(fromAccountId).orElseThrow {
+            ResourceNotFoundException(
+                "From account ID $fromAccountId not found",
+            )
+        }
         val (amount, currency) = amount
         val expense = Expense(Money(BigDecimal(amount), currency), from)
 
@@ -124,7 +138,11 @@ class TransactionController(
         @Argument toAccountId: Long,
         @Argument amount: MoneyInput,
     ): Income {
-        val to = accountRepository.findById(toAccountId).orElseThrow()
+        val to = accountRepository.findById(toAccountId).orElseThrow {
+            ResourceNotFoundException(
+                "To account ID $toAccountId not found",
+            )
+        }
         val (amount, currency) = amount
         val income = Income(Money(BigDecimal(amount), currency), to)
 
@@ -142,8 +160,16 @@ class TransactionController(
         @Argument amount: MoneyInput,
         @Argument convertedAmount: MoneyInput?,
     ): Transfer {
-        val from = accountRepository.findById(fromAccountId).orElseThrow()
-        val to = accountRepository.findById(toAccountID).orElseThrow()
+        val from = accountRepository.findById(fromAccountId).orElseThrow {
+            ResourceNotFoundException(
+                "From account ID $fromAccountId not found",
+            )
+        }
+        val to = accountRepository.findById(toAccountID).orElseThrow {
+            ResourceNotFoundException(
+                "To account ID $toAccountID not found",
+            )
+        }
         val (amount, currency) = amount
         val converted =
             convertedAmount?.let { (a, c) -> Money(BigDecimal(a), c) }
