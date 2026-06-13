@@ -18,6 +18,7 @@ import org.springframework.graphql.test.tester.entityList
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,7 @@ import kotlin.test.assertNotNull
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureHttpGraphQlTester
 @Import(TestcontainersConfiguration::class)
+@ActiveProfiles("test")
 class AccountControllerTest(
     @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val accountService: AccountService,
