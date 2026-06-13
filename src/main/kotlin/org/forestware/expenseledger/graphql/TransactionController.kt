@@ -45,7 +45,9 @@ class TransactionController(
                 )
             }
         tx.rollBack()
-        return transactionRepository.save(tx)
+        val rolledBackTx = transactionRepository.save(tx)
+        transactionRepository.delete(rolledBackTx)
+        return rolledBackTx
     }
 
     @QueryMapping
