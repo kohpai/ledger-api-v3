@@ -1,0 +1,17 @@
+query getCategories($first: Int!, $after: String, $sort: [OrderInput!]) {
+    categories(first: $first, after: $after, sort: $sort) {
+        edges {
+            cursor
+            node {
+                id
+                name
+            }
+        }
+        pageInfo {
+            hasNextPage
+            hasPreviousPage
+            startCursor
+            endCursor
+        }
+    }
+}
