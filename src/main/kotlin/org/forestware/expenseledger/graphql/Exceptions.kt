@@ -6,6 +6,7 @@ import org.springframework.graphql.execution.ErrorType
 enum class ErrorCode {
     RESOURCE_NOT_FOUND,
     TRANSACTION_FILTER_INVALID_DATE_RANGE,
+    TOO_MANY_ROWS,
 }
 
 abstract class ExpenseLedgerException(
@@ -32,5 +33,12 @@ class TransactionFilterInvalidDateRangeException(message: String) :
     ExpenseLedgerException(
         ErrorType.BAD_REQUEST,
         ErrorCode.TRANSACTION_FILTER_INVALID_DATE_RANGE,
+        message,
+    )
+
+class TooManyRowsException(message: String) :
+    ExpenseLedgerException(
+        ErrorType.BAD_REQUEST,
+        ErrorCode.TOO_MANY_ROWS,
         message,
     )

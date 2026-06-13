@@ -16,6 +16,12 @@ fun ScrollSubrange.toPageable(sort: Sort = Sort.unsorted()): PageRequest {
         .orElse(ScrollPosition.offset()) as OffsetScrollPosition
     val limit = this.count().orElse(20)
 
+    if (limit > 50) {
+        throw TooManyRowsException(
+            "Querying more than 50 rows at once is not allowed",
+        )
+    }
+
     val offset =
         if (position.isInitial) 0 else position.offset + 1
     val pageNumber = if (limit > 0) (offset / limit).toInt() else 0
