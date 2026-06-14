@@ -1,0 +1,218 @@
+package org.forestware.expenseledger.graphql
+
+import org.forestware.expenseledger.TestcontainersConfiguration
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.Money
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.mockito.Mockito
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.graphql.execution.ErrorType
+import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureHttpGraphQlTester
+@Import(TestcontainersConfiguration::class)
+@ActiveProfiles("test")
+class TransactionControllerFilterTest(
+    @Autowired prototypeTester: HttpGraphQlTester,
+    @Autowired private val accountService: AccountService,
+    @Autowired private val transactionService: TransactionService,
+    @Autowired private val categoryService: CategoryService,
+) : WithMockJwt(prototypeTester) {
+    @MockitoBean
+    override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
+
+    private lateinit var tester: HttpGraphQlTester
+
+    private lateinit var fromAccount: Account
+    private lateinit var toAccount: Account
+
+    @BeforeEach
+    fun setUp() {
+        tester = createTester()
+        fromAccount =
+            tester.createAccount(Account("From", Money(1000.0, Currency.USD)))
+        toAccount =
+            tester.createAccount(Account("To", Money(1000.0, Currency.USD)))
+        tester.setupTransactions(fromAccount.id!!, toAccount.id!!)
+    }
+
+    @AfterEach
+    fun teardown() {
+        SecurityContextHolder.getContext().authentication = authentication
+        transactionService.deleteAll()
+        accountService.deleteAll()
+        categoryService.deleteAll()
+    }
+
+    @Test
+    fun transactions_noFilter_returnsAllResults() {
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 20)
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(10, txs.size)
+    }
+
+    @Test
+    fun transactions_noFilter_pagination() {
+        // First 5
+        val response1 = tester.documentName("getTransactions")
+            .variable("first", 5)
+            .execute()
+
+        val txs1 = response1.path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(5, txs1.size)
+
+        val pageInfo = response1.path(
+            "transactions.pageInfo",
+        ).entity(Map::class.java).get()
+        assertTrue(pageInfo["hasNextPage"] as Boolean)
+        val endCursor = pageInfo["endCursor"] as String
+
+        // Next 5
+        val txs2 = tester.documentName("getTransactions")
+            .variable("first", 5)
+            .variable("after", endCursor)
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(5, txs2.size)
+    }
+
+    @Test
+    fun transactions_filterByType() {
+        val types = listOf("EXPENSE", "INCOME", "TRANSFER")
+        val expectedCounts = mapOf(
+            "EXPENSE" to 3,
+            "INCOME" to 3,
+            "TRANSFER" to 4,
+        )
+
+        for (type in types) {
+            val txs = tester.documentName("getTransactions")
+                .variable("first", 10)
+                .variable("filter", mapOf("type" to type))
+                .execute()
+                .path("transactions.edges[*].node")
+                .entityList(Map::class.java)
+                .get()
+            assertEquals(
+                expectedCounts[type],
+                txs.size,
+                "Count mismatch for type $type",
+            )
+        }
+    }
+
+    @Test
+    fun transactions_filterByCategory() {
+        val category = tester.createCategory("Bizarre")
+        // Create one transaction with this category
+        tester.withdraw(fromAccount.id!!, 10.0, "USD", category.id!!)
+
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("categoryId" to category.id!!))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+
+        assertEquals(1, txs.size)
+    }
+
+    @Test
+    fun transactions_filterByToDate_inPast() {
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("toDate" to "2000-01-01T00:00:00Z"))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(0, txs.size)
+    }
+
+    @Test
+    fun transactions_filterByFromDate_inFuture() {
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("fromDate" to "2099-01-01T00:00:00Z"))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(0, txs.size)
+    }
+
+    @Test
+    fun transactions_filterByAccount() {
+        // fromAccount is involved in 3 expenses and 4 transfers (as source)
+        // total 7 transactions
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("accountId" to fromAccount.id!!))
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(7, txs.size)
+    }
+
+    @Test
+    fun transactions_noFilter_sortByCommittedAtDesc() {
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable(
+                "sort",
+                listOf(
+                    mapOf(
+                        "property" to "committedAt",
+                        "direction" to "DESC",
+                    ),
+                ),
+            )
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(10, txs.size)
+        // Check if sorted (assuming IDs are increasing and committedAt is also increasing)
+        val ids = txs.map { it["id"].toString().toLong() }
+        assertEquals(ids.sortedDescending(), ids)
+    }
+
+    @Test
+    fun transactions_requestTooMany_returnsError() {
+        tester.documentName("getTransactions")
+            .variable("first", 51)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertTrue(errors.isNotEmpty())
+                val error = errors.first()
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    error.extensions["classification"],
+                )
+            }
+    }
+}

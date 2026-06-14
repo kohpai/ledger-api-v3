@@ -319,43 +319,6 @@ class TransactionControllerTest(
         assertEquals(Money(0, Currency.THB), updatedTo.balance)
     }
 
-    @Test
-    fun transactions_noFilter_returnsAllResults() {
-        val accountA = tester.createAccount(
-            Account("A", Money(1000, Currency.USD)),
-        )
-        tester.withdraw(accountA.id!!, 10.0, "USD")
-
-        // No filter should return everything
-        val txsAll = tester.documentName("getTransactions")
-            .variable("first", 10)
-            .execute()
-            .path("transactions.edges[*].node")
-            .entityList(Map::class.java)
-            .get()
-        assertEquals(1, txsAll.size)
-
-        // Filter with fromDate in the past should return the result
-        val txsFiltered = tester.documentName("getTransactions")
-            .variable("first", 10)
-            .variable("filter", mapOf("fromDate" to "2000-01-01T00:00:00Z"))
-            .execute()
-            .path("transactions.edges[*].node")
-            .entityList(Map::class.java)
-            .get()
-        assertEquals(1, txsFiltered.size)
-
-        // Filter with fromDate in the future should return nothing
-        val txsFuture = tester.documentName("getTransactions")
-            .variable("first", 10)
-            .variable("filter", mapOf("fromDate" to "2099-01-01T00:00:00Z"))
-            .execute()
-            .path("transactions.edges[*].node")
-            .entityList(Map::class.java)
-            .get()
-        assertEquals(0, txsFuture.size)
-    }
-
     private fun HttpGraphQlTester.getAccount(id: Long): Account =
         this.documentName("getAccount")
             .variable("id", id)

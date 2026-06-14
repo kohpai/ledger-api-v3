@@ -18,9 +18,13 @@ class AccountController(private val accountRepository: AccountRepository) {
     @Transactional(readOnly = true)
     fun accounts(
         subrange: ScrollSubrange,
-        @Argument sort: List<OrderInput> = defaultSort,
+        @Argument sort: List<OrderInput>? = null,
     ): Slice<Account> =
-        accountRepository.findAll(subrange.toPageable(sort.toSort()))
+        accountRepository.findAll(
+            subrange.toPageable(
+                sort?.toSort() ?: defaultSort,
+            ),
+        )
 
     @QueryMapping
     @Transactional(readOnly = true)

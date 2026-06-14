@@ -64,14 +64,13 @@ class TransactionController(
     @Transactional(readOnly = true)
     fun transactions(
         subrange: ScrollSubrange,
-        @Argument sort: List<OrderInput>?,
+        @Argument sort: List<OrderInput>? = null,
         @Argument filter: TransactionFilter?,
     ): Slice<Transaction> {
         val predicate = BooleanBuilder()
         predicate.fromFilter(filter)
 
-        val effectiveSort = sort ?: defaultSort
-        val pageable = subrange.toPageable(effectiveSort.toSort())
+        val pageable = subrange.toPageable(sort?.toSort() ?: defaultSort)
         return transactionRepository.findAll(predicate, pageable)
     }
 

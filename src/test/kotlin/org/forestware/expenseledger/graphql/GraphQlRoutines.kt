@@ -32,11 +32,13 @@ fun HttpGraphQlTester.withdraw(
     fromAccountId: Long,
     amount: Double,
     currency: String,
+    categoryId: Long? = null,
 ): Expense =
     this.documentName("withdraw")
         .variable("fromAccountId", fromAccountId)
         .variable("amount", amount)
         .variable("currency", currency)
+        .variable("categoryId", categoryId)
         .execute()
         .path("withdraw")
         .entity<Expense>()
@@ -86,3 +88,18 @@ fun HttpGraphQlTester.transfer(
         .path("transfer")
         .entity<Transfer>()
         .get()
+
+fun HttpGraphQlTester.setupTransactions(
+    fromAccountId: Long,
+    toAccountId: Long,
+) {
+    repeat(3) {
+        this.withdraw(fromAccountId, 10.0, "USD")
+    }
+    repeat(3) {
+        this.deposit(toAccountId, 20.0, "USD")
+    }
+    repeat(4) {
+        this.transfer(fromAccountId, toAccountId, 5.0, "USD")
+    }
+}
