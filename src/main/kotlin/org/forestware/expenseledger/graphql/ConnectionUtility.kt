@@ -31,9 +31,14 @@ fun ScrollSubrange.toPageable(sort: Sort = Sort.unsorted()): PageRequest {
 
 fun List<OrderInput>.toSort(): Sort {
     val orders = this.map { input ->
+        val property =
+            if (input.property == "committedAt")
+                "_committedAt"
+            else
+                input.property
         Sort.Order(
             input.direction,
-            input.property,
+            property,
         )
     }
     return Sort.by(orders)
