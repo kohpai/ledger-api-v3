@@ -7,12 +7,22 @@ import org.springframework.graphql.support.ResourceDocumentSource
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import java.time.Duration
 
 abstract class WithMockJwt(private val prototypeTester: HttpGraphQlTester) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
     protected abstract val jwtDecoder: JwtDecoder
+
+    private lateinit var _authentication: JwtAuthenticationToken
+
+    /**
+     * Returns the authentication token for the current user.
+     * Subject to change whenever `createTester()` is called.
+     */
+    val authentication: JwtAuthenticationToken
+        get() = _authentication
 
     protected fun createJwt(subject: String): Jwt =
         Jwt
@@ -22,8 +32,11 @@ abstract class WithMockJwt(private val prototypeTester: HttpGraphQlTester) {
             .claim("sub", subject)
             .build()
 
-    protected fun createTester(subject: String): HttpGraphQlTester {
+    protected fun createTester(
+        subject: String = "user-${randomSubject(10)}",
+    ): HttpGraphQlTester {
         val jwt = createJwt(subject)
+        _authentication = JwtAuthenticationToken(jwt)
 
         Mockito.`when`(jwtDecoder.decode("token-$subject")).thenReturn(jwt)
 
@@ -62,5 +75,12 @@ abstract class WithMockJwt(private val prototypeTester: HttpGraphQlTester) {
                 ),
             )
             .build()
+    }
+
+    protected fun randomSubject(len: Int): String {
+        val charset = ('a'..'z') + ('A'..'Z') + ('0'..'9')
+        return (1..len)
+            .map { charset.random() }
+            .joinToString("")
     }
 }

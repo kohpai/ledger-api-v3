@@ -7,6 +7,7 @@ enum class ErrorCode {
     RESOURCE_NOT_FOUND,
     TRANSACTION_FILTER_INVALID_DATE_RANGE,
     TOO_MANY_ROWS,
+    CATEGORY_DEFAULTS_NOT_FOUND,
 }
 
 abstract class ExpenseLedgerException(
@@ -40,5 +41,12 @@ class TooManyRowsException(message: String) :
     ExpenseLedgerException(
         ErrorType.BAD_REQUEST,
         ErrorCode.TOO_MANY_ROWS,
+        message,
+    )
+
+class DefaultCategoryNotFoundException(message: String) :
+    ExpenseLedgerException(
+        ErrorType.INTERNAL_ERROR,
+        ErrorCode.CATEGORY_DEFAULTS_NOT_FOUND,
         message,
     )

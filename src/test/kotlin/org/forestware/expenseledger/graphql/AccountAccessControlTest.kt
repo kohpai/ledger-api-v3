@@ -37,17 +37,15 @@ class AccountAccessControlTest(
     private lateinit var tester1: HttpGraphQlTester
     private lateinit var tester2: HttpGraphQlTester
 
-    private val jwtSubject1 = "user-1"
-    private val jwtSubject2 = "user-2"
-    private val authentication1 =
-        JwtAuthenticationToken(createJwt(jwtSubject1))
-    private val authentication2 =
-        JwtAuthenticationToken(createJwt(jwtSubject2))
+    private lateinit var authentication1: JwtAuthenticationToken
+    private lateinit var authentication2: JwtAuthenticationToken
 
     @BeforeEach
     fun setup() {
-        tester1 = createTester("user-1")
-        tester2 = createTester("user-2")
+        tester1 = createTester()
+        authentication1 = authentication
+        tester2 = createTester()
+        authentication2 = authentication
     }
 
     @AfterEach

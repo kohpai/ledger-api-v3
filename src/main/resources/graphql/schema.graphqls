@@ -13,9 +13,9 @@ type Mutation {
     deleteAccount(id: ID!): ID!
     createCategory(name: String!): Category!
     deleteCategory(id: ID!): ID!
-    withdraw(fromAccountId: ID!, amount: MoneyInput!): Expense!
-    deposit(toAccountId: ID!, amount: MoneyInput!): Income!
-    transfer(fromAccountId: ID!, toAccountID: ID!, amount: MoneyInput!, convertedAmount: MoneyInput): Transfer
+    withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID): Expense!
+    deposit(toAccountId: ID!, amount: MoneyInput!, category: ID): Income!
+    transfer(fromAccountId: ID!, toAccountID: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID): Transfer
     rollBack(transactionId: ID!): Transaction!
 }
 

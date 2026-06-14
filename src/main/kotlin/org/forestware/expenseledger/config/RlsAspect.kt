@@ -3,6 +3,8 @@ package org.forestware.expenseledger.config
 import jakarta.persistence.EntityManager
 import org.aspectj.lang.annotation.Aspect
 import org.aspectj.lang.annotation.Before
+import org.forestware.expenseledger.domain.transaction.DefaultCategories
+import org.forestware.expenseledger.graphql.CategoryRepository
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.security.core.context.SecurityContextHolder
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Component
 class RlsAspect(
     private val entityManager: EntityManager,
     private val appUserRepository: AppUserRepository,
+    private val categoryRepository: CategoryRepository,
 ) {
 
     @Before(
@@ -32,14 +35,26 @@ class RlsAspect(
 
         val providerUserid = principal.getClaimAsString("sub")
             ?: throw IllegalStateException("JWT's claim 'sub' is null")
-        val appUser = getOrCreateAppUser(providerUserid)
+        val (appUser, isNewUser) = getOrCreateAppUser(providerUserid)
 
         entityManager
             .createNativeQuery("SET LOCAL app.current_user_id = ${appUser.id}")
             .executeUpdate()
+
+        if (isNewUser) {
+            DefaultCategories.forEach { categoryRepository.save(it) }
+        }
     }
 
-    private fun getOrCreateAppUser(providerUserid: String): AppUser =
-        appUserRepository.findAppUserByProviderUserId(providerUserid)
-            ?: appUserRepository.save(AppUser(providerUserid))
+    private fun getOrCreateAppUser(
+        providerUserid: String,
+    ): Pair<AppUser, Boolean> {
+        val existingUser =
+            appUserRepository.findAppUserByProviderUserId(providerUserid)
+        if (existingUser != null) {
+            return Pair(existingUser, false)
+        }
+
+        return Pair(appUserRepository.save(AppUser(providerUserid)), true)
+    }
 }

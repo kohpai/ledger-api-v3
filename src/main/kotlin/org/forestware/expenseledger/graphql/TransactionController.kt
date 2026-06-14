@@ -2,6 +2,8 @@ package org.forestware.expenseledger.graphql
 
 import com.querydsl.core.BooleanBuilder
 import org.forestware.expenseledger.domain.Money
+import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.QExpense
@@ -34,6 +36,7 @@ data class TransactionFilter(
 class TransactionController(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
+    private val categoryRepository: CategoryRepository,
 ) {
     @MutationMapping
     @Transactional
@@ -77,14 +80,21 @@ class TransactionController(
     fun withdraw(
         @Argument fromAccountId: Long,
         @Argument amount: MoneyInput,
+        @Argument categoryId: Long? = null,
     ): Expense {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(
                 "From account ID $fromAccountId not found",
             )
         }
+        val category = getCategory(categoryId)
         val (amount, currency) = amount
-        val expense = Expense(Money(BigDecimal(amount), currency), from)
+
+        val expense = Expense(
+            Money(BigDecimal(amount), currency),
+            from,
+            category,
+        )
 
         expense.commit()
         return transactionRepository.save(expense)
@@ -95,14 +105,21 @@ class TransactionController(
     fun deposit(
         @Argument toAccountId: Long,
         @Argument amount: MoneyInput,
+        @Argument categoryId: Long? = null,
     ): Income {
         val to = accountRepository.findById(toAccountId).orElseThrow {
             ResourceNotFoundException(
                 "To account ID $toAccountId not found",
             )
         }
+        val category = getCategory(categoryId)
         val (amount, currency) = amount
-        val income = Income(Money(BigDecimal(amount), currency), to)
+
+        val income = Income(
+            Money(BigDecimal(amount), currency),
+            to,
+            category,
+        )
 
         income.commit()
         return transactionRepository.save(income)
@@ -115,6 +132,7 @@ class TransactionController(
         @Argument toAccountID: Long,
         @Argument amount: MoneyInput,
         @Argument convertedAmount: MoneyInput?,
+        @Argument categoryId: Long? = null,
     ): Transfer {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -126,14 +144,36 @@ class TransactionController(
                 "To account ID $toAccountID not found",
             )
         }
+        val category = getCategory(categoryId)
         val (amount, currency) = amount
         val converted =
             convertedAmount?.let { (a, c) -> Money(BigDecimal(a), c) }
-        val transfer =
-            Transfer(Money(BigDecimal(amount), currency), from, to, converted)
+
+        val transfer = Transfer(
+            Money(BigDecimal(amount), currency),
+            from,
+            to,
+            converted,
+            category,
+        )
 
         transfer.commit()
         return transactionRepository.save(transfer)
+    }
+
+    private fun getCategory(categoryId: Long?): Category {
+        if (categoryId == null) {
+            return categoryRepository
+                .findCategoryByName(DefaultCategories.NONE.name).orElseThrow {
+                    DefaultCategoryNotFoundException(
+                        "Default category None not found",
+                    )
+                }
+        }
+
+        return categoryRepository.findById(categoryId).orElseThrow {
+            ResourceNotFoundException("Category $categoryId not found")
+        }
     }
 
     private fun BooleanBuilder.fromFilter(filter: TransactionFilter?) {

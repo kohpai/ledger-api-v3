@@ -33,14 +33,13 @@ class CategoryControllerTest(
     @MockitoBean
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
 
-    private val jwtSubject = "test-user-id"
     private lateinit var tester: HttpGraphQlTester
-    private val authentication =
-        JwtAuthenticationToken(createJwt(jwtSubject))
 
     @BeforeEach
     fun setUp() {
-        tester = createTester(jwtSubject)
+        tester = createTester()
+        SecurityContextHolder.getContext().authentication = authentication
+        categoryService.deleteAll()
     }
 
     @AfterEach
@@ -60,7 +59,7 @@ class CategoryControllerTest(
 
     @Test
     fun category_existingId_returnsCategory() {
-        val expected = tester.createCategory("Transport")
+        val expected = tester.createCategory("Bizarre")
 
         tester
             .documentName("getCategory")
@@ -76,7 +75,7 @@ class CategoryControllerTest(
 
     @Test
     fun deleteCategory_existingId_deletesCategory() {
-        val category = tester.createCategory("Shopping")
+        val category = tester.createCategory("Bizarre")
         val categoryId = category.id!!
 
         tester

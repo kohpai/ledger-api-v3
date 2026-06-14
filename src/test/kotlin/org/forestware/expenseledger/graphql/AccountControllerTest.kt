@@ -35,14 +35,11 @@ class AccountControllerTest(
     @MockitoBean
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
 
-    private val jwtSubject = "test-user-id"
     private lateinit var tester: HttpGraphQlTester
-    private val authentication =
-        JwtAuthenticationToken(createJwt(jwtSubject))
 
     @BeforeEach
     fun setUp() {
-        tester = createTester(jwtSubject)
+        tester = createTester()
     }
 
     @AfterEach

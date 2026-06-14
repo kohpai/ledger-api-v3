@@ -16,3 +16,24 @@ class Category(val name: String) {
     override fun toString(): String =
         "Category(id=$id, name='$name')"
 }
+
+object DefaultCategories : Iterable<Category> {
+    private const val NONE_NAME = "None"
+
+    val NONE = Category(NONE_NAME)
+
+    private val names = listOf(
+        "Food",
+        "Transport",
+        "Groceries",
+        "Bills",
+        "Entertainment",
+        "Salary",
+        NONE_NAME,
+    )
+
+    val size get() = names.size
+
+    override fun iterator(): Iterator<Category> =
+        names.map { Category(it) }.iterator()
+}

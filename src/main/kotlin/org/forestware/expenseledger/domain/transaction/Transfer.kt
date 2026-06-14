@@ -34,7 +34,7 @@ class Transfer(
         ),
     )
     val convertedAmount: Money? = null,
-    category: Category? = null,
+    category: Category = DefaultCategories.NONE,
 ) : Transaction(amount, category) {
     init {
         if (amount.currency != from.balance.currency) {

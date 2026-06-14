@@ -15,7 +15,7 @@ class Expense(
     @ManyToOne
     @JoinColumn(name = "from_account_id")
     val from: Account,
-    category: Category? = null,
+    category: Category = DefaultCategories.NONE,
 ) : Transaction(amount, category) {
     init {
         if (amount.currency != from.balance.currency) {
