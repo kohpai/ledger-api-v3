@@ -10,4 +10,6 @@ class AppUser(val providerUserId: String) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null
+
+    var isInitialized: Boolean = false
 }

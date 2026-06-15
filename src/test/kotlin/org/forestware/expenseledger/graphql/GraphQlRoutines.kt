@@ -8,6 +8,11 @@ import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 
+fun HttpGraphQlTester.initializeUser() =
+    this
+        .documentName("initializeUser")
+        .execute()
+
 fun HttpGraphQlTester.createAccount(account: Account) =
     this
         .documentName("createAccount")

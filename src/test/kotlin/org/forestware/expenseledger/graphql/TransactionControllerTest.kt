@@ -1,6 +1,6 @@
 package org.forestware.expenseledger.graphql
 
-import org.forestware.expenseledger.TestcontainersConfiguration
+import org.forestware.expenseledger.config.ControllerTest
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
@@ -11,26 +11,18 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.graphql.execution.ErrorType
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
-import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureHttpGraphQlTester
-@Import(TestcontainersConfiguration::class)
-@ActiveProfiles("test")
+@ControllerTest
 class TransactionControllerTest(
     @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val accountService: AccountService,
@@ -45,6 +37,7 @@ class TransactionControllerTest(
     @BeforeEach
     fun setUp() {
         tester = createTester()
+        tester.initializeUser()
     }
 
     @AfterEach

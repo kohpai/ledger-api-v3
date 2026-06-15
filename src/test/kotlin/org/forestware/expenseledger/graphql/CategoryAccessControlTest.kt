@@ -1,14 +1,11 @@
 package org.forestware.expenseledger.graphql
 
-import org.forestware.expenseledger.TestcontainersConfiguration
+import org.forestware.expenseledger.config.ControllerTest
 import org.forestware.expenseledger.domain.transaction.Category
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.graphql.execution.ErrorType
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
@@ -16,15 +13,11 @@ import org.springframework.graphql.test.tester.entityList
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
-import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureHttpGraphQlTester
-@Import(TestcontainersConfiguration::class)
-@ActiveProfiles("test")
+@ControllerTest
 class CategoryAccessControlTest(
     @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val categoryService: CategoryService,
@@ -41,8 +34,10 @@ class CategoryAccessControlTest(
     @BeforeEach
     fun setup() {
         tester1 = createTester()
+        tester1.initializeUser()
         authentication1 = authentication
         tester2 = createTester()
+        tester2.initializeUser()
         authentication2 = authentication
 
         // Delete default categories

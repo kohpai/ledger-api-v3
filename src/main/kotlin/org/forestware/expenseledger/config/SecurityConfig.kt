@@ -5,9 +5,10 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter
 
 @Configuration
-class SecurityConfig {
+class SecurityConfig(private val createAppUserFilter: CreateAppUserFilter) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http {
@@ -22,6 +23,8 @@ class SecurityConfig {
             oauth2ResourceServer {
                 jwt { }
             }
+
+            addFilterAfter<AnonymousAuthenticationFilter>(createAppUserFilter)
         }
         return http.build()
     }
