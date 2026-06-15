@@ -1,4 +1,4 @@
-package org.forestware.expenseledger.config
+package org.forestware.expenseledger.application
 
 import jakarta.persistence.EntityManager
 import org.aspectj.lang.annotation.Aspect

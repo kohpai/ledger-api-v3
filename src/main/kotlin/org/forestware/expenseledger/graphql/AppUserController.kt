@@ -1,7 +1,7 @@
 package org.forestware.expenseledger.graphql
 
-import org.forestware.expenseledger.config.AppUserRepository
-import org.forestware.expenseledger.config.getSubjectFromAuthUser
+import org.forestware.expenseledger.application.AppUserRepository
+import org.forestware.expenseledger.application.getSubjectFromAuthUser
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.stereotype.Controller

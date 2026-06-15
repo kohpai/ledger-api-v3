@@ -1,4 +1,4 @@
-package org.forestware.expenseledger.config
+package org.forestware.expenseledger.application
 
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest

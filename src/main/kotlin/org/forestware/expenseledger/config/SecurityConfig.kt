@@ -1,5 +1,6 @@
 package org.forestware.expenseledger.config
 
+import org.forestware.expenseledger.application.CreateAppUserFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
