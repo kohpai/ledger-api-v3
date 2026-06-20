@@ -6,10 +6,8 @@ import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class TransferTest {
     @Test
@@ -71,7 +69,7 @@ class TransferTest {
             Money(10.0, Currency.USD),
             fromAccount,
             toAccount,
-            Money(350.0, Currency.THB)
+            Money(350.0, Currency.THB),
         )
 
         transfer.commit()
@@ -89,7 +87,7 @@ class TransferTest {
             Money(10.0, Currency.USD),
             fromAccount,
             toAccount,
-            Money(350.0, Currency.THB)
+            Money(350.0, Currency.THB),
         )
 
         transfer.commit()
@@ -105,7 +103,7 @@ class TransferTest {
             Money(10.0, Currency.USD),
             fromAccount,
             toAccount,
-            Money(350.0, Currency.THB)
+            Money(350.0, Currency.THB),
         )
 
         transfer.commit()
@@ -124,7 +122,7 @@ class TransferTest {
             Money(10.0, Currency.USD),
             fromAccount,
             toAccount,
-            Money(350.0, Currency.THB)
+            Money(350.0, Currency.THB),
         )
 
         assertThrows<TransactionException> { transfer.rollBack() }
