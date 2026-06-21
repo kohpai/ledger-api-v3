@@ -16,7 +16,7 @@ class CategoryController(private val categoryRepository: CategoryRepository) {
     @Transactional(readOnly = true)
     fun categories(
         subrange: ScrollSubrange,
-        @Argument sort: List<OrderInput>? = null,
+        @Argument sort: List<OrderInput>?,
     ): Slice<Category> =
         categoryRepository.findAll(
             subrange.toPageable(

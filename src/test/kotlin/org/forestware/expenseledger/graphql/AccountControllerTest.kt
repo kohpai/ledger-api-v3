@@ -105,10 +105,6 @@ class AccountControllerTest(
         tester
             .documentName("getAccounts")
             .variable("first", 10)
-            .variable(
-                "sort",
-                listOf(mapOf("property" to "id", "direction" to "ASC")),
-            )
             .execute()
             .path("accounts.edges[*].node")
             .entityList<Account>()
@@ -125,10 +121,6 @@ class AccountControllerTest(
         val firstPage = tester
             .documentName("getAccounts")
             .variable("first", 2)
-            .variable(
-                "sort",
-                listOf(mapOf("property" to "id", "direction" to "ASC")),
-            )
             .execute()
 
         firstPage.path("accounts.edges[*].node")

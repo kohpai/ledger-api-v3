@@ -64,7 +64,7 @@ class TransactionController(
     @Transactional(readOnly = true)
     fun transactions(
         subrange: ScrollSubrange,
-        @Argument sort: List<OrderInput>? = null,
+        @Argument sort: List<OrderInput>?,
         @Argument filter: TransactionFilter?,
     ): Slice<Transaction> {
         val predicate = BooleanBuilder()

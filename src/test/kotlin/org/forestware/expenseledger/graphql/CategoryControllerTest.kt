@@ -101,10 +101,6 @@ class CategoryControllerTest(
         tester
             .documentName("getCategories")
             .variable("first", 10)
-            .variable(
-                "sort",
-                listOf(mapOf("property" to "id", "direction" to "ASC")),
-            )
             .execute()
             .path("categories.edges[*].node")
             .entityList<Category>()
@@ -121,10 +117,6 @@ class CategoryControllerTest(
         val firstPage = tester
             .documentName("getCategories")
             .variable("first", 2)
-            .variable(
-                "sort",
-                listOf(mapOf("property" to "id", "direction" to "ASC")),
-            )
             .execute()
 
         firstPage.path("categories.edges[*].node")
@@ -144,10 +136,6 @@ class CategoryControllerTest(
             .documentName("getCategories")
             .variable("first", 2)
             .variable("after", endCursor)
-            .variable(
-                "sort",
-                listOf(mapOf("property" to "id", "direction" to "ASC")),
-            )
             .execute()
             .path("categories.edges[*].node")
             .entityList<Category>()
