@@ -65,6 +65,47 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_withCategoryId_createsExpenseWithCategory() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+        val category = tester.createCategory("Extra Food")
+
+        val expense = tester.withdraw(account.id!!, 100.0, "USD", category.id)
+
+        assertEquals(Money(100, Currency.USD), expense.amount)
+        assertEquals(category.id, expense.category.id)
+        assertEquals("Extra Food", expense.category.name)
+    }
+
+    @Test
+    fun withdraw_withNonExistingCategoryId_returnsError() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.documentName("withdraw")
+            .variable("fromAccountId", account.id!!)
+            .variable("amount", 100.0)
+            .variable("currency", "USD")
+            .variable("categoryId", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun deposit_correctInput_createsIncome() {
         val account = tester.createAccount(
             Account("Destination", Money(500, Currency.USD)),
@@ -78,6 +119,47 @@ class TransactionControllerTest(
         // Verify account balance
         val updatedAccount = tester.getAccount(account.id!!)
         assertEquals(Money(700, Currency.USD), updatedAccount.balance)
+    }
+
+    @Test
+    fun deposit_withCategoryId_createsIncomeWithCategory() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+        val category = tester.createCategory("Bonus")
+
+        val income = tester.deposit(account.id!!, 200.0, "USD", category.id)
+
+        assertEquals(Money(200, Currency.USD), income.amount)
+        assertEquals(category.id, income.category.id)
+        assertEquals("Bonus", income.category.name)
+    }
+
+    @Test
+    fun deposit_withNonExistingCategoryId_returnsError() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        tester.documentName("deposit")
+            .variable("toAccountId", account.id!!)
+            .variable("amount", 200.0)
+            .variable("currency", "USD")
+            .variable("categoryId", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
     }
 
     @Test
@@ -104,6 +186,60 @@ class TransactionControllerTest(
         val updatedTo = tester.getAccount(toAccount.id!!)
         assertEquals(Money(700, Currency.USD), updatedFrom.balance)
         assertEquals(Money(800, Currency.USD), updatedTo.balance)
+    }
+
+    @Test
+    fun transfer_withCategoryId_createsTransferWithCategory() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val category = tester.createCategory("Gift")
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            categoryId = category.id,
+        )
+
+        assertEquals(Money(300, Currency.USD), transfer.amount)
+        assertEquals(category.id, transfer.category.id)
+        assertEquals("Gift", transfer.category.name)
+    }
+
+    @Test
+    fun transfer_withNonExistingCategoryId_returnsError() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", fromAccount.id!!)
+            .variable("toAccountID", toAccount.id!!)
+            .variable("amount", 300.0)
+            .variable("currency", "USD")
+            .variable("categoryId", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
     }
 
     @Test

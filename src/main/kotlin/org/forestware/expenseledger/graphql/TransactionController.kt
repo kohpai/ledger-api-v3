@@ -79,7 +79,7 @@ class TransactionController(
     fun withdraw(
         @Argument fromAccountId: Long,
         @Argument amount: MoneyInput,
-        @Argument categoryId: Long? = null,
+        @Argument categoryId: Long?,
     ): Expense {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -104,7 +104,7 @@ class TransactionController(
     fun deposit(
         @Argument toAccountId: Long,
         @Argument amount: MoneyInput,
-        @Argument categoryId: Long? = null,
+        @Argument categoryId: Long?,
     ): Income {
         val to = accountRepository.findById(toAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -131,7 +131,7 @@ class TransactionController(
         @Argument toAccountID: Long,
         @Argument amount: MoneyInput,
         @Argument convertedAmount: MoneyInput?,
-        @Argument categoryId: Long? = null,
+        @Argument categoryId: Long?,
     ): Transfer {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(

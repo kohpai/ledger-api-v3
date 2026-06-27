@@ -53,11 +53,13 @@ fun HttpGraphQlTester.deposit(
     toAccountId: Long,
     amount: Double,
     currency: String,
+    categoryId: Long? = null,
 ): Income =
     this.documentName("deposit")
         .variable("toAccountId", toAccountId)
         .variable("amount", amount)
         .variable("currency", currency)
+        .variable("categoryId", categoryId)
         .execute()
         .path("deposit")
         .entity<Income>()
@@ -70,12 +72,14 @@ fun HttpGraphQlTester.transfer(
     currency: String,
     convertedAmount: Double? = null,
     convertedCurrency: String? = null,
+    categoryId: Long? = null,
 ): Transfer =
     this.documentName("transfer")
         .variable("fromAccountId", fromAccountId)
         .variable("toAccountID", toAccountID)
         .variable("amount", amount)
         .variable("currency", currency)
+        .variable("categoryId", categoryId)
         .let {
             if (convertedAmount != null && convertedCurrency != null) {
                 it.variable(

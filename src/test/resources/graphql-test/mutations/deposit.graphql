@@ -1,7 +1,11 @@
-mutation deposit($toAccountId: ID!, $amount: Float!, $currency: Currency!) {
-    deposit(toAccountId: $toAccountId, amount: { amount: $amount, currency: $currency }) {
+mutation deposit($toAccountId: ID!, $amount: Float!, $currency: Currency!, $categoryId: ID) {
+    deposit(toAccountId: $toAccountId, amount: { amount: $amount, currency: $currency }, categoryId: $categoryId) {
         id
         amount { amount currency }
+        category {
+            id
+            name
+        }
         to {
             id
             name
