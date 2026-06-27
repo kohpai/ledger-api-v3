@@ -106,6 +106,28 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_nonExistingAccountId_returnsError() {
+        tester.documentName("withdraw")
+            .variable("fromAccountId", 999999)
+            .variable("amount", 100.0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun deposit_correctInput_createsIncome() {
         val account = tester.createAccount(
             Account("Destination", Money(500, Currency.USD)),
@@ -146,6 +168,28 @@ class TransactionControllerTest(
             .variable("amount", 200.0)
             .variable("currency", "USD")
             .variable("categoryId", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun deposit_nonExistingAccountId_returnsError() {
+        tester.documentName("deposit")
+            .variable("toAccountId", 999999)
+            .variable("amount", 200.0)
+            .variable("currency", "USD")
             .execute()
             .errors()
             .satisfy { errors ->
@@ -226,6 +270,60 @@ class TransactionControllerTest(
             .variable("amount", 300.0)
             .variable("currency", "USD")
             .variable("categoryId", 999999)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun transfer_nonExistingFromAccountId_returnsError() {
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", 999999)
+            .variable("toAccountID", toAccount.id!!)
+            .variable("amount", 300.0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun transfer_nonExistingToAccountId_returnsError() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", fromAccount.id!!)
+            .variable("toAccountID", 999999)
+            .variable("amount", 300.0)
+            .variable("currency", "USD")
             .execute()
             .errors()
             .satisfy { errors ->
