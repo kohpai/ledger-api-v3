@@ -16,7 +16,7 @@ type Mutation {
     deleteCategory(id: ID!): ID!
     withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID): Expense!
     deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID): Income!
-    transfer(fromAccountId: ID!, toAccountID: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID): Transfer
+    transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID): Transfer
     rollBack(transactionId: ID!): Transaction!
 }
 

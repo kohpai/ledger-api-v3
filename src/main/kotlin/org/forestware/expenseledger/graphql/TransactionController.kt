@@ -128,7 +128,7 @@ class TransactionController(
     @Transactional
     fun transfer(
         @Argument fromAccountId: Long,
-        @Argument toAccountID: Long,
+        @Argument toAccountId: Long,
         @Argument amount: MoneyInput,
         @Argument convertedAmount: MoneyInput?,
         @Argument categoryId: Long?,
@@ -138,9 +138,9 @@ class TransactionController(
                 "From account ID $fromAccountId not found",
             )
         }
-        val to = accountRepository.findById(toAccountID).orElseThrow {
+        val to = accountRepository.findById(toAccountId).orElseThrow {
             ResourceNotFoundException(
-                "To account ID $toAccountID not found",
+                "To account ID $toAccountId not found",
             )
         }
         val category = getCategory(categoryId)

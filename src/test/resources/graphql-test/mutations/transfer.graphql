@@ -1,7 +1,7 @@
 mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $currency: Currency!, $convertedAmount: MoneyInput, $categoryId: ID) {
     transfer(
         fromAccountId: $fromAccountId,
-        toAccountID: $toAccountID,
+        toAccountId: $toAccountID,
         amount: { amount: $amount, currency: $currency },
         convertedAmount: $convertedAmount,
         categoryId: $categoryId
