@@ -209,4 +209,31 @@ class TransactionControllerFilterTest(
                 )
             }
     }
+
+    @Test
+    fun transactions_fromDateAfterToDate_returnsError() {
+        tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable(
+                "filter",
+                mapOf(
+                    "fromDate" to "2023-01-03T00:00:00Z",
+                    "toDate" to "2023-01-01T00:00:00Z",
+                ),
+            )
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.TRANSACTION_FILTER_INVALID_DATE_RANGE.name,
+                    extensions["code"],
+                )
+            }
+    }
 }
