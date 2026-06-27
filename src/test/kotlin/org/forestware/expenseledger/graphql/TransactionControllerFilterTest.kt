@@ -13,6 +13,8 @@ import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -135,9 +137,10 @@ class TransactionControllerFilterTest(
 
     @Test
     fun transactions_toDateInPast_returnsNoTransactions() {
+        val pastDate = OffsetDateTime.now(ZoneOffset.UTC).minusDays(1).toString()
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
-            .variable("filter", mapOf("toDate" to "2000-01-01T00:00:00Z"))
+            .variable("filter", mapOf("toDate" to pastDate))
             .execute()
             .path("transactions.edges[*].node")
             .entityList(Map::class.java)
@@ -147,9 +150,10 @@ class TransactionControllerFilterTest(
 
     @Test
     fun transactions_fromDateInFuture_returnsNoTransactions() {
+        val futureDate = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).toString()
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
-            .variable("filter", mapOf("fromDate" to "2099-01-01T00:00:00Z"))
+            .variable("filter", mapOf("fromDate" to futureDate))
             .execute()
             .path("transactions.edges[*].node")
             .entityList(Map::class.java)
@@ -212,13 +216,16 @@ class TransactionControllerFilterTest(
 
     @Test
     fun transactions_fromDateAfterToDate_returnsError() {
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
+        val fromDate = now.plusDays(2).toString()
+        val toDate = now.toString()
         tester.documentName("getTransactions")
             .variable("first", 10)
             .variable(
                 "filter",
                 mapOf(
-                    "fromDate" to "2023-01-03T00:00:00Z",
-                    "toDate" to "2023-01-01T00:00:00Z",
+                    "fromDate" to fromDate,
+                    "toDate" to toDate,
                 ),
             )
             .execute()
@@ -235,5 +242,28 @@ class TransactionControllerFilterTest(
                     extensions["code"],
                 )
             }
+    }
+
+    @Test
+    fun transactions_filterByDateRange_validRange_returnsTransactions() {
+        // Transactions are created in setUp() which happens just before each test.
+        // We use a range that covers the current date to ensure transactions are included.
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
+        val fromDate = now.minusDays(1).toString()
+        val toDate = now.plusDays(1).toString()
+        val txs = tester.documentName("getTransactions")
+            .variable("first", 20)
+            .variable(
+                "filter",
+                mapOf(
+                    "fromDate" to fromDate,
+                    "toDate" to toDate,
+                ),
+            )
+            .execute()
+            .path("transactions.edges[*].node")
+            .entityList(Map::class.java)
+            .get()
+        assertEquals(10, txs.size)
     }
 }
