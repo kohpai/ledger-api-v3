@@ -63,7 +63,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_noFilter_pagination() {
+    fun transactions_pagination_returnsPagedResults() {
         // First 5
         val response1 = tester.documentName("getTransactions")
             .variable("first", 5)
@@ -92,7 +92,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_filterByType() {
+    fun transactions_filterByType_returnsTransactions() {
         val types = listOf("EXPENSE", "INCOME", "TRANSFER")
         val expectedCounts = mapOf(
             "EXPENSE" to 3,
@@ -117,7 +117,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_filterByCategory() {
+    fun transactions_filterByCategory_returnsTransactions() {
         val category = tester.createCategory("Bizarre")
         // Create one transaction with this category
         tester.withdraw(fromAccount.id!!, 10.0, "USD", category.id!!)
@@ -134,7 +134,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_filterByToDate_inPast() {
+    fun transactions_toDateInPast_returnsNoTransactions() {
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
             .variable("filter", mapOf("toDate" to "2000-01-01T00:00:00Z"))
@@ -146,7 +146,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_filterByFromDate_inFuture() {
+    fun transactions_fromDateInFuture_returnsNoTransactions() {
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
             .variable("filter", mapOf("fromDate" to "2099-01-01T00:00:00Z"))
@@ -158,7 +158,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_filterByAccount() {
+    fun transactions_filterByAccount_returnsTransactions() {
         // fromAccount is involved in 3 expenses and 4 transfers (as source)
         // total 7 transactions
         val txs = tester.documentName("getTransactions")
@@ -172,7 +172,7 @@ class TransactionControllerFilterTest(
     }
 
     @Test
-    fun transactions_noFilter_sortByCommittedAtDesc() {
+    fun transactions_withSort_returnsSortedResults() {
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
             .variable(
