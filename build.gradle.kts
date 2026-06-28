@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "org.forestware"
-version = "0.0.1-SNAPSHOT"
+version = "1.0.0-SNAPSHOT"
 description = "expense-ledger-api-v3"
 
 java {
