@@ -15,8 +15,7 @@ RUN ./gradlew dependencies --no-daemon
 COPY src src
 
 # Build the application jar, skipping tests for faster build
-RUN ./gradlew bootJar -x test --no-daemon && \
-    rm build/libs/*-plain.jar || true
+RUN ./gradlew bootJar -x check --no-daemon
 
 # Stage 2: Create the runtime image
 FROM eclipse-temurin:25-jre
