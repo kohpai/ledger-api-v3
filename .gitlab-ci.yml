@@ -64,7 +64,7 @@ test:
 build-image:
   stage: build
   image:
-    name: moby/buildkit:rootless
+    name: moby/buildkit:v0.31.1-rootless
     entrypoint: [ "" ]
   variables:
     IMAGE_NAME: $CI_REGISTRY_IMAGE
