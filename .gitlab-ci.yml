@@ -25,14 +25,16 @@ test:
   variables:
     DOCKER_HOST: tcp://docker:2375
     GRADLE_JVM_ARGS: "-XX:MaxMetaspaceSize=384m -XX:+HeapDumpOnOutOfMemoryError -Xms256m -Xmx512m -Dfile.encoding=UTF-8 -Duser.country=TH -Duser.language=en -Duser.variant"
-    JAVA_OPTS: "$GRADLE_JVM_ARGS"
-    GRADLE_OPTS: "$GRADLE_JVM_ARGS"
     GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
   services:
     - name: docker:27.0.3-dind # For spawning test containers
       alias: docker
   script:
     - chmod +x gradlew
+    - export JAVA_OPTS="$GRADLE_JVM_ARGS"
+    - export GRADLE_OPTS="$GRADLE_JVM_ARGS"
+    - echo "JAVA_OPTS=$JAVA_OPTS"
+    - echo "GRADLE_OPTS=$GRADLE_OPTS"
     - ./gradlew test jacocoTestReport --no-daemon
     - |
       if [ -f build/reports/jacoco/test/jacocoTestReport.csv ]; then
