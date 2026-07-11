@@ -17,8 +17,8 @@ COPY src src
 # Build the application jar, skipping tests for faster build
 RUN ./gradlew bootJar -x check --no-daemon
 
-# Stage 2: Create the runtime image
-FROM eclipse-temurin:25-jre
+# Shared runtime base
+FROM eclipse-temurin:25-jre AS runtime-base
 WORKDIR /app
 
 # Create a non-root user for security
@@ -26,12 +26,22 @@ WORKDIR /app
 RUN groupadd -r spring && useradd -r -g spring spring
 USER spring:spring
 
-# Copy the built jar from the build stage
-# We use a wildcard to match the generated jar name
-COPY --from=build /app/build/libs/*.jar app.jar
-
 # Expose the default Spring Boot port
 EXPOSE 8080
 
 # Run the application
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# CI target:
+# expects build/libs/*.jar to already exist in the build context.
+FROM runtime-base AS runtime-from-artifact
+
+# Copy the built jar from the CI artifact
+COPY build/libs/*.jar app.jar
+
+# Default developer-friendly target:
+# builds the jar inside the Containerfile, then creates the runtime image.
+FROM runtime-base AS runtime-from-build
+
+# Copy the built jar from the build stage
+COPY --from=build /app/build/libs/*.jar app.jar
