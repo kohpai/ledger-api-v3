@@ -107,9 +107,8 @@ build-image:
         IMAGE_TAGS="$IMAGE_NAME:$CI_COMMIT_SHA"
       fi
     - |
-      OUTPUT_ARGS="--output type=image,name=$IMAGE_TAG,push=true"
       if [ "$CI_COMMIT_BRANCH" = "main" ]; then
-        OUTPUT_ARGS="$OUTPUT_ARGS --output type=image,name=$IMAGE_NAME:latest,push=true"
+        IMAGE_TAGS="$IMAGE_TAGS,$IMAGE_NAME:latest"
       fi
     - |
       buildctl-daemonless.sh build \
@@ -121,7 +120,7 @@ build-image:
         --opt target=runtime-from-artifact \
         --export-cache type=registry,ref=$CACHE_IMAGE \
         --import-cache type=registry,ref=$CACHE_IMAGE \
-        $OUTPUT_ARGS
+        --output type=image,\"name=$IMAGE_TAGS\",push=true
   rules:
     - if: $CI_COMMIT_BRANCH
     - if: $CI_COMMIT_TAG
