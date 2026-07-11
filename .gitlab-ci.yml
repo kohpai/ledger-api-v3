@@ -18,6 +18,7 @@
 stages:
   - test
   - build
+  - build-image
 
 test:
   stage: test
@@ -58,8 +59,31 @@ test:
       - .gradle/wrapper
       - .gradle/caches
 
-build-image:
+build-jar:
   stage: build
+  image: eclipse-temurin:25-jdk
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
+  script:
+    - chmod +x gradlew
+    - ./gradlew bootJar -x check --no-daemon
+  artifacts:
+    paths:
+      - build/libs/*.jar
+    expire_in: 1 day
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+
+build-image:
+  stage: build-image
+  needs:
+    - job: build-jar
+      artifacts: true
   image:
     name: moby/buildkit:v0.31.1-rootless
     entrypoint: [ "" ]
@@ -93,6 +117,7 @@ build-image:
         --local dockerfile=. \
         --opt platform=linux/amd64,linux/arm64 \
         --opt filename=./Containerfile \
+        --opt target=runtime-from-artifact \
         --export-cache type=registry,ref=$CACHE_IMAGE \
         --import-cache type=registry,ref=$CACHE_IMAGE \
         --output type=image,name=$IMAGE_TAGS,push=true
