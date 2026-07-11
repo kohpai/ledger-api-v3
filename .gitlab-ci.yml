@@ -108,7 +108,7 @@ build-image:
       fi
     - |
       if [ "$CI_COMMIT_BRANCH" = "main" ]; then
-        IMAGE_TAGS="$IMAGE_TAGS,name=$IMAGE_NAME:latest"
+        IMAGE_TAGS="$IMAGE_TAGS,$IMAGE_NAME:latest"
       fi
     - |
       buildctl-daemonless.sh build \
