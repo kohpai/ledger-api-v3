@@ -1,0 +1,81 @@
+---
+type: entity
+status: draft
+updated: 2026-09-02
+tags: [domain, transaction, transfer, multi-currency]
+sources:
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
+  - src/test/kotlin/org/forestware/expenseledger/domain/transaction/TransferTest.kt
+  - src/test/kotlin/org/forestware/expenseledger/domain/transaction/TransactionTest.kt
+---
+
+# Transfer
+
+## Definition
+
+A [[Transaction]] that moves money from one [[Account]] to another. If the two
+accounts hold different [[Currency]] values, the transfer also converts —
+carrying an explicit `convertedAmount` for the receiving side. Discriminator
+value `TRANSFER`.
+
+## State
+
+Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
+
+| Attribute | Type | Notes |
+|---|---|---|
+| `from` | [[Account]] | Debited. Column `from_account_id`. |
+| `to` | [[Account]] | Credited. Column `to_account_id`. |
+| `convertedAmount` | [[Money]]? | The amount credited to `to`, in `to`'s currency. `null` for same-currency transfers; **required** for cross-currency. Columns `converted_amount` / `converted_currency`. |
+
+`amount` is always in `from`'s currency.
+
+## Behavior
+
+| Operation | Effect |
+|---|---|
+| `execute()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
+| `undo()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
+
+Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
+
+## Invariants
+
+Enforced in the `init` block (`Transfer.kt:39`). Full reasoning in
+[[Multi-Currency Transfer]].
+
+1. `amount.currency == from.balance.currency`, else
+   `CurrencyMismatchException`.
+2. **Same currency (`from` and `to` match):** `convertedAmount` **must be
+   null**, else `TransferException`.
+3. **Different currency:** `convertedAmount` **must be non-null**
+   (`TransferException` if missing) **and** its currency must equal
+   `to.balance.currency` (`CurrencyMismatchException` if not).
+
+No check that `from != to`. See open questions.
+
+## GraphQL surface
+
+Mutation `transfer(fromAccountId, toAccountId, amount, convertedAmount,
+categoryId)` → `Transfer` (`TransactionController.kt:127`).
+
+## Relationships
+
+- `Transfer * ──> 1` [[Account]] as `from`, `* ──> 1` [[Account]] as `to`.
+- Holds up to two [[Money]] values (`amount`, `convertedAmount`).
+- Is-a [[Transaction]].
+
+## Open questions
+
+- **Self-transfer** (`from == to`) — **decided (2026-09-02): reject it** in
+  `Transfer.init` (invariant S1, gap G2). Implementation pending.
+- **Non-positive `amount` / `convertedAmount`** — **decided (2026-09-02):
+  reject** (invariants A1/A2, [[0006-transaction-amounts-must-be-positive]]).
+  Implementation pending.
+- The `convertedAmount` is still trusted input beyond sign — no sanity check
+  that it is plausible relative to `amount` (no rate bounds). Open. See
+  [[Currency]] open questions.
+- Cross-currency rollback restores each account in its own currency
+  (test `rollBack_existingTransferCrossCurrency_restoresBalances`), which is
+  correct only because the original `convertedAmount` is stored. Confirms why
+  invariant 3 requires persisting it.

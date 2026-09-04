@@ -1,0 +1,77 @@
+---
+type: concept
+status: draft
+updated: 2026-09-02
+tags: [concept, security, multi-tenancy, rls]
+sources:
+  - src/main/resources/db/migration/V2__enable_rls.sql
+  - src/main/resources/db/migration/V3__set_user_id_before_insert.sql
+  - src/main/kotlin/org/forestware/expenseledger/application/RlsAspect.kt
+  - src/main/kotlin/org/forestware/expenseledger/application/CreateAppUserFilter.kt
+  - src/test/kotlin/org/forestware/expenseledger/graphql/AccountAccessControlTest.kt
+---
+
+# Tenant Isolation
+
+Every [[App User]] sees only their own [[Account]]s, [[Category]]s, and
+[[Transaction]]s. The isolation is enforced by **Postgres Row-Level
+Security**, not by application query filters. No repository method has a
+`user_id` parameter.
+
+## Mechanism
+
+1. **Identity → AppUser.** `CreateAppUserFilter` (a servlet filter) ensures an
+   `app_user` row exists for the JWT `sub` on every authenticated request.
+2. **Session variable.** `RlsAspect` (`@Before` any `@Transactional` method,
+   `HIGHEST_PRECEDENCE + 1`) runs
+   `SET LOCAL app.current_user_id = <appUser.id>`.
+   - `SET LOCAL` scopes the value to the current DB transaction.
+   - If no `AppUser` is found for the subject, the aspect **does nothing**
+     (`RlsAspect.kt:25`) — see open questions.
+3. **Read policies** (`V2__enable_rls.sql`). Each of `account`, `category`,
+   `transaction` has RLS `ENABLE`d and `FORCE`d, with a `USING` policy:
+   `user_id = current_setting('app.current_user_id')::BIGINT`.
+   `FORCE` means even the table owner is subject to it.
+4. **Write default** (`V3__set_user_id_before_insert.sql`). A `BEFORE INSERT`
+   trigger `set_user_id_from_session()` fills `user_id` from
+   `app.current_user_id` when the inserted row leaves it null. So the domain
+   objects never carry `user_id` and the app never sets it.
+
+## Consequences for the model
+
+- The domain classes ([[Account]], [[Transaction]], [[Category]]) have **no
+  `user_id` field** and no owner navigation. Ownership is a DB concern.
+- "Not found" and "belongs to another user" are **indistinguishable** to the
+  application — a cross-user `getAccount(id)` returns zero rows and surfaces
+  as `RESOURCE_NOT_FOUND` (asserted in `AccountAccessControlTest`).
+- Anything bypassing a `@Transactional` boundary would run without
+  `app.current_user_id` set and RLS would reject (or `current_setting` would
+  error). All controller methods are `@Transactional`.
+
+## Test infrastructure
+
+Tests run against a real Postgres (Testcontainers) as a **non-superuser**
+role `expense_ledger` (`V0.1__create_app_user.sql`), because superusers
+bypass RLS unless `FORCE`d — the non-superuser role makes the isolation real
+in tests.
+
+## Open questions
+
+- **Silent no-op when AppUser missing** — recommendation (2026-09-02): make
+  it **fail fast**. The policies call `current_setting('app.current_user_id')`
+  *without* `missing_ok`, so if `RlsAspect` skips the `SET LOCAL` the next
+  query on an RLS table throws a raw Postgres error (`unrecognized
+  configuration parameter` / `invalid input syntax for type bigint: ""`),
+  surfacing as a 500 — not a clean empty result. `CreateAppUserFilter` runs
+  (and commits) before any `@Transactional` controller method, so the `?:
+  return` branch is effectively dead. Replace with `?: throw
+  IllegalStateException(...)` after confirming no `@Transactional` path runs
+  pre-provisioning. Optionally also switch policies to `current_setting(...,
+  true)` for empty-instead-of-error, but that hides misconfig — prefer
+  fail-fast. [[Model vs Code]] I3.
+- Is DB-enforced isolation the intended *model* boundary, or an
+  implementation detail that a future refactor could move into the domain
+  (e.g. an explicit `Ledger` aggregate per user)? See [[App User]] and
+  [[Domain Model Overview]] open questions.
+- RLS policy on `transaction` is named `expense_isolation` — cosmetic, but
+  misleading since it covers all transaction types.

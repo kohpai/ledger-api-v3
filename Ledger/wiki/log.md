@@ -1,0 +1,116 @@
+---
+type: log
+status: authoritative
+updated: 2026-09-02
+tags: [log]
+---
+
+# log
+
+Append-only. One entry per operation. Prefix format (see [[_schema]]):
+
+```
+## [YYYY-MM-DD] <op> | <summary>
+```
+
+`grep '^## \[' log.md | tail -10` for recent history.
+
+---
+
+## [2026-09-02] bootstrap | Vault created from the codebase
+
+Instantiated the LLM Wiki pattern (`llm-wiki.md`) as this vault. Adapted the
+three layers for a DDD/TDD codebase: raw sources = code + migrations + tests +
+GraphQL schema + git history; the wiki = these pages; the schema = [[_schema]].
+
+Ingested the current `main` (`a52e4e1`) domain surface:
+
+- **Domain pages:** [[Account]], [[Money]], [[Currency]], [[Transaction]],
+  [[Expense]], [[Income]], [[Transfer]], [[Category]], [[App User]], plus
+  [[Domain Model Overview]].
+- **Concept pages:** [[Ubiquitous Language]], [[Invariants]],
+  [[Transaction Lifecycle]], [[Multi-Currency Transfer]], [[Tenant Isolation]],
+  [[Model vs Code]], [[Open Questions]].
+- **Decisions:** [[0001-single-table-inheritance-for-transactions]],
+  [[0002-row-level-security-for-tenant-isolation]],
+  [[0003-rollback-deletes-the-transaction]] (proposed),
+  [[0004-money-as-embeddable-value-object]],
+  [[0005-overdraft-allowed-negative-balances]].
+- [[index]] created.
+
+All domain/concept pages are `status: draft` — written from code alone,
+awaiting human review. Key things flagged for the human in [[Model vs Code]]
+and [[Open Questions]]: rollback deletes the transaction row (D1); no
+positive-amount invariant (G1); no self-transfer guard (G2); `equals` without
+`hashCode` (D2); `RlsAspect` silent no-op (I3).
+
+Next expected op: **compare** — the human will paste their own hand-written
+domain model to diff against [[Domain Model Overview]] and the `Domain/` pages.
+
+## [2026-09-02] decision | Author review of bootstrap findings
+
+Author ruled on the five items flagged at bootstrap:
+
+- **D1** (rollback deletes the row) → **intentional**.
+  [[0003-rollback-deletes-the-transaction]] moved to `accepted`; rationale
+  recorded (personal ledger, audit trail not yet worth it).
+  [[Transaction Lifecycle]] warning softened to a by-design note.
+- **G1** (non-positive amounts) → real gap, **fix agreed**. New ADR
+  [[0006-transaction-amounts-must-be-positive]]: enforce `amount > 0` (and
+  `convertedAmount > 0`) at [[Transaction]] construction, *not* on [[Money]]
+  (balances must stay signable per [[0005-overdraft-allowed-negative-balances]]).
+  Invariants A1/A2 added as "planned, not yet enforced". Implementation
+  pending (TDD checklist in the ADR).
+- **G2** (self-transfer) → real gap. Invariant S1 added (planned); `require(from
+  != to)` in `Transfer.init`.
+- **D2** (equals without hashCode) → split. **D2a `Money`**: fix agreed — add
+  scale-normalising `hashCode`. **D2b `Account`**: left open (entity-pattern
+  natural-key hash, low priority).
+- **I3** (`RlsAspect` silent no-op) → recommendation recorded: fail fast,
+  because the RLS policies error (not empty-result) when the GUC is unset.
+  Pending author confirmation of no pre-provision `@Transactional` path.
+
+Pages touched: [[0003-rollback-deletes-the-transaction]],
+[[0006-transaction-amounts-must-be-positive]] (new), [[Transaction Lifecycle]],
+[[Invariants]], [[Model vs Code]], [[Open Questions]], [[Tenant Isolation]],
+[[Money]], [[Transaction]], [[Transfer]], [[Account]], [[index]].
+
+## [2026-09-02] ingest | Vault restructured: raw/ + wiki/
+
+Split the vault into `raw/` (author's immutable source docs) and `wiki/`
+(agent-owned). Moved `index.md`, `log.md`, `Domain/`, `Concepts/`,
+`Decisions/`, `Questions/` under `wiki/`. `README.md` and `_schema.md` stay at
+the vault root and were updated with the new layout. Wikilinks unaffected
+(Obsidian resolves by basename).
+
+## [2026-09-02] compare | Author's original model vs the wiki
+
+Source: `raw/domain-model-original.md` (class diagram + ER diagram + Features
+list), added by the author.
+
+**Result:** the domain *shape* agrees almost perfectly (Money, Account,
+Transaction hierarchy, currency invariants, cross-currency transfer, category
+association, the `user_id` tenancy columns). Divergences are all
+persistence/infra choices or unbuilt features. Full table in [[Model vs Code]].
+
+Divergences recorded (M1–M6): `isCommitted` boolean collapsed into nullable
+`committedAt` (M1); **original ER showed three separate tables, code uses
+single-table inheritance (M2)** — [[0001-single-table-inheritance-for-transactions]]
+now flags this as unconfirmed; `Category.value` vs `name` (M3); rollback
+deletes vs original keeping the row (M4, already accepted via
+[[0003-rollback-deletes-the-transaction]]); closed 4-currency enum vs
+open-ended (M5); richer `AppUser` (M6).
+
+In the original only → new stub pages [[Reporting]] and [[Budgets]] (both
+marked *envisioned, not implemented*), capturing budgets, category/time-frame
+reports, the transfer-exclusion reporting rule (O3), banking-API auto-record
+(O4), and "remove transaction" as distinct from roll back (O5).
+
+In code only, not in the original: RLS/[[Tenant Isolation]], `DefaultCategories`
++ `None` + `initializeUser`, the whole GraphQL layer, `Money` operators.
+
+Pages touched: [[Model vs Code]], [[Reporting]] (new), [[Budgets]] (new),
+[[0001-single-table-inheritance-for-transactions]], [[Transaction]],
+[[Domain Model Overview]], [[Open Questions]], [[index]].
+
+Awaiting author calls on M2, M5, M1, O5, O4 (listed in [[Open Questions]]).
