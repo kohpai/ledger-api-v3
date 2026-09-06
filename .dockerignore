@@ -1,0 +1,18 @@
+# Deny everything, then re-include only what the Containerfile stages consume.
+# BuildKit's dockerfile frontend (used by the GitLab `build-image` job) reads
+# this file; it does NOT read .containerignore.
+*
+
+# --- runtime-from-build: jar is built inside the image ---
+!gradlew
+!gradle
+!build.gradle.kts
+!settings.gradle.kts
+!src
+src/test
+
+# --- runtime-from-artifact: jar comes from the CI build-jar artifact ---
+!build/libs
+build/libs/*
+!build/libs/*.jar
+build/libs/*-plain.jar

@@ -1,15 +1,1 @@
-.gradle
-build
-!build/libs/*.jar
-out
-.idea
-.kotlin
-.junie
-*.log
-.DS_Store
-Dockerfile
-Containerfile
-.git
-.gitignore
-gradlew.bat
-*.md
+.dockerignore
