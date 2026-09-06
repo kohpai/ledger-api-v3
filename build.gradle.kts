@@ -23,6 +23,15 @@ repositories {
     mavenCentral()
 }
 
+// Spring Cloud 2025.1.x is the first release train compatible with Spring
+// Boot 4.0.x (2025.0.x only supports Boot 3.5). Check for newer 2025.1.x
+// patch releases before bumping: https://github.com/spring-cloud/spring-cloud-release/wiki
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.1.1")
+    }
+}
+
 dependencies {
     ksp("io.github.openfeign.querydsl:querydsl-ksp-codegen:6.11")
 
@@ -31,6 +40,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-graphql")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+    // Pulls OpenBao secrets into the environment at startup via Kubernetes
+    // auth; OpenBao is Vault-API-compatible so the Vault client works as-is.
+    implementation("org.springframework.cloud:spring-cloud-starter-vault-config")
+    // Database secrets engine: generates short-lived DB credentials on the
+    // fly instead of reading a static username/password from Vault.
+    implementation("org.springframework.cloud:spring-cloud-vault-config-databases")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.springframework:spring-jdbc")

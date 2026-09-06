@@ -10,6 +10,28 @@ spring:
     graphiql:
       enabled: true
 
+  # "optional:" skips this import when spring.cloud.vault.enabled=false
+  # (see application-test.yaml), instead of failing startup.
+  config:
+    import: "optional:vault://"
+
+  cloud:
+    vault:
+      host: ${VAULT_HOST:localhost}
+      port: ${VAULT_PORT:8200}
+      scheme: ${VAULT_SCHEME:https}
+      authentication: KUBERNETES
+      kubernetes:
+        role: ${VAULT_KUBERNETES_ROLE:ledger-api-v3}
+      # Generates a short-lived DB user/password pair per app instance;
+      # populates spring.datasource.username/password by default. The
+      # connection string itself (host/port/db name) isn't a secret and
+      # still comes from SPRING_DATASOURCE_URL via the chart's env values.
+      database:
+        enabled: true
+        role: ${VAULT_DATABASE_ROLE:ledger-api-v3}
+        backend: ${VAULT_DATABASE_BACKEND:database}
+
 management:
   endpoints:
     web:
