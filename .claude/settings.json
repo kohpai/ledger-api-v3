@@ -1,5 +1,13 @@
 {
   "enabledPlugins": {
     "kotlin-lsp@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git commit)",
+      "Bash(git commit:*)",
+      "Bash(git push)",
+      "Bash(git push:*)"
+    ]
   }
 }
