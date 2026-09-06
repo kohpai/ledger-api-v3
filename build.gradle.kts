@@ -11,7 +11,7 @@ plugins {
 
 group = "org.forestware"
 version = "1.0.0-SNAPSHOT"
-description = "expense-ledger-api-v3"
+description = "ledger-api-v3"
 
 java {
     toolchain {

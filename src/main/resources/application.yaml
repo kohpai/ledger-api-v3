@@ -1,6 +1,6 @@
 spring:
   application:
-    name: expense-ledger-api-v3
+    name: ledger-api-v3
 
   threads:
     virtual:

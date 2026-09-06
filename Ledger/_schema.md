@@ -13,7 +13,7 @@ Human and agent co-evolve it. When a workflow keeps going wrong, fix it here.
 
 ## Purpose and scope
 
-The vault documents the **domain model** of `expense-ledger-api-v3` and the
+The vault documents the **domain model** of `ledger-api-v3` and the
 **design decisions** behind it. It is a companion to the code, not a
 replacement for it. Runtime/infra concerns (Helm charts, CI, Containerfile)
 are out of scope unless they shape the domain.

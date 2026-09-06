@@ -1,4 +1,4 @@
-# Ledger — the LLM Wiki for expense-ledger-api-v3
+# Ledger — the LLM Wiki for ledger-api-v3
 
 This folder is an [Obsidian](https://obsidian.md) vault. Open it as a vault
 named **Ledger**. It is a persistent, compounding knowledge base about the
