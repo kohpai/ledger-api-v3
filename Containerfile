@@ -21,10 +21,11 @@ RUN ./gradlew bootJar -x check --no-daemon
 FROM eclipse-temurin:25-jre AS runtime-base
 WORKDIR /app
 
-# Create a non-root user for security
-# Temurin Ubuntu-based images have groupadd/useradd
-RUN groupadd -r spring && useradd -r -g spring spring
-USER spring:spring
+# Run as a fixed non-root UID/GID so the kubelet can verify runAsNonRoot.
+# The Temurin (Ubuntu) base image already ships a non-root user at 1000:1000
+# (the "ubuntu" user); the chart pins runAsUser/runAsGroup/fsGroup to 1000 to
+# match. Numeric form is required - the kubelet cannot resolve a username.
+USER 1000:1000
 
 # Expose the default Spring Boot port
 EXPOSE 8080
