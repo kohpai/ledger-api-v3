@@ -137,7 +137,9 @@ class TransactionControllerFilterTest(
 
     @Test
     fun transactions_toDateInPast_returnsNoTransactions() {
-        val pastDate = OffsetDateTime.now(ZoneOffset.UTC).minusDays(1).toString()
+        val pastDate = OffsetDateTime.now(
+            ZoneOffset.UTC,
+        ).minusDays(1).toString()
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
             .variable("filter", mapOf("toDate" to pastDate))
@@ -150,7 +152,9 @@ class TransactionControllerFilterTest(
 
     @Test
     fun transactions_fromDateInFuture_returnsNoTransactions() {
-        val futureDate = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).toString()
+        val futureDate = OffsetDateTime.now(
+            ZoneOffset.UTC,
+        ).plusDays(1).toString()
         val txs = tester.documentName("getTransactions")
             .variable("first", 10)
             .variable("filter", mapOf("fromDate" to futureDate))
