@@ -1,11 +1,12 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-02
+updated: 2026-09-06
 tags: [domain, tenant, app-user]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/application/AppUser.kt
   - src/main/kotlin/org/forestware/expenseledger/application/CreateAppUserFilter.kt
+  - src/main/kotlin/org/forestware/expenseledger/config/SecurityConfig.kt
   - src/main/kotlin/org/forestware/expenseledger/application/RlsAspect.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/AppUserController.kt
   - src/main/resources/db/migration/V2__enable_rls.sql
@@ -34,9 +35,13 @@ the authenticated identity and the domain, more infrastructure than model.
 
 ## Lifecycle
 
-1. **Auto-provision.** On any authenticated request, `CreateAppUserFilter`
-   creates an `AppUser` row for the JWT `sub` if none exists. No explicit
-   sign-up mutation.
+1. **Auto-provision.** `CreateAppUserFilter` creates an `AppUser` row for the
+   JWT `sub` if none exists — no explicit sign-up mutation. It is registered
+   *after* `AuthorizationFilter` in the authenticated `SecurityFilterChain`, so
+   it runs only once a request is known to be JWT-authenticated. `/actuator/**`
+   is skipped (`shouldNotFilter`), and the kubelet liveness/readiness probes
+   hit a separate `permitAll` chain that omits the filter entirely
+   (`SecurityConfig.kt`).
 2. **Initialize.** The `initializeUser` mutation seeds the seven default
    categories and flips `isInitialized` to true. Idempotent — returns `true`
    immediately if already initialized (`AppUserController.kt:22`).
@@ -50,7 +55,12 @@ the authenticated identity and the domain, more infrastructure than model.
   subsequent queries. If no `AppUser` is found for the subject, it silently
   does nothing (`RlsAspect.kt:25`).
 - `getSubjectFromAuthUser()` throws `IllegalStateException` if the principal
-  is not a JWT or has no `sub`.
+  is not a JWT or has no `sub`. Called from `CreateAppUserFilter` this is an
+  unreachable guard for real traffic — the post-`AuthorizationFilter`
+  placement guarantees a JWT, and a throw there would be a genuine server
+  invariant violation (surfaces as 500, since the filter sits after
+  `ExceptionTranslationFilter`). `RlsAspect` still calls it on the
+  `@Transactional` boundary, where the same guarantee holds.
 
 ## Invariants
 
@@ -69,4 +79,7 @@ the authenticated identity and the domain, more infrastructure than model.
   DB-enforced `user_id`. The model has no explicit ownership navigation.
 - Deleting a user / GDPR erasure: no path exists.
 - The silent no-op in `RlsAspect` when the user is missing — deliberate
-  (first request races the filter?) or a latent bug? Worth confirming.
+  (first request races the filter?) or a latent bug? Worth confirming. As of
+  2026-09-06 the filter provably runs before any `@Transactional` controller
+  (post-`AuthorizationFilter`, pre-`DispatcherServlet`), so the
+  race / dead-branch reading is firmer — see [[Tenant Isolation]] I3.

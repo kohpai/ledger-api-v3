@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-09-02
+updated: 2026-09-06
 tags: [log]
 ---
 
@@ -114,3 +114,23 @@ Pages touched: [[Model vs Code]], [[Reporting]] (new), [[Budgets]] (new),
 [[Domain Model Overview]], [[Open Questions]], [[index]].
 
 Awaiting author calls on M2, M5, M1, O5, O4 (listed in [[Open Questions]]).
+
+## [2026-09-06] ingest | Probe 401 fix — security chains split, provisioning moved post-authorization
+
+`CreateAppUserFilter` threw `IllegalStateException` on the liveness/readiness
+probes (no JWT), surfacing as 401 (commit `baf765f`). Causes: `permitAll` does
+not stop a filter from running, and the `@Component OncePerRequestFilter` was
+also auto-registered on the root servlet chain for every request.
+
+Fix (`SecurityConfig.kt`, `CreateAppUserFilter.kt`): two `SecurityFilterChain`s
+— a `permitAll` probe chain with no resource server and no filter, and the
+authenticated chain (JWT) with the filter registered
+`addFilterAfter<AuthorizationFilter>` so it only sees requests already proven
+authenticated (principal always a `Jwt`). `shouldNotFilter` skips
+`/actuator/**`; Boot auto-registration disabled with a disabled
+`FilterRegistrationBean`. Filter reverts to fail-fast via
+`getSubjectFromAuthUser()`.
+
+Pages touched: [[App User]], [[Tenant Isolation]] (I3 note). No ADR —
+filter-chain plumbing, domain behaviour unchanged ([[_schema]] scopes infra
+out unless it shapes the domain).

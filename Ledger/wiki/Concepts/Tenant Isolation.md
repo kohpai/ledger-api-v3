@@ -1,13 +1,14 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-02
+updated: 2026-09-06
 tags: [concept, security, multi-tenancy, rls]
 sources:
   - src/main/resources/db/migration/V2__enable_rls.sql
   - src/main/resources/db/migration/V3__set_user_id_before_insert.sql
   - src/main/kotlin/org/forestware/expenseledger/application/RlsAspect.kt
   - src/main/kotlin/org/forestware/expenseledger/application/CreateAppUserFilter.kt
+  - src/main/kotlin/org/forestware/expenseledger/config/SecurityConfig.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountAccessControlTest.kt
 ---
 
@@ -21,7 +22,11 @@ Security**, not by application query filters. No repository method has a
 ## Mechanism
 
 1. **Identity → AppUser.** `CreateAppUserFilter` (a servlet filter) ensures an
-   `app_user` row exists for the JWT `sub` on every authenticated request.
+   `app_user` row exists for the JWT `sub`. It is registered after
+   `AuthorizationFilter` in the authenticated `SecurityFilterChain`, so it only
+   runs for requests already proven JWT-authenticated; the kubelet
+   liveness/readiness probes use a separate `permitAll` chain that omits it,
+   and `/actuator/**` is skipped via `shouldNotFilter` (`SecurityConfig.kt`).
 2. **Session variable.** `RlsAspect` (`@Before` any `@Transactional` method,
    `HIGHEST_PRECEDENCE + 1`) runs
    `SET LOCAL app.current_user_id = <appUser.id>`.
@@ -69,6 +74,11 @@ in tests.
   pre-provisioning. Optionally also switch policies to `current_setting(...,
   true)` for empty-instead-of-error, but that hides misconfig — prefer
   fail-fast. [[Model vs Code]] I3.
+  *Update 2026-09-06:* `CreateAppUserFilter` now runs after
+  `AuthorizationFilter` (and probes are split into their own chain), so
+  provisioning demonstrably precedes any `@Transactional` controller — the `?:
+  return` branch is dead for real requests. The fail-fast change to
+  `RlsAspect` itself is still pending.
 - Is DB-enforced isolation the intended *model* boundary, or an
   implementation detail that a future refactor could move into the domain
   (e.g. an explicit `Ledger` aggregate per user)? See [[App User]] and
