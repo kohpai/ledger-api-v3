@@ -18,6 +18,10 @@ class SecurityConfig(private val createAppUserFilter: CreateAppUserFilter) {
             httpBasic { disable() }
 
             authorizeHttpRequests {
+                // Kubelet probes these paths and can't present a bearer token.
+                // Everything else under /actuator/** stays authenticated.
+                authorize("/actuator/health/liveness", permitAll)
+                authorize("/actuator/health/readiness", permitAll)
                 authorize(anyRequest, authenticated)
             }
 
