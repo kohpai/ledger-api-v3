@@ -80,6 +80,7 @@ class TransactionController(
         @Argument fromAccountId: Long,
         @Argument amount: MoneyInput,
         @Argument categoryId: Long?,
+        @Argument description: String?,
     ): Expense {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -93,6 +94,7 @@ class TransactionController(
             Money(BigDecimal(amount), currency),
             from,
             category,
+            description,
         )
 
         expense.commit()
@@ -105,6 +107,7 @@ class TransactionController(
         @Argument toAccountId: Long,
         @Argument amount: MoneyInput,
         @Argument categoryId: Long?,
+        @Argument description: String?,
     ): Income {
         val to = accountRepository.findById(toAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -118,6 +121,7 @@ class TransactionController(
             Money(BigDecimal(amount), currency),
             to,
             category,
+            description,
         )
 
         income.commit()
@@ -132,6 +136,7 @@ class TransactionController(
         @Argument amount: MoneyInput,
         @Argument convertedAmount: MoneyInput?,
         @Argument categoryId: Long?,
+        @Argument description: String?,
     ): Transfer {
         val from = accountRepository.findById(fromAccountId).orElseThrow {
             ResourceNotFoundException(
@@ -154,6 +159,7 @@ class TransactionController(
             to,
             converted,
             category,
+            description,
         )
 
         transfer.commit()

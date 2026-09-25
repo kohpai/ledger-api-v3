@@ -14,9 +14,9 @@ type Mutation {
     deleteAccount(id: ID!): ID!
     createCategory(name: String!): Category!
     deleteCategory(id: ID!): ID!
-    withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID): Expense!
-    deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID): Income!
-    transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID): Transfer
+    withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Expense!
+    deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Income!
+    transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String): Transfer
     rollBack(transactionId: ID!): Transaction!
 }
 
@@ -47,6 +47,7 @@ interface Transaction {
     id: ID!
     amount: Money!
     category: Category
+    description: String
     committedAt: String
 }
 
@@ -55,6 +56,7 @@ type Expense implements Transaction {
     amount: Money!
     from: Account!
     category: Category
+    description: String
     committedAt: String
 }
 
@@ -63,6 +65,7 @@ type Income implements Transaction {
     amount: Money!
     to: Account!
     category: Category
+    description: String
     committedAt: String
 }
 
@@ -73,6 +76,7 @@ type Transfer implements Transaction {
     to: Account!
     convertedAmount: Money
     category: Category
+    description: String
     committedAt: String
 }
 

@@ -16,7 +16,8 @@ class Expense(
     @JoinColumn(name = "from_account_id")
     val from: Account,
     category: Category = DefaultCategories.NONE,
-) : Transaction(amount, category) {
+    description: String? = null,
+) : Transaction(amount, category, description) {
     init {
         if (amount.currency != from.balance.currency) {
             throw CurrencyMismatchException(

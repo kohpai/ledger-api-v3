@@ -35,6 +35,7 @@ abstract class Transaction(
     val amount: Money,
     @ManyToOne
     val category: Category = DefaultCategories.NONE,
+    val description: String? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
