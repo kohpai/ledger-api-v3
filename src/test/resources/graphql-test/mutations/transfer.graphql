@@ -1,10 +1,11 @@
-mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $currency: Currency!, $convertedAmount: MoneyInput, $categoryId: ID) {
+mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $currency: Currency!, $convertedAmount: MoneyInput, $categoryId: ID, $description: String) {
     transfer(
         fromAccountId: $fromAccountId,
         toAccountId: $toAccountID,
         amount: { amount: $amount, currency: $currency },
         convertedAmount: $convertedAmount,
-        categoryId: $categoryId
+        categoryId: $categoryId,
+        description: $description
     ) {
         id
         amount { amount currency }
@@ -29,6 +30,7 @@ mutation transfer($fromAccountId: ID!, $toAccountID: ID!, $amount: Float!, $curr
             }
         }
         convertedAmount { amount currency }
+        description
         committedAt
     }
 }

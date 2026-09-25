@@ -2,6 +2,7 @@ query getTransaction($id: ID!) {
     transaction(id: $id) {
         id
         amount { amount currency }
+        description
         committedAt
         ... on Expense {
             from {

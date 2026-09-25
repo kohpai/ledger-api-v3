@@ -79,6 +79,33 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_withDescription_createsExpenseWithDescription() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        val expense = tester.withdraw(
+            account.id!!,
+            100.0,
+            "USD",
+            description = "Lunch",
+        )
+
+        assertEquals("Lunch", expense.description)
+    }
+
+    @Test
+    fun withdraw_withoutDescription_createsExpenseWithNullDescription() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        assertNull(expense.description)
+    }
+
+    @Test
     fun withdraw_withNonExistingCategoryId_returnsError() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -155,6 +182,33 @@ class TransactionControllerTest(
         assertEquals(Money(200, Currency.USD), income.amount)
         assertEquals(category.id, income.category.id)
         assertEquals("Bonus", income.category.name)
+    }
+
+    @Test
+    fun deposit_withDescription_createsIncomeWithDescription() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        val income = tester.deposit(
+            account.id!!,
+            200.0,
+            "USD",
+            description = "Salary",
+        )
+
+        assertEquals("Salary", income.description)
+    }
+
+    @Test
+    fun deposit_withoutDescription_createsIncomeWithNullDescription() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        val income = tester.deposit(account.id!!, 200.0, "USD")
+
+        assertNull(income.description)
     }
 
     @Test
@@ -253,6 +307,45 @@ class TransactionControllerTest(
         assertEquals(Money(300, Currency.USD), transfer.amount)
         assertEquals(category.id, transfer.category.id)
         assertEquals("Gift", transfer.category.name)
+    }
+
+    @Test
+    fun transfer_withDescription_createsTransferWithDescription() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            description = "Savings",
+        )
+
+        assertEquals("Savings", transfer.description)
+    }
+
+    @Test
+    fun transfer_withoutDescription_createsTransferWithNullDescription() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+        )
+
+        assertNull(transfer.description)
     }
 
     @Test
@@ -385,6 +478,28 @@ class TransactionControllerTest(
 
         assertEquals(expense.id, tx.id)
         assertEquals(Money(100, Currency.USD), tx.amount)
+    }
+
+    @Test
+    fun transaction_withDescription_returnsDescription() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(
+            account.id!!,
+            100.0,
+            "USD",
+            description = "Adjust balance",
+        )
+
+        val tx = tester.documentName("getTransaction")
+            .variable("id", expense.id!!)
+            .execute()
+            .path("transaction")
+            .entity<Expense>()
+            .get()
+
+        assertEquals("Adjust balance", tx.description)
     }
 
     @Test
