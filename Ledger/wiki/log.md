@@ -175,3 +175,39 @@ had not enforced it since the shelve.
 
 Pages touched: [[Invariants]] (L5 live), [[Transaction]],
 [[Transaction Lifecycle]], [[index]], ADRs 0007, 0008.
+
+## [2026-10-04] ingest | amend and accounts() made polymorphic
+
+`amend(amount, category, description, convertedAmount)` and `accounts()`
+are now abstract on [[Transaction]], replacing the two type-switching
+`when` blocks in `TransactionController`. [[Expense]] / [[Income]] reject a
+non-null `convertedAmount` (rule moved from the controller into the
+domain); [[Transfer]] treats `null` as "keep". `UnknownTransactionTypeException`
+removed. Visitor pattern considered and rejected: amend is domain behaviour,
+and two dispatch sites don't justify it.
+
+Pages touched: [[Transaction]], [[Invariants]] (L5),
+[[Transaction Lifecycle]], ADR 0007.
+
+## [2026-10-04] ingest | account locking moved out of the domain
+
+`Transaction.accounts()` removed — it existed only for locking, a
+persistence concern. `AccountRepository.lockByTransactionId` locks the
+transaction's accounts in `id` order via a native `FOR UPDATE` query on
+`from_account_id` / `to_account_id`; `lockTransaction` then locks the row.
+Lock order for update/delete is now accounts → transaction row, and the
+`EntityManager.refresh` step is gone. Decorator considered and rejected:
+it would still need per-subtype dispatch and can't stand in for a JPA
+entity.
+
+Pages touched: [[Transaction]], [[Invariants]] (W1),
+[[Transaction Lifecycle]], [[Model vs Code]] (M2), ADR 0007.
+
+## [2026-10-04] lint | stale status in Open Questions
+
+Non-positive amounts marked implemented (ADR 0006, A1/A2) — it still said
+"implementation pending". Self-transfer (S1), `Money.hashCode` (D2a) and
+`RlsAspect` fail-fast (I3) confirmed still pending in code; the wiki is now
+their only tracker (agent memory copy removed).
+
+Pages touched: [[Open Questions]].

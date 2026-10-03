@@ -34,7 +34,7 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   [[0003-rollback-deletes-the-transaction]].
 - **Non-positive transaction amounts** → will be rejected at transaction
   construction (not on [[Money]]). [[0006-transaction-amounts-must-be-positive]]
-  — implementation pending (TDD).
+  — implemented (A1/A2 in [[Invariants]]).
 - **Self-transfer** (`from == to`) → will be rejected in `Transfer.init`
   (invariant S1) — implementation pending.
 - **`RlsAspect` silent no-op** → recommendation: fail fast. See

@@ -59,8 +59,9 @@ return id
 No record of the reversal survives —
 [[0003-rollback-deletes-the-transaction]].
 
-`updateTransaction(id, …)` locks the row and its accounts (W1), then calls
-the subclass `amend(...)`: validate → `reverse()` → assign → `execute()`.
+`updateTransaction(id, …)` locks its accounts, then the row (W1), then
+calls `tx.amend(...)` — declared on [[Transaction]], so the controller needs
+no type dispatch: validate → `reverse()` → assign → `execute()`.
 Balances shift by exactly the difference (L5); `id` and `occurredAt` stay.
 See [[0007-editing-reverses-and-reapplies]].
 
