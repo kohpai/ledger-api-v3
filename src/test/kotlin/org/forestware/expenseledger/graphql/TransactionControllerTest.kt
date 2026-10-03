@@ -5,8 +5,6 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Expense
-import org.forestware.expenseledger.domain.transaction.Income
-import org.forestware.expenseledger.domain.transaction.Transfer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
@@ -57,7 +55,7 @@ class TransactionControllerTest(
         val expense = tester.withdraw(account.id!!, 100.0, "USD")
 
         assertEquals(Money(100, Currency.USD), expense.amount)
-        assertNotNull(expense.committedAt)
+        assertNotNull(expense.occurredAt)
 
         // Verify account balance
         val updatedAccount = tester.getAccount(account.id!!)
@@ -163,7 +161,7 @@ class TransactionControllerTest(
         val income = tester.deposit(account.id!!, 200.0, "USD")
 
         assertEquals(Money(200, Currency.USD), income.amount)
-        assertNotNull(income.committedAt)
+        assertNotNull(income.occurredAt)
 
         // Verify account balance
         val updatedAccount = tester.getAccount(account.id!!)
@@ -277,7 +275,7 @@ class TransactionControllerTest(
         )
 
         assertEquals(Money(300, Currency.USD), transfer.amount)
-        assertNotNull(transfer.committedAt)
+        assertNotNull(transfer.occurredAt)
 
         // Verify balances
         val updatedFrom = tester.getAccount(fromAccount.id!!)
@@ -453,7 +451,7 @@ class TransactionControllerTest(
 
         assertEquals(Money(10, Currency.USD), transfer.amount)
         assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
-        assertNotNull(transfer.committedAt)
+        assertNotNull(transfer.occurredAt)
 
         // Verify balances
         val updatedFrom = tester.getAccount(fromAccount.id!!)
@@ -523,20 +521,18 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_existingExpense_increasesBalance() {
+    fun deleteTransaction_existingExpense_increasesBalance() {
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
         )
         val expense = tester.withdraw(account.id!!, 100.0, "USD")
 
-        val tx = tester.documentName("rollBack")
-            .variable("transactionId", expense.id!!)
+        tester.documentName("deleteTransaction")
+            .variable("id", expense.id!!)
             .execute()
-            .path("rollBack")
-            .entity<Expense>()
-            .get()
-
-        assertNull(tx.committedAt)
+            .path("deleteTransaction")
+            .entity<Long>()
+            .isEqualTo(expense.id!!)
 
         // Verify transaction is deleted via GraphQL query
         tester.assertNotExist(expense.id!!)
@@ -547,9 +543,9 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_nonExistingTransaction_throwsError() {
-        tester.documentName("rollBack")
-            .variable("transactionId", 999999)
+    fun deleteTransaction_nonExistingTransaction_throwsError() {
+        tester.documentName("deleteTransaction")
+            .variable("id", 999999)
             .execute()
             .errors()
             .satisfy { errors ->
@@ -567,20 +563,18 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_existingIncome_decreasesBalance() {
+    fun deleteTransaction_existingIncome_decreasesBalance() {
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
         )
         val income = tester.deposit(account.id!!, 200.0, "USD")
 
-        val tx = tester.documentName("rollBack")
-            .variable("transactionId", income.id!!)
+        tester.documentName("deleteTransaction")
+            .variable("id", income.id!!)
             .execute()
-            .path("rollBack")
-            .entity<Income>()
-            .get()
-
-        assertNull(tx.committedAt)
+            .path("deleteTransaction")
+            .entity<Long>()
+            .isEqualTo(income.id!!)
 
         // Verify transaction is deleted via GraphQL query
         tester.assertNotExist(income.id!!)
@@ -591,7 +585,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_existingTransfer_restoresBalances() {
+    fun deleteTransaction_existingTransfer_restoresBalances() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
         )
@@ -605,14 +599,12 @@ class TransactionControllerTest(
             "USD",
         )
 
-        val tx = tester.documentName("rollBack")
-            .variable("transactionId", transfer.id!!)
+        tester.documentName("deleteTransaction")
+            .variable("id", transfer.id!!)
             .execute()
-            .path("rollBack")
-            .entity<Transfer>()
-            .get()
-
-        assertNull(tx.committedAt)
+            .path("deleteTransaction")
+            .entity<Long>()
+            .isEqualTo(transfer.id!!)
 
         // Verify transaction is deleted via GraphQL query
         tester.assertNotExist(transfer.id!!)
@@ -625,7 +617,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun rollBack_existingTransferCrossCurrency_restoresBalances() {
+    fun deleteTransaction_existingTransferCrossCurrency_restoresBalances() {
         val fromAccount = tester.createAccount(
             Account("From", Money(100, Currency.USD)),
         )
@@ -642,14 +634,12 @@ class TransactionControllerTest(
             "THB",
         )
 
-        val tx = tester.documentName("rollBack")
-            .variable("transactionId", transfer.id!!)
+        tester.documentName("deleteTransaction")
+            .variable("id", transfer.id!!)
             .execute()
-            .path("rollBack")
-            .entity<Transfer>()
-            .get()
-
-        assertNull(tx.committedAt)
+            .path("deleteTransaction")
+            .entity<Long>()
+            .isEqualTo(transfer.id!!)
 
         // Verify transaction is deleted via GraphQL query
         tester.assertNotExist(transfer.id!!)

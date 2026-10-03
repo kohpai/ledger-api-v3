@@ -187,7 +187,7 @@ class TransactionControllerFilterTest(
                 "sort",
                 listOf(
                     mapOf(
-                        "property" to "committedAt",
+                        "property" to "occurredAt",
                         "direction" to "DESC",
                     ),
                 ),
@@ -197,7 +197,7 @@ class TransactionControllerFilterTest(
             .entityList(Map::class.java)
             .get()
         assertEquals(10, txs.size)
-        // Check if sorted (assuming IDs are increasing and committedAt is also increasing)
+        // Check if sorted (assuming IDs are increasing and occurredAt is also increasing)
         val ids = txs.map { it["id"].toString().toLong() }
         assertEquals(ids.sortedDescending(), ids)
     }

@@ -15,6 +15,6 @@ mutation deposit($toAccountId: ID!, $amount: Float!, $currency: Currency!, $cate
             }
         }
         description
-        committedAt
+        occurredAt
     }
 }

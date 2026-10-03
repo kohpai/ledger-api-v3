@@ -45,39 +45,12 @@ abstract class Transaction(
     @Column(name = "type", insertable = false, updatable = false)
     val dtype: String? = null
 
-    @Column(name = "committed_at")
-    @JsonProperty("committedAt")
-    private var _committedAt: Instant? = null
-    val committedAt: Instant?
-        get() = _committedAt
+    @Column(name = "occurred_at")
+    val occurredAt: Instant = Instant.now()
 
-    abstract fun execute()
+    /** Applies the movement to balances. Called once, at the end of `init`. */
+    protected abstract fun execute()
 
-    abstract fun undo()
-
-    fun commit() {
-        execute()
-        markCommitted()
-    }
-
-    fun rollBack() {
-        undo()
-        markRolledBack()
-    }
-
-    private fun markCommitted() {
-        if (_committedAt != null) {
-            throw TransactionException("Transaction already committed")
-        }
-        _committedAt = Instant.now()
-    }
-
-    private fun markRolledBack() {
-        if (_committedAt == null) {
-            throw TransactionException(
-                "Cannot roll back uncommitted transaction",
-            )
-        }
-        _committedAt = null
-    }
+    /** Reverses the movement. Used before deleting the transaction. */
+    abstract fun reverse()
 }

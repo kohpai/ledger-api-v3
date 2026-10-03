@@ -70,6 +70,8 @@ class Transfer(
                 )
             }
         }
+
+        execute()
     }
 
     override fun execute() {
@@ -77,7 +79,7 @@ class Transfer(
         to.deposit(convertedAmount ?: amount)
     }
 
-    override fun undo() {
+    override fun reverse() {
         to.withdraw(convertedAmount ?: amount)
         from.deposit(amount)
     }

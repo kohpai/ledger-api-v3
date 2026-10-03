@@ -3,50 +3,28 @@ package org.forestware.expenseledger.domain.transaction
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
-import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class ExpenseTest {
     @Test
-    fun commit_uncommittedExpense_accountBalanceDecreased() {
+    fun create_expense_accountBalanceDecreased() {
         val account = Account("Test Account", Money(50, Currency.JPY))
-        val expense = Expense(Money(100, Currency.JPY), account)
 
-        expense.commit()
+        val expense = Expense(Money(100, Currency.JPY), account)
 
         assertEquals(Money(-50, Currency.JPY), account.balance)
-        assertNotNull(expense.committedAt)
+        assertNotNull(expense.occurredAt)
     }
 
     @Test
-    fun commit_committedExpense_exceptionThrown() {
+    fun reverse_recordedExpense_accountBalanceRestored() {
         val account = Account("Test Account", Money(50, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)
-        expense.commit()
 
-        assertThrows<TransactionException> { expense.commit() }
-    }
-
-    @Test
-    fun rollBack_committedExpense_accountBalanceRestored() {
-        val account = Account("Test Account", Money(50, Currency.JPY))
-        val expense = Expense(Money(100, Currency.JPY), account)
-        expense.commit()
-
-        expense.rollBack()
+        expense.reverse()
 
         assertEquals(Money(50, Currency.JPY), account.balance)
-        assertNull(expense.committedAt)
-    }
-
-    @Test
-    fun rollBack_uncommittedExpense_exceptionThrown() {
-        val account = Account("Test Account", Money(50, Currency.JPY))
-        val expense = Expense(Money(100, Currency.JPY), account)
-
-        assertThrows<TransactionException> { expense.rollBack() }
     }
 }

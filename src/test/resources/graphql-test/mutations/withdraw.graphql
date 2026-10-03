@@ -15,6 +15,6 @@ mutation withdraw($fromAccountId: ID!, $amount: Float!, $currency: Currency!, $c
             }
         }
         description
-        committedAt
+        occurredAt
     }
 }

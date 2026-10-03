@@ -40,17 +40,13 @@ class TransactionController(
 ) {
     @MutationMapping
     @Transactional
-    fun rollBack(@Argument transactionId: Long): Transaction {
-        val tx = transactionRepository.findById(transactionId)
-            .orElseThrow {
-                ResourceNotFoundException(
-                    "Transaction $transactionId not found",
-                )
-            }
-        tx.rollBack()
-        val rolledBackTx = transactionRepository.save(tx)
-        transactionRepository.delete(rolledBackTx)
-        return rolledBackTx
+    fun deleteTransaction(@Argument id: Long): Long {
+        val tx = transactionRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Transaction $id not found")
+        }
+        tx.reverse()
+        transactionRepository.delete(tx)
+        return id
     }
 
     @QueryMapping
@@ -97,7 +93,6 @@ class TransactionController(
             description,
         )
 
-        expense.commit()
         return transactionRepository.save(expense)
     }
 
@@ -124,7 +119,6 @@ class TransactionController(
             description,
         )
 
-        income.commit()
         return transactionRepository.save(income)
     }
 
@@ -162,7 +156,6 @@ class TransactionController(
             description,
         )
 
-        transfer.commit()
         return transactionRepository.save(transfer)
     }
 
@@ -191,13 +184,13 @@ class TransactionController(
         // TODO: use geolocation to determine timezone of the client
         val fromDate = filter.fromDate?.toStartOfDay()
         fromDate?.let {
-            this.and(tx._committedAt.goe(it))
+            this.and(tx.occurredAt.goe(it))
         }
 
         // TODO: use geolocation to determine timezone of the client
         val toDate = filter.toDate?.toStartOfDay()?.plus(1, ChronoUnit.DAYS)
         toDate?.let {
-            this.and(tx._committedAt.lt(it))
+            this.and(tx.occurredAt.lt(it))
         }
 
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {

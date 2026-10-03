@@ -25,13 +25,15 @@ class Income(
                 actual = amount.currency,
             )
         }
+
+        execute()
     }
 
     override fun execute() {
         to.deposit(amount)
     }
 
-    override fun undo() {
+    override fun reverse() {
         to.withdraw(amount)
     }
 }

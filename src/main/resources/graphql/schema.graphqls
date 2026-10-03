@@ -17,7 +17,7 @@ type Mutation {
     withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Expense!
     deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Income!
     transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String): Transfer
-    rollBack(transactionId: ID!): Transaction!
+    deleteTransaction(id: ID!): ID!
 }
 
 enum Currency {
@@ -48,7 +48,7 @@ interface Transaction {
     amount: Money!
     category: Category
     description: String
-    committedAt: String
+    occurredAt: String!
 }
 
 type Expense implements Transaction {
@@ -57,7 +57,7 @@ type Expense implements Transaction {
     from: Account!
     category: Category
     description: String
-    committedAt: String
+    occurredAt: String!
 }
 
 type Income implements Transaction {
@@ -66,7 +66,7 @@ type Income implements Transaction {
     to: Account!
     category: Category
     description: String
-    committedAt: String
+    occurredAt: String!
 }
 
 type Transfer implements Transaction {
@@ -77,7 +77,7 @@ type Transfer implements Transaction {
     convertedAmount: Money
     category: Category
     description: String
-    committedAt: String
+    occurredAt: String!
 }
 
 ## Input
