@@ -162,3 +162,16 @@ Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
 [[Income]], [[Transfer]], [[Multi-Currency Transfer]], [[Account]],
 [[Domain Model Overview]], [[Open Questions]], [[index]], ADRs 0001, 0003,
 0005, 0007. New ADR [[0008-transactions-apply-on-record]] (proposed).
+
+## [2026-10-04] ingest | transaction editing ported onto apply-on-record
+
+Shelved [[0007-editing-reverses-and-reapplies]] work ported onto the
+[[0008-transactions-apply-on-record]] model: `reapply` = `reverse()` →
+assign → `execute()`, no "committed only" guard (L4 stays retired).
+`updateTransaction` and `deleteTransaction` lock the transaction row and
+its accounts; create mutations lock their accounts (W1).
+`requirePositive` (A1/A2) came back with it — it was in the shelf, so HEAD
+had not enforced it since the shelve.
+
+Pages touched: [[Invariants]] (L5 live), [[Transaction]],
+[[Transaction Lifecycle]], [[index]], ADRs 0007, 0008.

@@ -59,7 +59,7 @@ documents live in `raw/` (not listed here).
 | [[0004-money-as-embeddable-value-object]] | accepted |
 | [[0005-overdraft-allowed-negative-balances]] | accepted |
 | [[0006-transaction-amounts-must-be-positive]] | accepted (2026-09-02) — implemented 2026-09-25 |
-| [[0007-editing-reverses-and-reapplies]] | proposed (2026-09-25) — shelved; redo on top of 0008 |
+| [[0007-editing-reverses-and-reapplies]] | proposed (2026-09-25) — implemented 2026-10-04 on top of 0008 |
 | [[0008-transactions-apply-on-record]] | proposed (2026-10-04) — implemented |
 
 ## Raw sources (`raw/`, not agent-owned)

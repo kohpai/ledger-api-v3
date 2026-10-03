@@ -44,7 +44,7 @@ Owner: [[Multi-Currency Transfer]].
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | L3 | `reverse()` exactly undoes `record`'s balance effect | subclass `reverse()` | `*Test.reverse_recorded*_accountBalanceRestored` |
-| L5 | *(shelved)* `amend()` shifts balances by exactly the difference; `id`, `occurredAt`, type and accounts are unchanged; an invalid amend leaves balances untouched | subclass `amend()` | `*Test.amend_*` |
+| L5 | `amend()` shifts balances by exactly the difference; `id`, `occurredAt`, type and accounts are unchanged; an invalid amend leaves balances untouched | subclass `amend()` | `*Test.amend_*` |
 | L6 | Every transaction has applied its movement — no unapplied state exists | subclass `init` ends with `execute()` | `*Test.create_*` |
 
 L1 (commit once), L2 (no rollback before commit) and L4 (amend committed

@@ -65,9 +65,9 @@ still needed.
 - Model-vs-code M1 (`isCommitted`) is moot.
 - [[0003-rollback-deletes-the-transaction]] still holds — the operation is
   now named delete, which is what it does.
-- [[0007-editing-reverses-and-reapplies]] must be redone on top of this:
-  `amend` = validate → `reverse()` → assign → `execute()`, with no
-  "committed only" guard.
+- [[0007-editing-reverses-and-reapplies]] was redone on top of this
+  (2026-10-04): `amend` = validate → `reverse()` → assign → `execute()`,
+  with no "committed only" guard.
 - Nothing stops `reverse()` being called twice on one in-memory object; the
   controller deletes immediately after, so it is not guarded.
 

@@ -59,11 +59,10 @@ return id
 No record of the reversal survives —
 [[0003-rollback-deletes-the-transaction]].
 
-> [!note] Shelved edit work
-> [[0007-editing-reverses-and-reapplies]] (`amend`, `updateTransaction`,
-> row locks W1) was written against the old commit/rollback model and is
-> shelved. When it returns: `amend` = validate → `reverse()` → assign →
-> `execute()`; there is no "committed only" guard any more.
+`updateTransaction(id, …)` locks the row and its accounts (W1), then calls
+the subclass `amend(...)`: validate → `reverse()` → assign → `execute()`.
+Balances shift by exactly the difference (L5); `id` and `occurredAt` stay.
+See [[0007-editing-reverses-and-reapplies]].
 
 ## Notes
 

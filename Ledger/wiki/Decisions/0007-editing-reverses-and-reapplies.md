@@ -18,11 +18,10 @@ sources:
 frontend (parity with v2's `update_transaction`); awaiting the author's
 confirmation.
 
-> [!warning] Shelved 2026-10-04
-> The implementation was shelved to land
-> [[0008-transactions-apply-on-record]] first. Redo it on that model:
-> `undo()` → `reverse()`, `committedAt` → `occurredAt`, `rollBack` →
-> `deleteTransaction`, and drop L4 (there is no uncommitted state).
+> [!note] Ported 2026-10-04
+> Shelved to land [[0008-transactions-apply-on-record]] first, then ported
+> onto that model: `undo()` → `reverse()`, `committedAt` → `occurredAt`,
+> `rollBack` → `deleteTransaction`, L4 dropped.
 
 ## Context
 
@@ -36,10 +35,9 @@ updates.
 ## Decision
 
 - **Domain:** each subclass gets `amend(...)`. It validates the new values
-  first (A1/A2, currency C3–C8), then `reapply { … }` = `undo()` → assign →
-  `execute()`. Balances shift by exactly the difference. Only a committed
-  transaction can be amended (L4). `id`, `committedAt`, type and accounts
-  never change.
+  first (A1/A2, currency C3–C8), then `reapply { … }` = `reverse()` →
+  assign → `execute()`. Balances shift by exactly the difference (L5).
+  `id`, `occurredAt`, type and accounts never change.
 - **Editable:** `amount`, `category`, `description`, and `convertedAmount`
   on a [[Transfer]] (same rules as creating one).
 - **API:** `updateTransaction(id, amount, convertedAmount, categoryId,
@@ -48,7 +46,7 @@ updates.
   `description` = clear. `null` on `amount` / `convertedAmount` = unchanged
   (neither can be cleared).
 - **Concurrency:** pessimistic row locks (`SELECT … FOR UPDATE`).
-  `updateTransaction` and `rollBack` lock the transaction row, then refresh
+  `updateTransaction` and `deleteTransaction` lock the transaction row, then refresh
   its accounts with a lock in `id` order. `withdraw` / `deposit` /
   `transfer` lock their accounts, also in `id` order, so no cycle can form.
 - **Errors:** domain exceptions now map to `BAD_REQUEST` codes —
@@ -58,7 +56,7 @@ updates.
 
 ## Consequences
 
-- New invariants L4, L5, W1 in [[Invariants]].
+- New invariants L5, W1 in [[Invariants]].
 - No schema change: no `updatedAt`, no version column.
 - Currency / transfer errors on the create mutations changed from a generic
   `INTERNAL_ERROR` to the `BAD_REQUEST` codes above.
@@ -72,4 +70,4 @@ updates.
   single-user-per-tenant ledger with low contention.
 - **Lock only in `updateTransaction`** — insufficient: an unlocked
   concurrent `withdraw` can still overwrite the corrected balance.
-- **Delete + re-create** — changes `id` and `committedAt`; rejected.
+- **Delete + re-create** — changes `id` and `occurredAt`; rejected.

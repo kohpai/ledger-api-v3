@@ -56,7 +56,7 @@ The lifecycle is the heart of this entity — full detail in
 | constructor | Validate, then `execute()` at the end of the subclass `init`. |
 | `execute()` *(protected, abstract)* | Subclass applies the movement to balances. Not run when Hibernate loads a row. |
 | `reverse()` *(abstract)* | Subclass undoes `execute()`. Called right before deletion. |
-| `amend(...)` *(shelved)* | Validate, `reverse()`, set new values, `execute()`. See [[0007-editing-reverses-and-reapplies]]. |
+| `amend(...)` | Validate, `reverse()`, set new values, `execute()`. See [[0007-editing-reverses-and-reapplies]]. |
 
 `TransactionException` is the base; `TransferException` extends it for
 [[Transfer]]-specific construction errors and `NonPositiveAmountException`
