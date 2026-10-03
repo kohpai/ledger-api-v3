@@ -1,8 +1,6 @@
 package org.forestware.expenseledger.graphql
 
 import com.querydsl.core.BooleanBuilder
-import jakarta.persistence.EntityManager
-import jakarta.persistence.LockModeType
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
@@ -201,24 +199,15 @@ class TransactionController(
         }
 
     /**
-     * Locks the transaction row, then its accounts in ID order (the same
-     * order the create mutations use), reloading each account so the
-     * balance being corrected is the latest committed one.
+     * Locks the transaction's accounts in ID order (the same order the create
+     * mutations use), then the transaction row. Accounts are loaded first,
+     * so the transaction resolves to these locked, up-to-date instances.
      */
     private fun lockTransaction(id: Long): Transaction {
-        val tx = transactionRepository.findLockedById(id).orElseThrow {
+        accountRepository.lockByTransactionId(id)
+        return transactionRepository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("Transaction $id not found")
         }
-        val accounts = when (tx) {
-            is Expense -> listOf(tx.from)
-            is Income -> listOf(tx.to)
-            is Transfer -> listOf(tx.from, tx.to)
-            else -> emptyList()
-        }
-        accounts.sortedBy { it.id }.forEach {
-            entityManager.refresh(it, LockModeType.PESSIMISTIC_WRITE)
-        }
-        return tx
     }
 
     private fun getCategory(categoryId: Long?): Category {
