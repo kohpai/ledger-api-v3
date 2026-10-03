@@ -3,7 +3,7 @@ type: decision
 decision: 5
 outcome: accepted
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [decision, account, balance, open]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -31,7 +31,7 @@ No exception.
 Tests lock this in:
 - `AccountTest.withdraw_insufficientBalance_negativeBalance` expects
   `Money(-50, USD)`.
-- `ExpenseTest.commit_uncommittedExpense_accountBalanceDecreased` expects
+- `ExpenseTest.create_expense_accountBalanceDecreased` expects
   `Money(-50, JPY)`.
 
 ## Consequences

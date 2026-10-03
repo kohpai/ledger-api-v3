@@ -3,7 +3,7 @@ type: decision
 decision: 3
 outcome: accepted
 status: reviewed
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [decision, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/graphql/TransactionController.kt
@@ -14,6 +14,12 @@ sources:
 # 0003 — Roll back deletes the transaction row
 
 **Outcome:** accepted. Confirmed intentional by the author on 2026-09-02.
+
+> [!note] Renamed 2026-10-04
+> [[0008-transactions-apply-on-record]] removed the commit/rollback lifecycle.
+> The mutation is now `deleteTransaction(id): ID!` (`reverse()` then
+> delete). The decision below — no record survives — is unchanged; the
+> context describes the code as it was.
 
 ## Context
 

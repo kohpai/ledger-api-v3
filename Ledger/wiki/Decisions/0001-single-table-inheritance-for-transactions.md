@@ -3,7 +3,7 @@ type: decision
 decision: 1
 outcome: accepted
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [decision, transaction, persistence]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -19,8 +19,8 @@ sources:
 ## Context
 
 [[Expense]], [[Income]], and [[Transfer]] share most state (`amount`,
-`category`, `committedAt`, lifecycle) and differ mainly in which [[Account]]
-references they hold and how `execute()` / `undo()` move money. They need to
+`category`, `occurredAt`) and differ mainly in which [[Account]]
+references they hold and how `execute()` / `reverse()` move money. They need to
 be queried polymorphically (the `transactions` GraphQL query returns a mixed
 list, filterable by `type`).
 
@@ -60,5 +60,5 @@ constraints per `type`.
 - **Table-per-class** — no shared identity sequence, awkward polymorphic
   queries. Not chosen.
 - **No inheritance, a single `Transaction` with a `kind` field and optional
-  refs** — loses the `execute()` / `undo()` polymorphism that keeps the
+  refs** — loses the `execute()` / `reverse()` polymorphism that keeps the
   lifecycle logic per-kind. Not chosen.

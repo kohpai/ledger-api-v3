@@ -3,8 +3,8 @@ type: decision
 decision: 6
 outcome: accepted
 status: reviewed
-updated: 2026-09-02
-tags: [decision, transaction, money, validation, pending-implementation]
+updated: 2026-09-25
+tags: [decision, transaction, money, validation]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -13,8 +13,8 @@ sources:
 
 # 0006 — Transaction amounts must be positive
 
-**Outcome:** accepted 2026-09-02. **Implementation pending** (TDD) — see
-[[Open Questions]] and the checklist below.
+**Outcome:** accepted 2026-09-02. **Implemented 2026-09-25** — also enforced
+on edit, see [[0007-editing-reverses-and-reapplies]].
 
 ## Context
 
@@ -57,14 +57,15 @@ value object.
 
 ## Implementation checklist (TDD)
 
-- [ ] Failing test: `Expense` with zero / negative amount throws.
-- [ ] Failing test: `Income` with zero / negative amount throws.
-- [ ] Failing test: `Transfer` with zero / negative `amount` throws.
-- [ ] Failing test: `Transfer` with zero / negative `convertedAmount` throws.
-- [ ] `NonPositiveAmountException` + mapping in `Exceptions.kt` /
-      `ControllerAdviser`.
-- [ ] Check in `Transaction.init` (+ `Transfer.init` for `convertedAmount`).
-- [ ] Update [[Invariants]], flip this ADR's checklist, drop G1 from
+- [x] Failing test: `Expense` with zero / negative amount throws.
+- [x] Failing test: `Income` with zero / negative amount throws.
+- [x] Failing test: `Transfer` with zero / negative `amount` throws.
+- [x] Failing test: `Transfer` with zero / negative `convertedAmount` throws.
+- [x] `NonPositiveAmountException` (subclass of `TransactionException`) →
+      `BAD_REQUEST` / `NON_POSITIVE_AMOUNT` in `ControllerAdviser`.
+- [x] Check via `requirePositive` in `Transaction` (property initializer) and
+      `Transfer.requireValid` for `convertedAmount`.
+- [x] Update [[Invariants]], flip this ADR's checklist, drop G1 from
       [[Model vs Code]].
 
 ## Alternatives considered

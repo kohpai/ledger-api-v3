@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [domain, transaction, expense]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Expense.kt
@@ -17,7 +17,7 @@ ledger — a purchase, a bill, a fee. Discriminator value `EXPENSE`.
 
 ## State
 
-Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
+Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Attribute | Type | Notes |
 |---|---|---|
@@ -28,9 +28,9 @@ Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
 | Operation | Effect |
 |---|---|
 | `execute()` | `from.withdraw(amount)` |
-| `undo()` | `from.deposit(amount)` |
+| `reverse()` | `from.deposit(amount)` |
 
-Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
+`execute()` runs once, at the end of `init` — see [[Transaction Lifecycle]].
 
 ## Invariants
 
@@ -39,13 +39,13 @@ Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
 - **No conversion.** DB constraint `chk_expense_no_conversion` forbids
   `converted_amount` / `converted_currency` on an `EXPENSE` row.
 - Withdrawing more than the balance is allowed — the account goes negative
-  (test `commit_uncommittedExpense_accountBalanceDecreased` expects
+  (test `create_expense_accountBalanceDecreased` expects
   `Money(-50, JPY)`). See [[0005-overdraft-allowed-negative-balances]].
 
 ## GraphQL surface
 
 Mutation `withdraw(fromAccountId, amount, categoryId)` → `Expense`
-(`TransactionController.kt:77`). Builds the `Expense`, calls `commit()`,
+(`TransactionController.kt:77`). Constructs the `Expense` (which applies it),
 persists.
 
 ## Relationships

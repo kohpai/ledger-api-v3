@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -54,7 +54,7 @@ trigger and enforced by RLS. See [[Tenant Isolation]].
 | `withdraw(amount: Money)` | Subtracts `amount`. Same currency check. **Does not** check for sufficient funds — the balance can go negative. |
 
 Both operations mutate in place. Callers are the [[Transaction]] subclasses
-during `execute()` / `undo()`, never GraphQL controllers directly.
+during `execute()` / `reverse()`, never GraphQL controllers directly.
 
 ## Invariants
 

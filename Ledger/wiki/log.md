@@ -134,3 +134,31 @@ authenticated (principal always a `Jwt`). `shouldNotFilter` skips
 Pages touched: [[App User]], [[Tenant Isolation]] (I3 note). No ADR —
 filter-chain plumbing, domain behaviour unchanged ([[_schema]] scopes infra
 out unless it shapes the domain).
+
+## [2026-09-25] ingest | transaction description, editing, positive amounts, row locks
+
+Two ledger-app frontend requests (v2 parity). `description: String?` on
+[[Transaction]] (`V4__add_transaction_description.sql`, TEXT, no limit).
+`updateTransaction` mutation via per-subclass `amend()` = validate → `undo()`
+→ assign → `execute()`. Implemented [[0006-transaction-amounts-must-be-positive]]
+(A1/A2). Added pessimistic row locks to every balance-changing mutation (W1).
+Domain exceptions now map to `BAD_REQUEST` codes.
+
+Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]]
+(A1/A2 moved to enforced; L4, L5, W1 added), [[Model vs Code]] (G1 resolved),
+[[index]]. New ADR [[0007-editing-reverses-and-reapplies]] (proposed).
+
+## [2026-10-04] decision | transactions apply on record; commit/rollback lifecycle removed
+
+The UNCOMMITTED state was never persisted (create = construct + commit;
+rollback = clear + delete). Each subclass `init` validates, then calls
+`execute()` (a private-constructor `record()` factory was tried first).
+`undo()` → `reverse()`; `committedAt` → `occurredAt`
+(`V5`, NOT NULL); GraphQL `rollBack` → `deleteTransaction(id): ID!`. L1, L2,
+L4 retired; L6 added. Shelved edit work (0007) to be redone on this model.
+
+Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
+[[Ubiquitous Language]], [[Model vs Code]] (M1 moot, M4/D1/I2), [[Expense]],
+[[Income]], [[Transfer]], [[Multi-Currency Transfer]], [[Account]],
+[[Domain Model Overview]], [[Open Questions]], [[index]], ADRs 0001, 0003,
+0005, 0007. New ADR [[0008-transactions-apply-on-record]] (proposed).

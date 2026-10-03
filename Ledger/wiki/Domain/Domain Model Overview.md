@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -13,8 +13,8 @@ sources:
 
 A personal, multi-currency expense ledger. A user keeps money in named
 **accounts** and records money movements as **transactions**. Each transaction
-is one of three kinds — [[Expense]], [[Income]], [[Transfer]] — and can be
-committed (applied to balances) and rolled back. Transactions carry a
+is one of three kinds — [[Expense]], [[Income]], [[Transfer]] — applied to
+balances when recorded and reversed when deleted. Transactions carry a
 [[Category]] for later reporting. Every user sees only their own data.
 
 ## The concepts
@@ -24,7 +24,7 @@ committed (applied to balances) and rolled back. Transactions carry a
 | [[Account]] | Entity (aggregate root) | Holds a balance in one [[Currency]]; money enters and leaves it |
 | [[Money]] | Value object | An amount + a currency; arithmetic refuses to mix currencies |
 | [[Currency]] | Value object (enum) | The four supported currencies: USD, THB, EUR, JPY |
-| [[Transaction]] | Entity (abstract aggregate root) | A committable, reversible money movement |
+| [[Transaction]] | Entity (abstract aggregate root) | A recorded, reversible money movement |
 | [[Expense]] | Entity | Money leaves one account |
 | [[Income]] | Entity | Money enters one account |
 | [[Transfer]] | Entity | Money leaves one account and enters another, possibly converting currency |
@@ -52,9 +52,9 @@ Transaction.amount : Money
 
 ## Key mechanics
 
-- **[[Transaction Lifecycle]]** — `commit()` applies the movement to balances
-  and stamps `committedAt`; `rollBack()` reverses it. A transaction cannot be
-  committed twice or rolled back before it is committed.
+- **[[Transaction Lifecycle]]** — constructing a transaction applies it
+  to balances; `reverse()` undoes it before the row is deleted.
+  There is no unapplied state ([[0008-transactions-apply-on-record]]).
 - **[[Multi-Currency Transfer]]** — same-currency transfers must *not* supply
   a converted amount; cross-currency transfers *must*.
 - **[[Tenant Isolation]]** — Postgres Row-Level Security scopes every query to
@@ -89,8 +89,8 @@ Not yet built, but part of the author's original model
   account-scoped.
 - **[[Budgets]]** — daily / weekly / monthly.
 - **Auto-record** transactions from banking APIs.
-- **Remove transaction** as an operation distinct from roll back (see
-  [[Model vs Code]] M4).
+- ~~**Remove transaction** as an operation distinct from roll back~~ —
+  rollback is now `deleteTransaction` ([[Model vs Code]] M4).
 - **Complex transactions** (multi-leg) — from the old `TODO.md`, not in the
   original diagrams.
 

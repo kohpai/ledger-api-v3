@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -20,7 +20,7 @@ value `TRANSFER`.
 
 ## State
 
-Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
+Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Attribute | Type | Notes |
 |---|---|---|
@@ -35,9 +35,9 @@ Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
 | Operation | Effect |
 |---|---|
 | `execute()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
-| `undo()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
+| `reverse()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
 
-Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
+`execute()` runs once, at the end of `init` — see [[Transaction Lifecycle]].
 
 ## Invariants
 
@@ -75,7 +75,7 @@ categoryId)` → `Transfer` (`TransactionController.kt:127`).
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.
-- Cross-currency rollback restores each account in its own currency
-  (test `rollBack_existingTransferCrossCurrency_restoresBalances`), which is
+- Deleting a cross-currency transfer restores each account in its own
+  currency (test `deleteTransaction_existingTransferCrossCurrency_restoresBalances`), which is
   correct only because the original `convertedAmount` is stored. Confirms why
   invariant 3 requires persisting it.

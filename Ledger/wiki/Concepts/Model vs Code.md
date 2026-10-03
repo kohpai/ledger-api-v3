@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -21,7 +21,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 
 | # | Where | Model expectation | Code reality | Status |
 |---|---|---|---|---|
-| D1 | [[Transaction Lifecycle]] / [[0003-rollback-deletes-the-transaction]] | Roll back returns a transaction to UNCOMMITTED; the record persists | `TransactionController.rollBack` `save`s then `delete`s the row — no audit trail of the reversal | **Resolved 2026-09-02** — intentional. Personal ledger, no audit-trail need yet. [[0003-rollback-deletes-the-transaction]] accepted. |
+| D1 | [[Transaction Lifecycle]] / [[0003-rollback-deletes-the-transaction]] | Roll back returns a transaction to UNCOMMITTED; the record persists | `deleteTransaction` reverses then deletes the row — no audit trail of the reversal | **Resolved 2026-09-02** — intentional ([[0003-rollback-deletes-the-transaction]]). 2026-10-04: the lifecycle itself was removed ([[0008-transactions-apply-on-record]]). |
 | D2a | [[Money]] | Value object equality consistent with hashing | `equals` scale-insensitive (`compareTo`), **no `hashCode`** → contract broken (identity hash) | **Fix planned** — add `hashCode` normalising scale: `Objects.hash(amount.stripTrailingZeros(), currency)`. Naive `Objects.hash(amount, currency)` would be wrong (BigDecimal hash folds in scale). |
 | D2b | [[Account]] | Entity equality consistent with hashing | `equals` on `id`+`name`+`_balance`, **no `hashCode`** | **Open** — do not use `id` (null pre-persist, mutates on save). Entity pattern: `hashCode` from stable natural key (`name`). Low real risk today (no `Set<Entity>` mappings). See [[Account]] open questions. |
 | D3 | [[Tenant Isolation]] | (naming) | RLS policy on `transaction` is called `expense_isolation` though it governs all types | Open — cosmetic. |
@@ -30,7 +30,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 
 | # | Where | Missing rule | Status |
 |---|---|---|---|
-| G1 | [[Invariants#Planned — decided, not yet enforced]] | No check that a [[Transaction]] `amount` is positive. `Money(-100, USD)` builds a valid expense. | **Decided 2026-09-02, impl pending** — [[0006-transaction-amounts-must-be-positive]] (rules A1/A2). Constraint on transaction amounts, *not* on `Money` (balances need negatives). |
+| G1 | [[Invariants#Planned — decided, not yet enforced]] | No check that a [[Transaction]] `amount` is positive. `Money(-100, USD)` builds a valid expense. | **Resolved 2026-09-25** — implemented per [[0006-transaction-amounts-must-be-positive]] (rules A1/A2). Constraint on transaction amounts, *not* on `Money` (balances need negatives). |
 | G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Confirmed 2026-09-02, impl pending** — invariant S1, add `require(from != to)` to `Transfer.init` + test. |
 | G3 | [[Multi-Currency Transfer]] | `convertedAmount` is not sanity-checked against `amount` (no rate bounds). | Open. |
 | G4 | [[Account]] / [[Category]] | `deleteAccount` / `deleteCategory` do bare `deleteById`; behavior when [[Transaction]]s still reference the row is untested (FK is `NO ACTION`). | Open. |
@@ -41,7 +41,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 | # | Where | Note |
 |---|---|---|
 | I1 | [[Category]] | Domain default `DefaultCategories.NONE` is transient (null id); runtime resolves the persisted per-user "None" row **by name string**. Works, but the two representations only meet via `"None"`. |
-| I2 | [[Transaction]] | `committed_at` has DB default `CURRENT_TIMESTAMP`, but the domain always sets it in `commit()`. The default is dead code on the domain path. |
+| I2 | [[Transaction]] | `occurred_at` has DB default `CURRENT_TIMESTAMP`, but the domain always sets it on construction. The default is dead code on the domain path. |
 | I3 | [[Tenant Isolation]] | `RlsAspect` silently no-ops (`?: return`) if the `AppUser` is missing. **Recommendation (2026-09-02):** fail fast — `?: throw IllegalStateException(...)`. The RLS policies use `current_setting(...)` *without* `missing_ok`, so a skipped `SET LOCAL` makes the next query throw a raw Postgres error (500), not return empty. `CreateAppUserFilter` guarantees the user exists before any `@Transactional` method, so the branch is dead defensive code. Confirm no pre-provision transactional path, then change. |
 
 ## Comparison against the author's hand-written model
@@ -61,7 +61,7 @@ import) that was never built and is absent from this wiki.
 | [[Money]] = `amount: BigDecimal` + `currency: Currency` | Identical. |
 | [[Account]] = `name`, `balance`, `deposit(Money)`, `withdraw(Money)` | Identical. Original does not mention overdraft either way. |
 | One currency per [[Account]]; a [[Transaction]]'s amount must match the account currency | Original states these as diagram notes; code enforces as C2–C6 ([[Invariants]]). |
-| [[Transaction]] abstract, `id`, `amount: Money`, `committedAt`, `commit()`, `rollBack()` | Matches (see M1 for the one field difference). |
+| [[Transaction]] abstract, `id`, `amount: Money` | Matches. The original's `committedAt` / `commit()` / `rollBack()` were replaced — see M1. |
 | [[Expense]] `from`, [[Income]] `to`, [[Transfer]] `from` + `to` + `convertedAmount: Money?` | Identical class structure. |
 | Cross-currency transfer semantics: `convertedAmount` in the `to` account's currency | Original diagram note == code invariants C6–C8, == [[Multi-Currency Transfer]]. |
 | Transaction ─"of"→ [[Category]] (one category per transaction) | Matches `@ManyToOne category`. |
@@ -72,10 +72,10 @@ import) that was never built and is absent from this wiki.
 
 | # | Topic | Original model | Code / this wiki | Verdict |
 |---|---|---|---|---|
-| M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | One nullable `_committedAt: Instant?` — `null` means uncommitted; no boolean | Code collapsed them. Equivalent information, simpler. Wiki documents the code form ([[Transaction]]). No action unless the boolean is wanted back for readability. |
+| M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | No committed state: construction applies the movement; `occurredAt: Instant` only | Deliberately dropped 2026-10-04 — [[0008-transactions-apply-on-record]]. |
 | M2 | Transaction persistence | ER diagram shows **three separate tables** `expense`, `income`, `transfer`, each with its own columns | **Single `transaction` table** + `type` discriminator + CHECK constraints (`@Inheritance(SINGLE_TABLE)`) | Real architectural change. [[0001-single-table-inheritance-for-transactions]] was written as "inferred accepted" — **now known to differ from the original design**. Confirm this was deliberate, not drift. |
 | M3 | [[Category]] attribute | Class diagram: `value: String`. ER diagram: `name`. | `name` | Original is internally inconsistent; code picked `name`. Wiki follows code. Trivial — noting for completeness. |
-| M4 | Rolled-back transactions | Original implies the row **persists** (`isCommitted` flips to false); "Remove transaction" is a *separate* listed feature | `rollBack` reverses balances **and deletes the row**; no separate remove | Already resolved as intentional — [[0003-rollback-deletes-the-transaction]]. But note it merges two operations the original kept distinct (uncommit vs. remove). |
+| M4 | Rolled-back transactions | Original implies the row **persists** (`isCommitted` flips to false); "Remove transaction" is a *separate* listed feature | `deleteTransaction` reverses balances **and deletes the row**; no "uncommit" | Resolved — [[0003-rollback-deletes-the-transaction]], renamed by [[0008-transactions-apply-on-record]]. |
 | M5 | Currency set | Original: `currency: Currency`, no enumeration — open-ended | Closed enum `USD, THB, EUR, JPY` | Implementation narrowed it. See [[Currency]] open questions. Likely fine; confirm the four are the intended set. |
 | M6 | [[App User]] richness | ER: `app_user` has only `id` | Class has `providerUserId` (OIDC `sub`) + `isInitialized` | Additions for auth + the category-seeding flow. Not in the original because auth was out of its scope. |
 
@@ -118,5 +118,4 @@ Implementation-layer additions the original diagrams did not anticipate:
 2. **O1/O2/O3** — [[Budgets]] and [[Reporting]] stubs created; flesh out when
    those features get designed. O3 is a real rule worth not losing.
 3. **M5** — confirm the four-currency set is intentional and closed.
-4. **M1** — decide whether `isCommitted` is worth reintroducing as a derived
-   accessor for readability (cheap: `val isCommitted get() = committedAt != null`).
+4. ~~**M1**~~ — moot after [[0008-transactions-apply-on-record]].

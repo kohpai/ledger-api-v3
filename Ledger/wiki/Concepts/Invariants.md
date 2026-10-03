@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -43,11 +43,34 @@ Owner: [[Multi-Currency Transfer]].
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| L1 | A transaction cannot be committed twice | `Transaction.kt:67` | `ExpenseTest.commit_committedExpense_exceptionThrown` (+ Income, Transfer) |
-| L2 | A transaction cannot be rolled back before it is committed | `Transaction.kt:74` | `ExpenseTest.rollBack_uncommittedExpense_exceptionThrown` (+ Income, Transfer) |
-| L3 | `rollBack()` exactly reverses `commit()`'s balance effect | subclass `undo()` | `*Test.rollBack_committed*_accountBalanceRestored` |
+| L3 | `reverse()` exactly undoes `record`'s balance effect | subclass `reverse()` | `*Test.reverse_recorded*_accountBalanceRestored` |
+| L5 | *(shelved)* `amend()` shifts balances by exactly the difference; `id`, `occurredAt`, type and accounts are unchanged; an invalid amend leaves balances untouched | subclass `amend()` | `*Test.amend_*` |
+| L6 | Every transaction has applied its movement — no unapplied state exists | subclass `init` ends with `execute()` | `*Test.create_*` |
+
+L1 (commit once), L2 (no rollback before commit) and L4 (amend committed
+only) were retired by [[0008-transactions-apply-on-record]]: the states they
+guarded no longer exist.
 
 Owner: [[Transaction Lifecycle]].
+
+## Amounts
+
+| # | Rule | Enforced at | Test |
+|---|---|---|---|
+| A1 | A [[Transaction]] `amount` must be **strictly `> 0`** (create and amend) | `requirePositive` in `Transaction.kt` | `TransactionTest.create*_nonPositiveAmount_exceptionThrown`, `*Test.amend_nonPositiveAmount_*` |
+| A2 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `Transfer.requireValid` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.amend_nonPositiveConvertedAmount_exceptionThrown` |
+
+Decision: [[0006-transaction-amounts-must-be-positive]]. The rule is on
+**transaction amounts**, not on [[Money]] — balances can go negative
+([[0005-overdraft-allowed-negative-balances]]).
+
+## Concurrency
+
+| # | Rule | Enforced at | Test |
+|---|---|---|---|
+| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE` on accounts (id order) and, for update/delete, the transaction row — `TransactionController` | `TransactionConcurrencyTest` |
+
+Decision: [[0007-editing-reverses-and-reapplies]].
 
 ## Tenant isolation
 
@@ -58,7 +81,8 @@ Owner: [[Transaction Lifecycle]].
 | T3 | `app.current_user_id` is set before every `@Transactional` method | `RlsAspect` |
 
 Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
-`CategoryAccessControlTest`.
+`CategoryAccessControlTest`,
+`TransactionAccessControlTest`.
 
 ## Uniqueness (DB-level)
 
@@ -86,10 +110,5 @@ them yet. Track implementation in the ADR checklists.
 
 | # | Rule | Where it will live | Decision |
 |---|---|---|---|
-| A1 | A [[Transaction]] `amount` must be **strictly `> 0`** | `Transaction.init` | [[0006-transaction-amounts-must-be-positive]] |
-| A2 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `Transfer.init` | [[0006-transaction-amounts-must-be-positive]] |
 | S1 | A [[Transfer]] must have `from != to` (no self-transfer) | `Transfer.init` | gap G2 in [[Model vs Code]] |
 
-Note: the positivity rule is on **transaction amounts**, not on [[Money]] —
-`Money` must still permit negative values because [[Account]] balances can go
-negative ([[0005-overdraft-allowed-negative-balances]]).

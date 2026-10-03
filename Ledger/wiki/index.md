@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [index]
 ---
 
@@ -28,7 +28,7 @@ documents live in `raw/` (not listed here).
 | [[Account]] | entity / aggregate root | A named pot of money in one currency, owned by a user | draft |
 | [[Money]] | value object | Amount + currency; arithmetic refuses to mix currencies | draft |
 | [[Currency]] | value object (enum) | The four supported currencies: USD, THB, EUR, JPY | draft |
-| [[Transaction]] | abstract entity | A committable, reversible money movement | draft |
+| [[Transaction]] | abstract entity | A recorded, reversible money movement | draft |
 | [[Expense]] | entity | Money leaves one account (`withdraw`) | draft |
 | [[Income]] | entity | Money enters one account (`deposit`) | draft |
 | [[Transfer]] | entity | Money moves between accounts, converting if needed | draft |
@@ -41,7 +41,7 @@ documents live in `raw/` (not listed here).
 |---|---|---|
 | [[Ubiquitous Language]] | Glossary; the words the domain uses | draft |
 | [[Invariants]] | Consolidated list of rules the model guarantees | draft |
-| [[Transaction Lifecycle]] | States of a transaction and how commit/rollback touch balances | draft |
+| [[Transaction Lifecycle]] | How recording and deleting a transaction touch balances | draft |
 | [[Multi-Currency Transfer]] | When a transfer must / must not carry a converted amount | draft |
 | [[Tenant Isolation]] | How Postgres RLS scopes every query to one user | draft |
 | [[Model vs Code]] | Where design and implementation diverge; compare vs the author's original model | draft |
@@ -58,7 +58,9 @@ documents live in `raw/` (not listed here).
 | [[0003-rollback-deletes-the-transaction]] | accepted (2026-09-02) |
 | [[0004-money-as-embeddable-value-object]] | accepted |
 | [[0005-overdraft-allowed-negative-balances]] | accepted |
-| [[0006-transaction-amounts-must-be-positive]] | accepted (2026-09-02) — impl pending |
+| [[0006-transaction-amounts-must-be-positive]] | accepted (2026-09-02) — implemented 2026-09-25 |
+| [[0007-editing-reverses-and-reapplies]] | proposed (2026-09-25) — shelved; redo on top of 0008 |
+| [[0008-transactions-apply-on-record]] | proposed (2026-10-04) — implemented |
 
 ## Raw sources (`raw/`, not agent-owned)
 

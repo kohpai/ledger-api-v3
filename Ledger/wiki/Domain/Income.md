@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-02
+updated: 2026-10-04
 tags: [domain, transaction, income]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Income.kt
@@ -17,7 +17,7 @@ ledger — salary, a refund, a gift. Discriminator value `INCOME`.
 
 ## State
 
-Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
+Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Attribute | Type | Notes |
 |---|---|---|
@@ -28,9 +28,9 @@ Inherits `amount`, `category`, `committedAt` from [[Transaction]]. Adds:
 | Operation | Effect |
 |---|---|
 | `execute()` | `to.deposit(amount)` |
-| `undo()` | `to.withdraw(amount)` |
+| `reverse()` | `to.withdraw(amount)` |
 
-Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
+`execute()` runs once, at the end of `init` — see [[Transaction Lifecycle]].
 
 ## Invariants
 
@@ -42,7 +42,7 @@ Reached via `commit()` / `rollBack()` — see [[Transaction Lifecycle]].
 ## GraphQL surface
 
 Mutation `deposit(toAccountId, amount, categoryId)` → `Income`
-(`TransactionController.kt:102`). Builds the `Income`, calls `commit()`,
+(`TransactionController.kt:102`). Constructs the `Income` (which applies it),
 persists.
 
 ## Relationships
