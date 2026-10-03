@@ -48,9 +48,7 @@ class TransactionController(
     @MutationMapping
     @Transactional
     fun deleteTransaction(@Argument id: Long): Long {
-        val tx = transactionRepository.findById(id).orElseThrow {
-            ResourceNotFoundException("Transaction $id not found")
-        }
+        val tx = lockTransaction(id)
         tx.reverse()
         transactionRepository.delete(tx)
         return id
@@ -124,11 +122,7 @@ class TransactionController(
         @Argument categoryId: Long?,
         @Argument description: String?,
     ): Expense {
-        val from = accountRepository.findById(fromAccountId).orElseThrow {
-            ResourceNotFoundException(
-                "From account ID $fromAccountId not found",
-            )
-        }
+        val from = lockAccount(fromAccountId, "From")
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -150,11 +144,7 @@ class TransactionController(
         @Argument categoryId: Long?,
         @Argument description: String?,
     ): Income {
-        val to = accountRepository.findById(toAccountId).orElseThrow {
-            ResourceNotFoundException(
-                "To account ID $toAccountId not found",
-            )
-        }
+        val to = lockAccount(toAccountId, "To")
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -178,16 +168,16 @@ class TransactionController(
         @Argument categoryId: Long?,
         @Argument description: String?,
     ): Transfer {
-        val from = accountRepository.findById(fromAccountId).orElseThrow {
-            ResourceNotFoundException(
-                "From account ID $fromAccountId not found",
-            )
-        }
-        val to = accountRepository.findById(toAccountId).orElseThrow {
-            ResourceNotFoundException(
-                "To account ID $toAccountId not found",
-            )
-        }
+        // Lock in ID order so concurrent transfers can't deadlock
+        val (from, to) =
+            if (fromAccountId <= toAccountId) {
+                lockAccount(fromAccountId, "From") to
+                    lockAccount(toAccountId, "To")
+            } else {
+                lockAccount(toAccountId, "To").let { to ->
+                    lockAccount(fromAccountId, "From") to to
+                }
+            }
         val category = getCategory(categoryId)
         val (amount, currency) = amount
         val converted =
