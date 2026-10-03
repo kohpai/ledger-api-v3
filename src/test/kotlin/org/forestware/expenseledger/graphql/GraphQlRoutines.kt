@@ -5,6 +5,7 @@ import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.Transfer
+import org.springframework.graphql.test.tester.GraphQlTester
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 
@@ -21,6 +22,14 @@ fun HttpGraphQlTester.createAccount(account: Account) =
         .variable("currency", account.balance.currency)
         .execute()
         .path("createAccount")
+        .entity<Account>()
+        .get()
+
+fun HttpGraphQlTester.getAccount(id: Long): Account =
+    this.documentName("getAccount")
+        .variable("id", id)
+        .execute()
+        .path("account")
         .entity<Account>()
         .get()
 
@@ -103,6 +112,26 @@ fun HttpGraphQlTester.transfer(
         .path("transfer")
         .entity<Transfer>()
         .get()
+
+/**
+ * Sends only the [variables] given, so an absent key reaches the server as an
+ * omitted argument and a `null` value as an explicit null.
+ */
+fun HttpGraphQlTester.updateTransaction(
+    id: Long,
+    vararg variables: Pair<String, Any?>,
+): GraphQlTester.Response =
+    variables
+        .fold(this.documentName("updateTransaction").variable("id", id)) {
+                request,
+                (name, value),
+            ->
+            request.variable(name, value)
+        }
+        .execute()
+
+fun money(amount: Number, currency: String) =
+    mapOf("amount" to amount, "currency" to currency)
 
 fun HttpGraphQlTester.setupTransactions(
     fromAccountId: Long,

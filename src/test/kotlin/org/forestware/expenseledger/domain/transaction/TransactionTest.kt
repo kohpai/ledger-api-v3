@@ -6,6 +6,8 @@ import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 class TransactionTest {
     private val fromAccount = Account("From Account", Money(0, Currency.USD))
@@ -66,6 +68,50 @@ class TransactionTest {
 
         assertThrows(TransferException::class.java) {
             Transfer(amount, fromAccount, toAccount)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -100])
+    fun createExpense_nonPositiveAmount_exceptionThrown(amount: Int) {
+        assertThrows(NonPositiveAmountException::class.java) {
+            Expense(Money(amount, Currency.USD), fromAccount)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -100])
+    fun createIncome_nonPositiveAmount_exceptionThrown(amount: Int) {
+        assertThrows(NonPositiveAmountException::class.java) {
+            Income(Money(amount, Currency.JPY), toAccount)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -100])
+    fun createTransfer_nonPositiveAmount_exceptionThrown(amount: Int) {
+        assertThrows(NonPositiveAmountException::class.java) {
+            Transfer(
+                Money(amount, Currency.USD),
+                fromAccount,
+                toAccount,
+                Money(100, Currency.JPY),
+            )
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -100])
+    fun createTransfer_nonPositiveConvertedAmount_exceptionThrown(
+        convertedAmount: Int,
+    ) {
+        assertThrows(NonPositiveAmountException::class.java) {
+            Transfer(
+                Money(100, Currency.USD),
+                fromAccount,
+                toAccount,
+                Money(convertedAmount, Currency.JPY),
+            )
         }
     }
 }

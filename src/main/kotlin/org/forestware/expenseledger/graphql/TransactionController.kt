@@ -1,6 +1,9 @@
 package org.forestware.expenseledger.graphql
 
 import com.querydsl.core.BooleanBuilder
+import jakarta.persistence.EntityManager
+import jakarta.persistence.LockModeType
+import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
@@ -11,8 +14,11 @@ import org.forestware.expenseledger.domain.transaction.QIncome
 import org.forestware.expenseledger.domain.transaction.QTransaction
 import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
+import org.forestware.expenseledger.domain.transaction.TransactionException
 import org.forestware.expenseledger.domain.transaction.Transfer
+import org.forestware.expenseledger.domain.transaction.UnknownTransactionTypeException
 import org.springframework.data.domain.Slice
+import org.springframework.graphql.data.ArgumentValue
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -37,6 +43,7 @@ class TransactionController(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val entityManager: EntityManager,
 ) {
     @MutationMapping
     @Transactional
@@ -47,6 +54,45 @@ class TransactionController(
         tx.reverse()
         transactionRepository.delete(tx)
         return id
+    }
+
+    @MutationMapping
+    @Transactional
+    fun updateTransaction(
+        @Argument id: Long,
+        @Argument amount: MoneyInput?,
+        @Argument convertedAmount: MoneyInput?,
+        @Argument categoryId: ArgumentValue<Long>,
+        @Argument description: ArgumentValue<String>,
+    ): Transaction {
+        val tx = lockTransaction(id)
+        val newAmount = amount?.toMoney() ?: tx.amount
+        val category =
+            if (categoryId.isOmitted) tx.category
+            else getCategory(categoryId.value())
+        val newDescription =
+            if (description.isOmitted) tx.description
+            else description.value()
+
+        if (convertedAmount != null && tx !is Transfer) {
+            throw TransactionException(
+                "convertedAmount only applies to a Transfer",
+            )
+        }
+
+        when (tx) {
+            is Expense -> tx.amend(newAmount, category, newDescription)
+            is Income -> tx.amend(newAmount, category, newDescription)
+            is Transfer -> tx.amend(
+                newAmount,
+                convertedAmount?.toMoney() ?: tx.convertedAmount,
+                category,
+                newDescription,
+            )
+            else -> throw UnknownTransactionTypeException(tx)
+        }
+
+        return transactionRepository.save(tx)
     }
 
     @QueryMapping
@@ -157,6 +203,32 @@ class TransactionController(
         )
 
         return transactionRepository.save(transfer)
+    }
+
+    private fun lockAccount(id: Long, role: String): Account =
+        accountRepository.findLockedById(id).orElseThrow {
+            ResourceNotFoundException("$role account ID $id not found")
+        }
+
+    /**
+     * Locks the transaction row, then its accounts in ID order (the same
+     * order the create mutations use), reloading each account so the
+     * balance being corrected is the latest committed one.
+     */
+    private fun lockTransaction(id: Long): Transaction {
+        val tx = transactionRepository.findLockedById(id).orElseThrow {
+            ResourceNotFoundException("Transaction $id not found")
+        }
+        val accounts = when (tx) {
+            is Expense -> listOf(tx.from)
+            is Income -> listOf(tx.to)
+            is Transfer -> listOf(tx.from, tx.to)
+            else -> emptyList()
+        }
+        accounts.sortedBy { it.id }.forEach {
+            entityManager.refresh(it, LockModeType.PESSIMISTIC_WRITE)
+        }
+        return tx
     }
 
     private fun getCategory(categoryId: Long?): Category {

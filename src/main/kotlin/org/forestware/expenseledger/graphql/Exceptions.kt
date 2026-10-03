@@ -8,6 +8,9 @@ enum class ErrorCode {
     TRANSACTION_FILTER_INVALID_DATE_RANGE,
     TOO_MANY_ROWS,
     CATEGORY_DEFAULTS_NOT_FOUND,
+    CURRENCY_MISMATCH,
+    NON_POSITIVE_AMOUNT,
+    INVALID_TRANSACTION,
 }
 
 abstract class ExpenseLedgerException(

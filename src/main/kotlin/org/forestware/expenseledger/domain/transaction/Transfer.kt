@@ -9,7 +9,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import org.forestware.expenseledger.domain.Account
-import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
 
 @Entity
@@ -22,6 +21,10 @@ class Transfer(
     @ManyToOne
     @JoinColumn(name = "to_account_id")
     val to: Account,
+    convertedAmount: Money? = null,
+    category: Category = DefaultCategories.NONE,
+    description: String? = null,
+) : Transaction(amount, category, description) {
     @Embedded
     @AttributeOverrides(
         AttributeOverride(
@@ -33,17 +36,32 @@ class Transfer(
             column = Column(name = "converted_currency"),
         ),
     )
-    val convertedAmount: Money? = null,
-    category: Category = DefaultCategories.NONE,
-    description: String? = null,
-) : Transaction(amount, category, description) {
+    var convertedAmount: Money? = convertedAmount
+        protected set
+
     init {
-        if (amount.currency != from.balance.currency) {
-            throw CurrencyMismatchException(
-                expected = from.balance.currency,
-                actual = amount.currency,
-            )
+        requireValid(amount, convertedAmount)
+        execute()
+    }
+
+    fun amend(
+        amount: Money = this.amount,
+        convertedAmount: Money? = this.convertedAmount,
+        category: Category = this.category,
+        description: String? = this.description,
+    ) {
+        requirePositive(amount)
+        requireValid(amount, convertedAmount)
+        reapply {
+            this.amount = amount
+            this.convertedAmount = convertedAmount
+            this.category = category
+            this.description = description
         }
+    }
+
+    private fun requireValid(amount: Money, convertedAmount: Money?) {
+        requireCurrency(from.balance.currency, amount)
 
         if (from.balance.currency == to.balance.currency) {
             if (convertedAmount != null) {
@@ -55,23 +73,18 @@ class Transfer(
                 )
             }
         } else {
-            val convertedAmount =
-                this.convertedAmount ?: throw TransferException(
+            if (convertedAmount == null) {
+                throw TransferException(
                     "convertedAmount is null when transferring between " +
                         "different currencies. Transferring between " +
                         "different currencies requires providing " +
                         "convertedAmount.",
                 )
-
-            if (convertedAmount.currency != to.balance.currency) {
-                throw CurrencyMismatchException(
-                    expected = to.balance.currency,
-                    actual = convertedAmount.currency,
-                )
             }
-        }
 
-        execute()
+            requirePositive(convertedAmount)
+            requireCurrency(to.balance.currency, convertedAmount)
+        }
     }
 
     override fun execute() {

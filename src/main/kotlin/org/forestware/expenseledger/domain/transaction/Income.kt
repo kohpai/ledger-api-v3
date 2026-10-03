@@ -5,7 +5,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import org.forestware.expenseledger.domain.Account
-import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
 
 @Entity
@@ -19,14 +18,22 @@ class Income(
     description: String? = null,
 ) : Transaction(amount, category, description) {
     init {
-        if (amount.currency != to.balance.currency) {
-            throw CurrencyMismatchException(
-                expected = to.balance.currency,
-                actual = amount.currency,
-            )
-        }
-
+        requireCurrency(to.balance.currency, amount)
         execute()
+    }
+
+    fun amend(
+        amount: Money = this.amount,
+        category: Category = this.category,
+        description: String? = this.description,
+    ) {
+        requirePositive(amount)
+        requireCurrency(to.balance.currency, amount)
+        reapply {
+            this.amount = amount
+            this.category = category
+            this.description = description
+        }
     }
 
     override fun execute() {

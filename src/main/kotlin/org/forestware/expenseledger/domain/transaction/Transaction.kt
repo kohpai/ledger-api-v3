@@ -14,6 +14,8 @@ import jakarta.persistence.Id
 import jakarta.persistence.Inheritance
 import jakarta.persistence.InheritanceType
 import jakarta.persistence.ManyToOne
+import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
@@ -24,6 +26,10 @@ import java.time.Instant
     discriminatorType = DiscriminatorType.STRING,
 )
 abstract class Transaction(
+    amount: Money,
+    category: Category = DefaultCategories.NONE,
+    description: String? = null,
+) {
     @Embedded
     @AttributeOverrides(
         AttributeOverride(name = "amount", column = Column(name = "amount")),
@@ -32,11 +38,16 @@ abstract class Transaction(
             column = Column(name = "currency"),
         ),
     )
-    val amount: Money,
+    var amount: Money = requirePositive(amount)
+        protected set
+
     @ManyToOne
-    val category: Category = DefaultCategories.NONE,
-    val description: String? = null,
-) {
+    var category: Category = category
+        protected set
+
+    var description: String? = description
+        protected set
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @JsonProperty("id")
@@ -48,9 +59,35 @@ abstract class Transaction(
     @Column(name = "occurred_at")
     val occurredAt: Instant = Instant.now()
 
-    /** Applies the movement to balances. Called once, at the end of `init`. */
+    /** Applies the movement to balances. Called at the end of `init`. */
     protected abstract fun execute()
 
     /** Reverses the movement. Used before deleting the transaction. */
     abstract fun reverse()
+
+    /**
+     * Reverses the movement, applies [change] to the fields, then re-applies
+     * the movement, so balances shift by the difference.
+     */
+    protected fun reapply(change: () -> Unit) {
+        reverse()
+        change()
+        execute()
+    }
+}
+
+fun requirePositive(amount: Money): Money {
+    if (amount.amount.signum() <= 0) {
+        throw NonPositiveAmountException(amount)
+    }
+    return amount
+}
+
+fun requireCurrency(expected: Currency, amount: Money) {
+    if (amount.currency != expected) {
+        throw CurrencyMismatchException(
+            expected = expected,
+            actual = amount.currency,
+        )
+    }
 }

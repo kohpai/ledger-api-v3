@@ -4,12 +4,20 @@ import org.forestware.expenseledger.config.ControllerTest
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
+import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.Expense
+import org.forestware.expenseledger.domain.transaction.Income
+import org.forestware.expenseledger.domain.transaction.Transaction
+import org.forestware.expenseledger.domain.transaction.Transfer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.graphql.execution.ErrorType
+import org.springframework.graphql.test.tester.GraphQlTester
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 import org.springframework.security.core.context.SecurityContextHolder
@@ -651,13 +659,331 @@ class TransactionControllerTest(
         assertEquals(Money(0, Currency.THB), updatedTo.balance)
     }
 
-    private fun HttpGraphQlTester.getAccount(id: Long): Account =
-        this.documentName("getAccount")
+    @Test
+    fun updateTransaction_expenseAmount_balanceAdjustedByDifference() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        val occurredAt = tester.getOccurredAt(expense.id!!)
+
+        val response = tester
+            .updateTransaction(expense.id!!, "amount" to money(250, "USD"))
+        val updated = response
+            .path("updateTransaction")
+            .entity<Expense>()
+            .get()
+
+        assertEquals(expense.id, updated.id)
+        response
+            .path("updateTransaction.occurredAt")
+            .entity<String>()
+            .isEqualTo(occurredAt)
+        assertEquals(Money(250, Currency.USD), updated.amount)
+        assertEquals(
+            Money(750, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun updateTransaction_incomeAmount_balanceAdjustedByDifference() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+        val income = tester.deposit(account.id!!, 200.0, "USD")
+
+        val occurredAt = tester.getOccurredAt(income.id!!)
+
+        val response = tester
+            .updateTransaction(income.id!!, "amount" to money(50, "USD"))
+        val updated = response
+            .path("updateTransaction")
+            .entity<Income>()
+            .get()
+
+        assertEquals(income.id, updated.id)
+        response
+            .path("updateTransaction.occurredAt")
+            .entity<String>()
+            .isEqualTo(occurredAt)
+        assertEquals(Money(50, Currency.USD), updated.amount)
+        assertEquals(
+            Money(550, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun updateTransaction_transferAmount_balancesAdjustedByDifference() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+        )
+
+        val occurredAt = tester.getOccurredAt(transfer.id!!)
+
+        val response = tester
+            .updateTransaction(transfer.id!!, "amount" to money(100, "USD"))
+        val updated = response
+            .path("updateTransaction")
+            .entity<Transfer>()
+            .get()
+
+        assertEquals(transfer.id, updated.id)
+        response
+            .path("updateTransaction.occurredAt")
+            .entity<String>()
+            .isEqualTo(occurredAt)
+        assertEquals(Money(100, Currency.USD), updated.amount)
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(600, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun updateTransaction_crossCurrencyTransfer_balancesAdjustedByDifference() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.THB)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+        )
+
+        val updated = tester
+            .updateTransaction(
+                transfer.id!!,
+                "amount" to money(20, "USD"),
+                "convertedAmount" to money(700, "THB"),
+            )
+            .path("updateTransaction")
+            .entity<Transfer>()
+            .get()
+
+        assertEquals(Money(700, Currency.THB), updated.convertedAmount)
+        assertEquals(
+            Money(980, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(700, Currency.THB),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun updateTransaction_crossCurrencyNonPositiveConvertedAmount_returnsError() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.THB)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+        )
+
+        tester
+            .updateTransaction(
+                transfer.id!!,
+                "convertedAmount" to money(0, "THB"),
+            )
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.NON_POSITIVE_AMOUNT)
+
+        assertEquals(
+            Money(350, Currency.THB),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun updateTransaction_omittedArguments_fieldsUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx, category) = createTransaction(type)
+
+        val updated = tester
+            .updateTransaction(tx.id!!, "amount" to money(50, "USD"))
+            .path("updateTransaction")
+            .entity<Map<String, Any?>>()
+            .get()
+
+        assertEquals("Kept", updated["description"])
+        assertEquals(
+            category.id.toString(),
+            (updated["category"] as Map<*, *>)["id"],
+        )
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun updateTransaction_nullCategoryAndDescription_cleared(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+
+        val updated = tester
+            .updateTransaction(
+                tx.id!!,
+                "categoryId" to null,
+                "description" to null,
+            )
+            .path("updateTransaction")
+            .entity<Map<String, Any?>>()
+            .get()
+
+        assertNull(updated["description"])
+        assertEquals(
+            DefaultCategories.NONE.name,
+            (updated["category"] as Map<*, *>)["name"],
+        )
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun updateTransaction_differentCurrency_returnsErrorAndUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+
+        tester
+            .updateTransaction(tx.id!!, "amount" to money(50, "JPY"))
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.CURRENCY_MISMATCH)
+
+        assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun updateTransaction_nonPositiveAmount_returnsErrorAndUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+
+        listOf(0, -5).forEach { amount ->
+            tester
+                .updateTransaction(tx.id!!, "amount" to money(amount, "USD"))
+                .assertError(
+                    ErrorType.BAD_REQUEST,
+                    ErrorCode.NON_POSITIVE_AMOUNT,
+                )
+        }
+
+        assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class, names = ["EXPENSE", "INCOME"])
+    fun updateTransaction_convertedAmountOnNonTransfer_returnsError(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+
+        tester
+            .updateTransaction(
+                tx.id!!,
+                "convertedAmount" to money(50, "USD"),
+            )
+            .assertError(
+                ErrorType.BAD_REQUEST,
+                ErrorCode.INVALID_TRANSACTION,
+            )
+    }
+
+    @Test
+    fun updateTransaction_nonExistingId_returnsError() {
+        tester
+            .updateTransaction(999999, "amount" to money(50, "USD"))
+            .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
+    }
+
+    /**
+     * Creates a 100 USD transaction of [type] with category
+     * "Kept Category" and description "Kept".
+     */
+    private fun createTransaction(
+        type: TransactionType,
+    ): Pair<Transaction, Category> {
+        val category = tester.createCategory("Kept Category")
+        val from = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val to = tester.createAccount(
+            Account("To", Money(1000, Currency.USD)),
+        )
+        val tx = when (type) {
+            TransactionType.EXPENSE ->
+                tester.withdraw(from.id!!, 100.0, "USD", category.id, "Kept")
+            TransactionType.INCOME ->
+                tester.deposit(to.id!!, 100.0, "USD", category.id, "Kept")
+            TransactionType.TRANSFER ->
+                tester.transfer(
+                    from.id!!,
+                    to.id!!,
+                    100.0,
+                    "USD",
+                    categoryId = category.id,
+                    description = "Kept",
+                )
+        }
+        return tx to category
+    }
+
+    private fun HttpGraphQlTester.getOccurredAt(id: Long): String =
+        this.documentName("getTransaction")
             .variable("id", id)
             .execute()
-            .path("account")
-            .entity<Account>()
+            .path("transaction.occurredAt")
+            .entity<String>()
             .get()
+
+    private fun HttpGraphQlTester.getTransactionAmount(tx: Transaction) =
+        this.documentName("getTransaction")
+            .variable("id", tx.id!!)
+            .execute()
+            .path("transaction.amount")
+            .entity<Money>()
+            .get()
+
+    private fun GraphQlTester.Response.assertError(
+        type: ErrorType,
+        code: ErrorCode,
+    ) {
+        this.errors().satisfy { errors ->
+            assertEquals(1, errors.size)
+            val extensions = errors.first().extensions
+            assertEquals(type.name, extensions["classification"])
+            assertEquals(code.name, extensions["code"])
+        }
+    }
 
     private fun HttpGraphQlTester.assertNotExist(id: Long) {
         this.documentName("getTransaction")

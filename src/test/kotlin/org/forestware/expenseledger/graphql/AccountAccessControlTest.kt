@@ -172,13 +172,4 @@ class AccountAccessControlTest(
             .path("accounts.edges[*].node")
             .entityList<Account>()
             .get()
-
-    private fun HttpGraphQlTester.getAccount(id: Long): Account =
-        this
-            .documentName("getAccount")
-            .variable("id", id)
-            .execute()
-            .path("account")
-            .entity<Account>()
-            .get()
 }
