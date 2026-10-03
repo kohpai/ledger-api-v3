@@ -12,9 +12,7 @@ import org.forestware.expenseledger.domain.transaction.QIncome
 import org.forestware.expenseledger.domain.transaction.QTransaction
 import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
-import org.forestware.expenseledger.domain.transaction.TransactionException
 import org.forestware.expenseledger.domain.transaction.Transfer
-import org.forestware.expenseledger.domain.transaction.UnknownTransactionTypeException
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.ArgumentValue
 import org.springframework.graphql.data.method.annotation.Argument
@@ -41,7 +39,6 @@ class TransactionController(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
-    private val entityManager: EntityManager,
 ) {
     @MutationMapping
     @Transactional
@@ -62,31 +59,21 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
     ): Transaction {
         val tx = lockTransaction(id)
-        val newAmount = amount?.toMoney() ?: tx.amount
         val category =
-            if (categoryId.isOmitted) tx.category
-            else getCategory(categoryId.value())
+            if (categoryId.isOmitted) {
+                tx.category
+            } else {
+                getCategory(categoryId.value())
+            }
         val newDescription =
-            if (description.isOmitted) tx.description
-            else description.value()
+            if (description.isOmitted) tx.description else description.value()
 
-        if (convertedAmount != null && tx !is Transfer) {
-            throw TransactionException(
-                "convertedAmount only applies to a Transfer",
-            )
-        }
-
-        when (tx) {
-            is Expense -> tx.amend(newAmount, category, newDescription)
-            is Income -> tx.amend(newAmount, category, newDescription)
-            is Transfer -> tx.amend(
-                newAmount,
-                convertedAmount?.toMoney() ?: tx.convertedAmount,
-                category,
-                newDescription,
-            )
-            else -> throw UnknownTransactionTypeException(tx)
-        }
+        tx.amend(
+            amount?.toMoney() ?: tx.amount,
+            category,
+            newDescription,
+            convertedAmount?.toMoney(),
+        )
 
         return transactionRepository.save(tx)
     }

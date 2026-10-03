@@ -86,4 +86,16 @@ class IncomeTest {
         assertEquals(Money(1100, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), income.amount)
     }
+
+    @Test
+    fun amend_convertedAmount_exceptionThrownAndBalanceUnchanged() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+
+        assertThrows<TransactionException> {
+            income.amend(convertedAmount = Money(250, Currency.JPY))
+        }
+        assertEquals(Money(1100, Currency.JPY), account.balance)
+        assertEquals(Money(100, Currency.JPY), income.amount)
+    }
 }

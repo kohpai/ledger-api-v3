@@ -8,8 +8,3 @@ class TransferException(message: String) : TransactionException(message)
 
 class NonPositiveAmountException(amount: Money) :
     TransactionException("Transaction amount must be positive, got: $amount")
-
-class UnknownTransactionTypeException(transaction: Transaction) :
-    TransactionException(
-        "Unknown transaction type ${transaction::class.simpleName}",
-    )

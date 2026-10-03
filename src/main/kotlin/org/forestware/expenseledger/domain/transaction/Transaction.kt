@@ -66,6 +66,18 @@ abstract class Transaction(
     abstract fun reverse()
 
     /**
+     * Validates the new values, then shifts balances by the difference.
+     * A null [convertedAmount] keeps the current one; only a [Transfer]
+     * accepts a non-null one.
+     */
+    abstract fun amend(
+        amount: Money = this.amount,
+        category: Category = this.category,
+        description: String? = this.description,
+        convertedAmount: Money? = null,
+    )
+
+    /**
      * Reverses the movement, applies [change] to the fields, then re-applies
      * the movement, so balances shift by the difference.
      */

@@ -44,17 +44,18 @@ class Transfer(
         execute()
     }
 
-    fun amend(
-        amount: Money = this.amount,
-        convertedAmount: Money? = this.convertedAmount,
-        category: Category = this.category,
-        description: String? = this.description,
+    override fun amend(
+        amount: Money,
+        category: Category,
+        description: String?,
+        convertedAmount: Money?,
     ) {
+        val converted = convertedAmount ?: this.convertedAmount
         requirePositive(amount)
-        requireValid(amount, convertedAmount)
+        requireValid(amount, converted)
         reapply {
             this.amount = amount
-            this.convertedAmount = convertedAmount
+            this.convertedAmount = converted
             this.category = category
             this.description = description
         }

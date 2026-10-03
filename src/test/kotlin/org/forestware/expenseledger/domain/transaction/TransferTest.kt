@@ -132,7 +132,10 @@ class TransferTest {
             Money(350, Currency.THB),
         )
 
-        transfer.amend(Money(20, Currency.USD), Money(700, Currency.THB))
+        transfer.amend(
+            Money(20, Currency.USD),
+            convertedAmount = Money(700, Currency.THB),
+        )
 
         assertEquals(Money(980, Currency.USD), fromAccount.balance)
         assertEquals(Money(700, Currency.THB), toAccount.balance)

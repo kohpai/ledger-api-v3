@@ -22,11 +22,17 @@ class Expense(
         execute()
     }
 
-    fun amend(
-        amount: Money = this.amount,
-        category: Category = this.category,
-        description: String? = this.description,
+    override fun amend(
+        amount: Money,
+        category: Category,
+        description: String?,
+        convertedAmount: Money?,
     ) {
+        if (convertedAmount != null) {
+            throw TransactionException(
+                "convertedAmount only applies to a Transfer",
+            )
+        }
         requirePositive(amount)
         requireCurrency(from.balance.currency, amount)
         reapply {
