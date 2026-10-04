@@ -660,7 +660,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateExpense_amount_balanceAdjustedByDifference() {
+    fun patchExpense_amount_balanceAdjustedByDifference() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
         )
@@ -668,19 +668,19 @@ class TransactionControllerTest(
 
         val occurredAt = tester.getOccurredAt(expense.id!!)
 
-        val response = tester.update(
-            "updateExpense",
+        val response = tester.patch(
+            "patchExpense",
             expense.id!!,
             "amount" to money(250, "USD"),
         )
         val updated = response
-            .path("updateExpense")
+            .path("patchExpense")
             .entity<Expense>()
             .get()
 
         assertEquals(expense.id, updated.id)
         response
-            .path("updateExpense.occurredAt")
+            .path("patchExpense.occurredAt")
             .entity<String>()
             .isEqualTo(occurredAt)
         assertEquals(Money(250, Currency.USD), updated.amount)
@@ -691,7 +691,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateIncome_amount_balanceAdjustedByDifference() {
+    fun patchIncome_amount_balanceAdjustedByDifference() {
         val account = tester.createAccount(
             Account("Destination", Money(500, Currency.USD)),
         )
@@ -699,19 +699,19 @@ class TransactionControllerTest(
 
         val occurredAt = tester.getOccurredAt(income.id!!)
 
-        val response = tester.update(
-            "updateIncome",
+        val response = tester.patch(
+            "patchIncome",
             income.id!!,
             "amount" to money(50, "USD"),
         )
         val updated = response
-            .path("updateIncome")
+            .path("patchIncome")
             .entity<Income>()
             .get()
 
         assertEquals(income.id, updated.id)
         response
-            .path("updateIncome.occurredAt")
+            .path("patchIncome.occurredAt")
             .entity<String>()
             .isEqualTo(occurredAt)
         assertEquals(Money(50, Currency.USD), updated.amount)
@@ -925,14 +925,14 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateExpense_incomeId_returnsNotFoundAndUnchanged() {
+    fun patchExpense_incomeId_returnsNotFoundAndUnchanged() {
         val account = tester.createAccount(
             Account("Destination", Money(500, Currency.USD)),
         )
         val income = tester.deposit(account.id!!, 200.0, "USD")
 
         tester
-            .update("updateExpense", income.id!!, "amount" to money(50, "USD"))
+            .patch("patchExpense", income.id!!, "amount" to money(50, "USD"))
             .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
 
         assertEquals(
@@ -942,14 +942,14 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateIncome_expenseId_returnsNotFoundAndUnchanged() {
+    fun patchIncome_expenseId_returnsNotFoundAndUnchanged() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
         )
         val expense = tester.withdraw(account.id!!, 100.0, "USD")
 
         tester
-            .update("updateIncome", expense.id!!, "amount" to money(50, "USD"))
+            .patch("patchIncome", expense.id!!, "amount" to money(50, "USD"))
             .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
 
         assertEquals(

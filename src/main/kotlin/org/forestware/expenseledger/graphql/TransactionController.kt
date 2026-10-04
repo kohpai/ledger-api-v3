@@ -83,13 +83,13 @@ class TransactionController(
 
     @MutationMapping
     @Transactional
-    fun updateExpense(
+    fun patchExpense(
         @Argument id: Long,
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
     ): Expense =
-        update(
+        patch(
             lockTransaction(id, expenseRepository),
             amount,
             categoryId,
@@ -98,13 +98,13 @@ class TransactionController(
 
     @MutationMapping
     @Transactional
-    fun updateIncome(
+    fun patchIncome(
         @Argument id: Long,
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
     ): Income =
-        update(
+        patch(
             lockTransaction(id, incomeRepository),
             amount,
             categoryId,
@@ -112,7 +112,7 @@ class TransactionController(
         )
 
     /** Sets the given fields of [tx], commits and saves it. */
-    private fun <T : Transaction> update(
+    private fun <T : Transaction> patch(
         tx: T,
         amount: MoneyInput?,
         categoryId: ArgumentValue<Long>,

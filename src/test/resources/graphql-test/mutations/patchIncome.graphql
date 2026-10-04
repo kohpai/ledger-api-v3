@@ -1,5 +1,5 @@
-mutation updateIncome($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
-    updateIncome(
+mutation patchIncome($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
+    patchIncome(
         id: $id,
         amount: $amount,
         categoryId: $categoryId,

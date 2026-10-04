@@ -121,14 +121,14 @@ fun HttpGraphQlTester.updateTransaction(
     id: Long,
     vararg variables: Pair<String, Any?>,
 ): GraphQlTester.Response =
-    update("updateTransaction", id, *variables)
+    patch("updateTransaction", id, *variables)
 
 /**
  * Runs the [mutation] document, sending only the [variables] given, so an
  * absent key reaches the server as an omitted argument and a `null` value
  * as an explicit null.
  */
-fun HttpGraphQlTester.update(
+fun HttpGraphQlTester.patch(
     mutation: String,
     id: Long,
     vararg variables: Pair<String, Any?>,

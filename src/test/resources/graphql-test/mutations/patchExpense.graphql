@@ -1,5 +1,5 @@
-mutation updateExpense($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
-    updateExpense(
+mutation patchExpense($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
+    patchExpense(
         id: $id,
         amount: $amount,
         categoryId: $categoryId,
