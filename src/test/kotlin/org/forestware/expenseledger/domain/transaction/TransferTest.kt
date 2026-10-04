@@ -114,6 +114,40 @@ class TransferTest {
     }
 
     @Test
+    fun reverse_editedUncommittedTransfer_accountsUnchanged() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(50.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.amount = Money(80.0, Currency.USD)
+
+        transfer.reverse()
+
+        assertEquals(Money(100.0, Currency.USD), fromAccount.balance)
+        assertEquals(Money(0.0, Currency.USD), toAccount.balance)
+    }
+
+    @Test
+    fun commit_editedUncommittedTransfer_newAmountApplied() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(50.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.amount = Money(80.0, Currency.USD)
+
+        transfer.commit()
+
+        assertEquals(Money(20.0, Currency.USD), fromAccount.balance)
+        assertEquals(Money(80.0, Currency.USD), toAccount.balance)
+    }
+
+    @Test
     fun commit_transferCrossCurrency_accountsUpdated() {
         val fromAccount = Account("Source", Money(100.0, Currency.USD))
         val toAccount = Account("Destination", Money(0.0, Currency.THB))

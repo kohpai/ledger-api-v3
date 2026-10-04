@@ -77,6 +77,28 @@ class ExpenseTest {
     }
 
     @Test
+    fun reverse_editedUncommittedExpense_accountBalanceUnchanged() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.amount = Money(250, Currency.JPY)
+
+        expense.reverse()
+
+        assertEquals(Money(50, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun commit_editedUncommittedExpense_newAmountApplied() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.amount = Money(250, Currency.JPY)
+
+        expense.commit()
+
+        assertEquals(Money(-200, Currency.JPY), account.balance)
+    }
+
+    @Test
     fun commit_editedExpense_accountBalanceAdjustedByDifference() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)

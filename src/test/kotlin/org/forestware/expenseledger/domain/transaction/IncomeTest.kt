@@ -77,6 +77,28 @@ class IncomeTest {
     }
 
     @Test
+    fun reverse_editedUncommittedIncome_accountBalanceUnchanged() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.amount = Money(250, Currency.JPY)
+
+        income.reverse()
+
+        assertEquals(Money(50, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun commit_editedUncommittedIncome_newAmountApplied() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.amount = Money(250, Currency.JPY)
+
+        income.commit()
+
+        assertEquals(Money(300, Currency.JPY), account.balance)
+    }
+
+    @Test
     fun commit_editedIncome_accountBalanceAdjustedByDifference() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
