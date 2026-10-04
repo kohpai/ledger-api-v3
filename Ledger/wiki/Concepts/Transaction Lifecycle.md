@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -11,42 +11,50 @@ sources:
 # Transaction Lifecycle
 
 How a [[Transaction]] comes into being, touches [[Account]] balances, and
-goes away. Since [[0008-transactions-apply-on-record]] there is no
-committed/uncommitted state: a transaction that exists has moved money.
+goes away. See [[0009-explicit-commit-with-settable-fields]].
 
 ```
-          construct                       reverse() + delete
-  (nothing) ─────────>  RECORDED (row) ─────────────────────> (nothing)
-                        occurredAt set
+            construct           commit()            reverse() + delete
+  (nothing) ────────> PENDING ──────────> COMMITTED ───────────────────> (nothing)
+                         ^                  │   ^
+                         │      set field   │   │ commit()
+                         │                  v   │
+                         └──── reverse() ── EDITED (snapshot held)
 ```
 
-- **Construction records it.** Each subclass `init` validates currency
-  invariants (C3–C8 in [[Invariants]]), then calls `execute()` (applies the
-  movement). Invariant **L6**: there is no way to obtain an unapplied
-  transaction. Hibernate's no-arg constructor skips `init`, so loading a row
-  does not re-apply it.
-- **`reverse()`** undoes `execute()` exactly — invariant **L3**. Only used
-  right before the row is deleted.
+- **Construction moves no money.** Each subclass `init` validates
+  (C3–C8 in [[Invariants]]). The client then calls `commit()`.
+- **`commit()`** applies the movement. If the transaction was edited, it
+  first reverses the snapshot's movement (L5). It does nothing when
+  already committed (L7).
+- **Setters** (`amount`, `category`, `description`,
+  `Transfer.convertedAmount`) validate the value first. The first edit of
+  a committed transaction clones it into `snapshot`, the version the
+  balances still reflect. Balances move only on `commit()`.
+- **`reverse()`** undoes whatever is in the balances: the current version
+  if committed, otherwise the snapshot. It does nothing when nothing is
+  applied (L7). It is used right before deleting.
+- **Loading** a row runs `@PostLoad`, which marks it committed.
+  `committed` and `snapshot` are `@Transient`.
 - **`occurredAt`** is set on construction (`Instant.now()`) and never
   changes.
 
 ## Per-subclass effect
 
-| | `execute()` (end of `init`) | `reverse()` |
+| | `commitImpl()` | `reverseImpl()` |
 |---|---|---|
 | [[Expense]] | `from.withdraw(amount)` | `from.deposit(amount)` |
 | [[Income]] | `to.deposit(amount)` | `to.withdraw(amount)` |
 | [[Transfer]] | `from.withdraw(amount)`, `to.deposit(convertedAmount ?: amount)` | `to.withdraw(convertedAmount ?: amount)`, `from.deposit(amount)` |
 
-Proven by `*Test.create_*` and
-`*Test.reverse_recorded*_accountBalanceRestored`, including the
-cross-currency case.
+Both are `protected`. Only `commit()` / `reverse()` call them. Covered by
+`*Test.commit_*` and `*Test.reverse_*`, including the cross-currency case.
 
 ## How the GraphQL layer drives it
 
-`withdraw` / `deposit` / `transfer` each: load accounts → construct →
-`save`. All inside one `@Transactional` boundary, so a failed check rolls
-back the DB write too.
+`withdraw` / `deposit` / `transfer` each load accounts, construct,
+`commit()` and `save`. All of this runs inside one `@Transactional`
+boundary, so a failed check rolls back the DB write too.
 
 `deleteTransaction(id)`:
 
@@ -59,19 +67,13 @@ return id
 No record of the reversal survives —
 [[0003-rollback-deletes-the-transaction]].
 
-`updateTransaction(id, …)` locks its accounts, then the row (W1), then
-calls `tx.amend(...)` — declared on [[Transaction]], so the controller needs
-no type dispatch: validate → `reverse()` → assign → `execute()`.
-Balances shift by exactly the difference (L5); `id` and `occurredAt` stay.
-See [[0007-editing-reverses-and-reapplies]].
+`updateTransaction(id, …)` locks the accounts and then the row (W1). It
+sets each given field and calls `tx.commit()`. `id` and `occurredAt` stay
+the same. `convertedAmount` is set through a temporary `as? Transfer` cast
+until the mutation is split per type. See
+[[0007-editing-reverses-and-reapplies]].
 
 ## Notes
 
-- Recording / `reverse` are **domain** operations, distinct from the
-  `@Transactional` DB boundary that wraps them — the old names `commit` /
-  `rollBack` clashed with it. See [[Ubiquitous Language]].
-- `reverse()` is not guarded against being called twice on one object; the
-  controller deletes immediately after.
-- Anything that calls the constructor applies the movement — including
-  Jackson deserializing an entity in tests. See
-  [[0008-transactions-apply-on-record]].
+- `commit()` / `reverse()` are **domain** operations. They are separate
+  from the `@Transactional` DB boundary around them.

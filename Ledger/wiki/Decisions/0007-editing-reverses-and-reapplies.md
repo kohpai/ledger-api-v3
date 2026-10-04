@@ -3,7 +3,7 @@ type: decision
 decision: 7
 outcome: proposed
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [decision, transaction, lifecycle, concurrency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -22,6 +22,11 @@ confirmation.
 > Shelved to land [[0008-transactions-apply-on-record]] first, then ported
 > onto that model: `undo()` → `reverse()`, `committedAt` → `occurredAt`,
 > `rollBack` → `deleteTransaction`, L4 dropped.
+
+> [!note] Superseded in part 2026-10-05
+> `amend()` is replaced by settable fields + `commit()` —
+> [[0009-explicit-commit-with-settable-fields]]. Locking and the API
+> semantics below still hold.
 
 ## Context
 

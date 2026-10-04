@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -72,7 +72,7 @@ import) that was never built and is absent from this wiki.
 
 | # | Topic | Original model | Code / this wiki | Verdict |
 |---|---|---|---|---|
-| M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | No committed state: construction applies the movement; `occurredAt: Instant` only | Deliberately dropped 2026-10-04 — [[0008-transactions-apply-on-record]]. |
+| M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | In-memory `committed` flag (`@Transient`, set on load); `occurredAt: Instant` | Dropped 2026-10-04 ([[0008-transactions-apply-on-record]]); flag back, unpersisted, 2026-10-05 ([[0009-explicit-commit-with-settable-fields]]). |
 | M2 | Transaction persistence | ER diagram shows **three separate tables** `expense`, `income`, `transfer`, each with its own columns | **Single `transaction` table** + `type` discriminator + CHECK constraints (`@Inheritance(SINGLE_TABLE)`) | Real architectural change. [[0001-single-table-inheritance-for-transactions]] was written as "inferred accepted" — **now known to differ from the original design**. Confirm this was deliberate, not drift. `AccountRepository.lockByTransactionId` now relies on it too. |
 | M3 | [[Category]] attribute | Class diagram: `value: String`. ER diagram: `name`. | `name` | Original is internally inconsistent; code picked `name`. Wiki follows code. Trivial — noting for completeness. |
 | M4 | Rolled-back transactions | Original implies the row **persists** (`isCommitted` flips to false); "Remove transaction" is a *separate* listed feature | `deleteTransaction` reverses balances **and deletes the row**; no "uncommit" | Resolved — [[0003-rollback-deletes-the-transaction]], renamed by [[0008-transactions-apply-on-record]]. |

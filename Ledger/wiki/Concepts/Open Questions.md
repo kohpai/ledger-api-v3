@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -20,8 +20,8 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   inheritance. Deliberate switch, or drift? — [[0001-single-table-inheritance-for-transactions]]
 - **M5 — currency set.** Original left `Currency` open-ended; code fixed it to
   `USD, THB, EUR, JPY`. Confirm that closed set is intended.
-- ~~**M1 — `isCommitted`.**~~ Moot — no committed state since
-  [[0008-transactions-apply-on-record]].
+- ~~**M1 — `isCommitted`.**~~ Moot — `committed` is in-memory only since
+  [[0009-explicit-commit-with-settable-fields]].
 - **O5 — "Remove transaction"** — answered by
   [[0008-transactions-apply-on-record]]: there is only `deleteTransaction`
   (reverse + delete). An "uncommit but keep" operation is not wanted.

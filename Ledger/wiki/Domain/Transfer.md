@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -34,10 +34,10 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Operation | Effect |
 |---|---|
-| `execute()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
-| `reverse()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
+| `commitImpl()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
+| `reverseImpl()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
 
-`execute()` runs once, at the end of `init` — see [[Transaction Lifecycle]].
+Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]].
 
 ## Invariants
 

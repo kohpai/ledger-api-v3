@@ -3,7 +3,7 @@ type: decision
 decision: 8
 outcome: proposed
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [decision, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -15,6 +15,11 @@ sources:
 # 0008 — A transaction applies on record; no commit/rollback lifecycle
 
 **Outcome:** proposed 2026-10-04 — implemented at the author's request.
+
+> [!note] Superseded in part 2026-10-05
+> "Record = apply" is replaced by an explicit, idempotent `commit()` —
+> [[0009-explicit-commit-with-settable-fields]]. `occurredAt` and
+> `deleteTransaction` still hold.
 
 ## Context
 

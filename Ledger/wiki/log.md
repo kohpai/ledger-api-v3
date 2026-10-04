@@ -211,3 +211,16 @@ Non-positive amounts marked implemented (ADR 0006, A1/A2) — it still said
 their only tracker (agent memory copy removed).
 
 Pages touched: [[Open Questions]].
+
+## [2026-10-05] decision | explicit commit with settable fields
+
+[[0009-explicit-commit-with-settable-fields]]: construction no longer
+moves money; `commit()` / `reverse()` are explicit and idempotent (L7).
+Fields are settable and validated in their setters; a snapshot of the
+committed version lets `commit()` shift balances by the difference.
+`committed` / `snapshot` are `@Transient`; `@PostLoad` marks loaded rows
+committed. `amend()` removed; L6 retired.
+
+Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
+[[Expense]], [[Income]], [[Transfer]], [[Account]], [[Model vs Code]],
+[[Open Questions]], ADRs 0007/0008/0009, [[index]].

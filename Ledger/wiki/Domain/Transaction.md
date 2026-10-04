@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-04
+updated: 2026-10-05
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -14,7 +14,7 @@ sources:
 
 ## Definition
 
-A single movement of money. Recording it applies it to [[Account]]
+A single movement of money. Committing it applies it to [[Account]]
 balances; deleting it reverses it first. Abstract — every real transaction is an
 [[Expense]], an [[Income]], or a [[Transfer]].
 
@@ -32,9 +32,11 @@ Persisted with **single-table inheritance** — one `transaction` table, a
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. |
-| `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. |
-| `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). |
+| `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
+| `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. Settable. |
+| `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable. |
+| `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
+| `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |
 | `dtype` | `String?` | Read-only mirror of the `type` discriminator. |
 | `occurredAt` | `Instant` | When the money moved. Set on construction (`Instant.now()`), never changes. Column `occurred_at NOT NULL` (`V5`). |
 
@@ -43,8 +45,9 @@ Persisted with **single-table inheritance** — one `transaction` table, a
 
 > [!note] Differs from the original model (M1)
 > The author's class diagram had `isCommitted: Boolean` and
-> `committedAt: Instant`. Since [[0008-transactions-apply-on-record]] there
-> is no committed state at all — only `occurredAt`. See [[Model vs Code]].
+> `committedAt: Instant`. Since [[0009-explicit-commit-with-settable-fields]]
+> there is an in-memory `committed` flag again, but it is not persisted.
+> The date is `occurredAt`. See [[Model vs Code]].
 
 ## Behavior
 
@@ -53,10 +56,12 @@ The lifecycle is the heart of this entity — full detail in
 
 | Operation | Effect |
 |---|---|
-| constructor | Validate, then `execute()` at the end of the subclass `init`. |
-| `execute()` *(protected, abstract)* | Subclass applies the movement to balances. Not run when Hibernate loads a row. |
-| `reverse()` *(abstract)* | Subclass undoes `execute()`. Called right before deletion. |
-| `amend(amount, category, description, convertedAmount)` *(abstract)* | Validate, `reverse()`, set new values, `execute()`. `null` `convertedAmount` = keep; non-[[Transfer]] subclasses reject a non-null one. See [[0007-editing-reverses-and-reapplies]]. |
+| constructor | Validate. Moves no money. |
+| setters | Validate the value; the first edit of a committed transaction snapshots it. |
+| `commit()` | Reverse the snapshot (if any), apply the movement. Idempotent. |
+| `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
+| `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |
+| `requireValidAmount(amount)` *(protected, abstract)* | Subclass currency check (C3–C6); used by `init` and the `amount` setter. |
 
 `TransactionException` is the base; `TransferException` extends it for
 [[Transfer]]-specific construction errors and `NonPositiveAmountException`
@@ -64,11 +69,11 @@ for rule A1/A2.
 
 ## Invariants
 
-- **Always applied.** Every transaction object has applied its movement —
-  `execute()` at the end of every subclass `init` (L6).
-- **Currency match on construction.** Every subclass checks in its `init`
-  block that `amount.currency` equals the relevant [[Account]] currency.
-- **Positive amounts.** `amount > 0` on create and amend (A1/A2).
+- **Commit once.** `commit()` / `reverse()` are idempotent (L7); a loaded
+  transaction is committed.
+- **Currency match.** `amount.currency` equals the relevant [[Account]]
+  currency, checked in `init` and the `amount` setter.
+- **Positive amounts.** `amount > 0` on create and set (A1/A2).
 - See [[Invariants]] for the consolidated list.
 
 ## Relationships
