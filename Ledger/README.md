@@ -22,7 +22,7 @@ code and our design conversations evolve.
 | Layer | Where | Who owns it |
 |---|---|---|
 | **Raw sources** | `raw/` — human-authored source documents (design notes, diagrams) that have no home in the codebase. Plus the codebase, migrations, tests, git log, GraphQL schema, and our design conversations. Immutable from the vault's point of view. | The human / the repo |
-| **The wiki** | `wiki/` — every page here: domain pages, concept pages, decisions, `index.md`, `log.md`. | The LLM agent |
+| **The wiki** | `wiki/` — every page here: domain pages, concept pages, `index.md`, `log.md`. | The LLM agent |
 | **The schema** | `_schema.md` (at the vault root) — conventions and workflows the agent follows. | Human + agent, co-evolved |
 
 ```
@@ -34,7 +34,7 @@ Ledger/
     attachments/
   wiki/            ← everything the agent writes
     index.md  log.md
-    Domain/  Concepts/  Decisions/  Questions/
+    Domain/  Concepts/  Questions/
 ```
 
 ## Where to start

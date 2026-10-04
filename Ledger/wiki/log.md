@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-09-06
+updated: 2026-10-05
 tags: [log]
 ---
 
@@ -224,3 +224,19 @@ committed. `amend()` removed; L6 retired.
 Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
 [[Expense]], [[Income]], [[Transfer]], [[Account]], [[Model vs Code]],
 [[Open Questions]], ADRs 0007/0008/0009, [[index]].
+
+## [2026-10-05] lint | wiki holds the current model only; ADRs removed
+
+`Decisions/` deleted: the wiki describes the model as it is, and git keeps
+its history. Each still-valid reason moved into the owning page — a
+**Rationale** section on [[Transaction Lifecycle]] and [[Tenant Isolation]],
+inline on [[Transaction]], [[Money]], [[Account]] and [[Invariants]]
+(A1/A2, W1). Superseded parts (record = apply, `amend()`) dropped. Stale
+lines fixed on the way: "no unapplied state", retired "Commit" term,
+"implementation pending" for A1/A2. Links to ADRs in earlier log entries
+are historical and left as is.
+
+Pages touched: [[_schema]], [[README]], [[index]], [[Transaction]],
+[[Transaction Lifecycle]], [[Invariants]], [[Account]], [[Money]],
+[[Tenant Isolation]], [[Domain Model Overview]], [[Expense]], [[Transfer]],
+[[Ubiquitous Language]], [[Open Questions]], [[Model vs Code]].

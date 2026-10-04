@@ -10,10 +10,10 @@ Kotlin / Spring Boot / JPA / GraphQL expense ledger, built DDD + TDD.
 
 ## Domain knowledge base
 
-`Ledger/` is an Obsidian wiki of the domain model and design decisions.
-Read `Ledger/_schema.md` before editing it. Update it as part of every
-domain or design change (affected pages, `index.md`, `log.md`, an ADR for
-decisions) — not as a follow-up.
+`Ledger/` is an Obsidian wiki of the current domain model and how it maps
+to the code. Read `Ledger/_schema.md` before editing it. Update it as part
+of every domain or design change (affected pages, `index.md`, `log.md`) —
+not as a follow-up.
 
 ## Design conventions
 

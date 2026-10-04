@@ -24,8 +24,24 @@ Abstract entity; aggregate root for a money movement. Identity is the
 generated `id`.
 
 Persisted with **single-table inheritance** — one `transaction` table, a
-`type` discriminator column (`EXPENSE` / `INCOME` / `TRANSFER`). See
-[[0001-single-table-inheritance-for-transactions]].
+`type` discriminator column (`EXPENSE` / `INCOME` / `TRANSFER`).
+Subclass-only columns (`from_account_id`, `to_account_id`,
+`converted_amount`, `converted_currency`) are nullable and guarded by
+per-type `chk_*` CHECK constraints.
+
+**Why single-table:** the subclasses share most state and are queried
+polymorphically (`transactions` returns a mixed list, filterable by `type`),
+so one table means no joins. The cost is columns that are meaningless for
+some rows, so integrity rests on the CHECKs. `AccountRepository
+.lockByTransactionId` also relies on this layout. Joined inheritance
+(joins on every read) and table-per-class (awkward polymorphic queries)
+were not chosen. Dropping inheritance for a `kind` field would lose the
+per-type `commitImpl()` / `reverseImpl()` polymorphism.
+
+> [!warning] Differs from the original model (M2)
+> The author's ER diagram has three tables (`expense`, `income`,
+> `transfer`). Whether the switch was deliberate is unconfirmed. See
+> [[Model vs Code]].
 
 ## State
 
@@ -45,8 +61,8 @@ Persisted with **single-table inheritance** — one `transaction` table, a
 
 > [!note] Differs from the original model (M1)
 > The author's class diagram had `isCommitted: Boolean` and
-> `committedAt: Instant`. Since [[0009-explicit-commit-with-settable-fields]]
-> there is an in-memory `committed` flag again, but it is not persisted.
+> `committedAt: Instant`. Here `committed` is an in-memory flag only: a
+> loaded row has always moved its money, so persisting it adds nothing.
 > The date is `occurredAt`. See [[Model vs Code]].
 
 ## Behavior
@@ -84,14 +100,8 @@ for rule A1/A2.
 
 ## Open questions
 
-- **Deleted transactions do not survive** — `deleteTransaction` reverses
-  then deletes the row.
-  **Decided (2026-09-02): intentional** — [[0003-rollback-deletes-the-transaction]].
 - **"Complex transactions"** from the old roadmap — multi-leg movements — have
   no model yet. New subclass? Composite aggregate? Undecided.
-- **Non-positive `amount`** — **decided (2026-09-02):** reject `amount <= 0` in
-  `Transaction.init`. Implementation pending —
-  [[0006-transaction-amounts-must-be-positive]] (invariant A1).
 - `occurred_at` keeps its DB default of `CURRENT_TIMESTAMP`, but the domain
   always sets it explicitly on construction. The default only matters if a row
   is inserted outside the domain path.

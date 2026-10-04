@@ -47,11 +47,6 @@ Owner: [[Multi-Currency Transfer]].
 | L5 | Editing then `commit()` shifts balances by exactly the difference; `id`, `occurredAt`, type and accounts are unchanged; an invalid value throws in the setter and changes nothing | setters + `snapshot` in `Transaction` | `*Test.commit_edited*`, `*Test.set*_exceptionThrownAndUnchanged` |
 | L7 | `commit()` and `reverse()` are idempotent; a loaded transaction is committed | `committed` flag, `@PostLoad` | `*Test.commit_committed*`, `*Test.reverse_reversed*` |
 
-L1 (commit once), L2 (no rollback before commit) and L4 (amend committed
-only) were retired by [[0008-transactions-apply-on-record]]: the states they
-guarded no longer exist. L6 (no unapplied transaction) was retired by
-[[0009-explicit-commit-with-settable-fields]].
-
 Owner: [[Transaction Lifecycle]].
 
 ## Amounts
@@ -61,9 +56,10 @@ Owner: [[Transaction Lifecycle]].
 | A1 | A [[Transaction]] `amount` must be **strictly `> 0`** (create and set) | `requirePositive` in `Transaction.kt` | `TransactionTest.create*_nonPositiveAmount_exceptionThrown`, `*Test.setAmount_nonPositiveAmount_*` |
 | A2 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
 
-Decision: [[0006-transaction-amounts-must-be-positive]]. The rule is on
-**transaction amounts**, not on [[Money]] — balances can go negative
-([[0005-overdraft-allowed-negative-balances]]).
+The rule is on **transaction amounts**, not on [[Money]]: balances can go
+negative (overdraft, see [[Account]]), so `Money` stays sign-agnostic. It
+lives in the domain rather than the GraphQL controllers so every caller is
+covered.
 
 ## Concurrency
 
@@ -71,7 +67,14 @@ Decision: [[0006-transaction-amounts-must-be-positive]]. The rule is on
 |---|---|---|---|
 | W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE` on accounts (id order), then for update/delete the transaction row — `TransactionController`, `AccountRepository.lockByTransactionId` | `TransactionConcurrencyTest` |
 
-Decision: [[0007-editing-reverses-and-reapplies]].
+Accounts are locked in `id` order everywhere, so no lock cycle can form.
+Accounts load before the transaction row, so the transaction resolves to the
+locked, fresh instances. Every balance-changing mutation must lock — an
+unlocked `withdraw` could overwrite a corrected balance. Pessimistic locks
+over `@Version`: no migration, no client retries, and contention is low with
+one user per tenant. The lock query is native SQL on `from_account_id` /
+`to_account_id`, so it depends on single-table inheritance; in exchange the
+domain carries no persistence-only "which accounts" method.
 
 ## Tenant isolation
 
@@ -100,14 +103,12 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 ## Rules that are *deliberately absent*
 
-- **No sufficient-funds check.** Overdraft is allowed —
-  [[0005-overdraft-allowed-negative-balances]].
+- **No sufficient-funds check.** Overdraft is allowed — see [[Account]].
   Test: `AccountTest.withdraw_insufficientBalance_negativeBalance`.
 
 ## Planned — decided, not yet enforced
 
-These rules are agreed (see the linked decisions) but the code does not check
-them yet. Track implementation in the ADR checklists.
+These rules are agreed but the code does not check them yet.
 
 | # | Rule | Where it will live | Decision |
 |---|---|---|---|

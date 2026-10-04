@@ -1,7 +1,7 @@
 ---
 type: meta
 status: authoritative
-updated: 2026-09-02
+updated: 2026-10-05
 tags: [meta, schema]
 ---
 
@@ -13,9 +13,11 @@ Human and agent co-evolve it. When a workflow keeps going wrong, fix it here.
 
 ## Purpose and scope
 
-The vault documents the **domain model** of `ledger-api-v3` and the
-**design decisions** behind it. It is a companion to the code, not a
-replacement for it. Runtime/infra concerns (Helm charts, CI, Containerfile)
+The vault documents the **domain model** of `ledger-api-v3` as it is now:
+its concepts, its invariants, the reasoning behind its current shape, and
+how it maps to the code. It is a companion to the code, not a replacement
+for it. It is not a history: when the model changes, rewrite the affected
+pages; git keeps the old versions. Runtime/infra concerns (Helm charts, CI, Containerfile)
 are out of scope unless they shape the domain.
 
 The reader is a developer who knows Kotlin, Spring, JPA, and GraphQL. Pages do
@@ -36,7 +38,6 @@ Ledger/
     log.md           — append-only chronological record
     Domain/          — one page per domain concept (entity / value object / aggregate)
     Concepts/        — cross-cutting ideas, invariants, lifecycles, glossary
-    Decisions/       — numbered decision records (ADR-style)
     Questions/       — filed answers to questions worth keeping
     assets/          — images the agent creates (on demand)
 ```
@@ -55,7 +56,7 @@ across folders without paths.
 
   ```yaml
   ---
-  type: entity | value-object | aggregate | concept | decision | overview | index | log | meta
+  type: entity | value-object | aggregate | concept | overview | index | log | meta
   status: draft | reviewed | authoritative
   updated: YYYY-MM-DD
   tags: [domain, ...]
@@ -92,8 +93,10 @@ Use these sections (drop the ones that do not apply):
 4. **Behavior** — the operations it exposes and what they guarantee.
 5. **Invariants** — rules that must always hold. Link to [[Invariants]].
 6. **Relationships** — links to other domain pages, with cardinality.
-7. **Open questions** — unknowns, suspected gaps, roadmap items.
-8. **Sources** — already in frontmatter; repeat inline only for precise
+7. **Rationale** — why the current design, and any rejected alternative a
+   reader would otherwise propose. Current state only; no change history.
+8. **Open questions** — unknowns, suspected gaps, roadmap items.
+9. **Sources** — already in frontmatter; repeat inline only for precise
    `path:line` pointers.
 
 ## Operations
@@ -106,11 +109,11 @@ conversation that settles something.
 1. Read the source(s) fully.
 2. Discuss the key takeaways with the human (short).
 3. Create or update the affected Domain/Concepts pages. A single change often
-   touches several pages — follow the `[[links]]`.
-4. If it was a decision, add a record under `Decisions/`.
-5. Update [[index]].
-6. Append one entry to [[log]].
-7. Bump `updated:` and, if a human confirmed intent, `status:` on every page
+   touches several pages — follow the `[[links]]`. Put the reasoning for a
+   decision in the owning page's **Rationale**, replacing what it supersedes.
+4. Update [[index]].
+5. Append one entry to [[log]].
+6. Bump `updated:` and, if a human confirmed intent, `status:` on every page
    touched.
 
 ### Query
@@ -157,13 +160,6 @@ so the log is greppable:
 `compare`. Body is 1–5 lines: what changed, which pages, why.
 
 `grep '^## \[' log.md | tail -10` gives the recent history.
-
-## Decisions/ format
-
-Filename: `NNNN-kebab-title.md` (zero-padded, monotonic). Frontmatter adds
-`decision: NNNN` and `outcome: proposed | accepted | superseded`. Body:
-**Context**, **Decision**, **Consequences**, **Alternatives considered**,
-optionally **Superseded by [[NNNN-...]]**.
 
 ## Conventions the agent must not drift on
 

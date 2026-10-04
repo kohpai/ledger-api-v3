@@ -24,15 +24,14 @@ pages should match this list. If a synonym creeps in, resolve it here.
 | **Income** | Money entering one account. [[Income]] | "Deposit" (the GraphQL verb is `deposit`) |
 | **Transfer** | Money moving between two accounts, converting if needed. [[Transfer]] | A same-currency-only move — cross-currency is in scope |
 | **Converted amount** | The receiving-side [[Money]] of a cross-currency [[Transfer]]. | The source `amount` |
-| **Record** | Create a transaction and apply its movement to balances. [[Transaction Lifecycle]] | Persisting (`save`) — recording happens in memory first |
+| **Commit** | Apply a transaction's movement to balances. Idempotent. [[Transaction Lifecycle]] | A DB commit, or persisting (`save`) |
 | **Reverse** | Undo a transaction's movement; done right before deleting it. [[Transaction Lifecycle]] | DB rollback |
 | **Occurred at** | When the money moved. [[Transaction]] | Entry time (same today; may diverge with back-dating) |
-| ~~Commit~~ / ~~Roll back~~ | Retired terms — [[0008-transactions-apply-on-record]]. | |
 | **Category** | A per-user label on a transaction. [[Category]] | Account type (does not exist) |
 | **None** | The sentinel default [[Category]] for uncategorised transactions. | `null` — the model uses the "None" row, not null |
 | **App User** | The tenant; owns all data. [[App User]] | The OIDC identity provider's user (that is `providerUserId`) |
 | **Initialize (a user)** | Seed the default categories, flip `isInitialized`. [[App User]] | Auto-provisioning the `AppUser` row (happens earlier, in a filter) |
-| **Overdraft** | A negative [[Account]] balance. Allowed. [[0005-overdraft-allowed-negative-balances]] | An error condition — it is not one here |
+| **Overdraft** | A negative [[Account]] balance. Allowed. | An error condition — it is not one here |
 
 ## Name clash: "transaction"
 

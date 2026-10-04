@@ -69,9 +69,6 @@ categoryId)` → `Transfer` (`TransactionController.kt:127`).
 
 - **Self-transfer** (`from == to`) — **decided (2026-09-02): reject it** in
   `Transfer.init` (invariant S1, gap G2). Implementation pending.
-- **Non-positive `amount` / `convertedAmount`** — **decided (2026-09-02):
-  reject** (invariants A1/A2, [[0006-transaction-amounts-must-be-positive]]).
-  Implementation pending.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.

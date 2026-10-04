@@ -40,7 +40,7 @@ Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]]
   `converted_amount` / `converted_currency` on an `EXPENSE` row.
 - Withdrawing more than the balance is allowed — the account goes negative
   (test `create_expense_accountBalanceDecreased` expects
-  `Money(-50, JPY)`). See [[0005-overdraft-allowed-negative-balances]].
+  `Money(-50, JPY)`). See [[Account]].
 
 ## GraphQL surface
 

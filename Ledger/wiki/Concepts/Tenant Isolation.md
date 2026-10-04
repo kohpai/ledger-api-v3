@@ -53,6 +53,16 @@ Security**, not by application query filters. No repository method has a
   `app.current_user_id` set and RLS would reject (or `current_setting` would
   error). All controller methods are `@Transactional`.
 
+## Rationale
+
+Threading `user_id` through every repository call is error-prone — one
+missing `WHERE` leaks data — and it puts a tenancy concern into the domain.
+With RLS the database refuses instead. Application-level filtering
+(Hibernate `@Filter`, specifications) still relies on discipline;
+schema- or DB-per-tenant is overkill for a personal ledger. The cost is a
+hard dependency on Postgres and on every DB path going through a
+`@Transactional` boundary.
+
 ## Test infrastructure
 
 Tests run against a real Postgres (Testcontainers) as a **non-superuser**

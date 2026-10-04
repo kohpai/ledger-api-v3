@@ -19,7 +19,14 @@ model: [[Account]] balances and [[Transaction]] amounts are all `Money`.
 
 Value object. Immutable `data class`. No identity — two `Money` values are
 interchangeable if amount and currency are equal. Persisted with `@Embeddable`
-into the owning row (see [[0004-money-as-embeddable-value-object]]).
+into the owning row; owners name the columns with `@AttributeOverrides`.
+
+**Why a value object:** an amount means nothing without its currency, and
+mixing currencies is the biggest hazard in the domain. One type puts the
+currency guard in one place, and every balance change inherits it. Separate
+`amount` + `currency` fields would duplicate the guard and invite bare
+`BigDecimal` arithmetic. A money library (Joda-Money, Moneta) is more than a
+closed four-currency set needs.
 
 ## State
 
@@ -60,8 +67,8 @@ into the owning row (see [[0004-money-as-embeddable-value-object]]).
   gives 4 decimal places of storage precision; the model itself imposes
   nothing.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
-  negative balances and (accidentally) negative-amount transactions are
-  representable. See [[Invariants#Amount sign]].
+  negative balances are representable. Transaction amounts are checked
+  separately (A1/A2 in [[Invariants#Amounts]]).
 
 ## Relationships
 

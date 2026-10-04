@@ -11,7 +11,7 @@ sources:
 # Transaction Lifecycle
 
 How a [[Transaction]] comes into being, touches [[Account]] balances, and
-goes away. See [[0009-explicit-commit-with-settable-fields]].
+goes away.
 
 ```
             construct           commit()            reverse() + delete
@@ -64,16 +64,48 @@ transactionRepository.delete(tx)   // remove the row
 return id
 ```
 
-No record of the reversal survives —
-[[0003-rollback-deletes-the-transaction]].
+No record of the reversal survives (see Rationale).
 
 `updateTransaction(id, …)` locks the accounts and then the row (W1). It
 sets each given field and calls `tx.commit()`. `id` and `occurredAt` stay
 the same. `convertedAmount` is set through a temporary `as? Transfer` cast
-until the mutation is split per type. See
-[[0007-editing-reverses-and-reapplies]].
+until the mutation is split per type (it breaks the no-`is`-checks rule
+until then).
+
+Arguments: omitted = unchanged. Explicit `null` on `categoryId` resets to
+the "None" [[Category]]; on `description` it clears it. `null` on `amount` /
+`convertedAmount` means unchanged — neither can be cleared.
+
+Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
+`NON_POSITIVE_AMOUNT`, `INVALID_TRANSACTION` (other
+`TransactionException`s). Not found / not owned is `RESOURCE_NOT_FOUND`
+(RLS hides other users' rows).
 
 ## Notes
 
 - `commit()` / `reverse()` are **domain** operations. They are separate
   from the `@Transactional` DB boundary around them.
+
+## Rationale
+
+- **Delete leaves no trace.** This is a personal ledger. An audit trail is
+  not worth its cost yet, and a mistaken entry should just disappear once
+  reversed. Revisit if users need reversal history or accounting rules
+  appear. The options then are a soft delete (`deletedAt`, excluded from
+  balances) or a linked reversing entry.
+- **Settable fields, not one `amend(...)` call.** Each setter validates
+  only its own value. That works because the accounts are fixed, so no rule
+  spans two settable fields. When accounts become settable, validation
+  moves to `commit()`. An `amend` call made every caller pass every field
+  and took a `convertedAmount` that two of the three types cannot use.
+- **Explicit `commit()`.** Construction has no side effects, so building or
+  deserializing an entity (e.g. Jackson in tests) never moves balances.
+- **`committed` is not persisted.** A stored row has always moved its money,
+  so `@PostLoad` can set it.
+- **Edit in place, not delete + re-create.** Re-creating would change `id`
+  and `occurredAt`.
+- **`occurredAt`** names when the money moved, not when it was entered,
+  leaving room for back-dating (not exposed yet).
+- **Why `reverse()` at all:** balances are stored on [[Account]], not
+  derived from transactions. Deriving them would drop `commit` / `reverse`
+  and account locking, at a read-performance cost.

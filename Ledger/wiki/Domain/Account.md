@@ -62,7 +62,11 @@ during `commit()` / `reverse()`, never GraphQL controllers directly.
   it; enforced by construction.)
 - Every deposit/withdraw must match the account's currency. See
   [[Invariants#Currency consistency]].
-- Balance may be negative. See [[0005-overdraft-allowed-negative-balances]].
+- Balance may be negative (overdraft). The ledger records reality even when
+  it goes below zero — expenses entered out of order, credit-like accounts,
+  genuine overdrafts — so the API has no "insufficient funds" failure.
+  Reporting must handle negative balances. Locked in by
+  `AccountTest.withdraw_insufficientBalance_negativeBalance`.
 
 ## Relationships
 
@@ -74,7 +78,7 @@ during `commit()` / `reverse()`, never GraphQL controllers directly.
 ## Open questions
 
 - Should `withdraw` enforce a floor (zero, or a per-account overdraft limit)?
-  Currently unbounded — [[0005-overdraft-allowed-negative-balances]].
+  Currently unbounded.
 - Deleting an account with transactions referencing it: `deleteAccount` in
   `AccountController.kt:51` does a bare `deleteById`. FK from `transaction`
   is `ON DELETE` default (no action) — behavior under referenced rows is

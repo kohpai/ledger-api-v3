@@ -49,20 +49,6 @@ documents live in `raw/` (not listed here).
 | [[Reporting]] | Totals / drill-down / what-if — **envisioned, not implemented** | draft |
 | [[Budgets]] | Daily / weekly / monthly budgets — **envisioned, not implemented** | draft |
 
-## Decisions
-
-| Page | Outcome |
-|---|---|
-| [[0001-single-table-inheritance-for-transactions]] | accepted |
-| [[0002-row-level-security-for-tenant-isolation]] | accepted |
-| [[0003-rollback-deletes-the-transaction]] | accepted (2026-09-02) |
-| [[0004-money-as-embeddable-value-object]] | accepted |
-| [[0005-overdraft-allowed-negative-balances]] | accepted |
-| [[0006-transaction-amounts-must-be-positive]] | accepted (2026-09-02) — implemented 2026-09-25 |
-| [[0007-editing-reverses-and-reapplies]] | proposed (2026-09-25) — implemented 2026-10-04; `amend` superseded by 0009 |
-| [[0008-transactions-apply-on-record]] | proposed (2026-10-04) — implemented; partly superseded by 0009 |
-| [[0009-explicit-commit-with-settable-fields]] | accepted (2026-10-05) — implemented |
-
 ## Raw sources (`raw/`, not agent-owned)
 
 | Doc | What |

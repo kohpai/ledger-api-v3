@@ -52,15 +52,15 @@ Transaction.amount : Money
 
 ## Key mechanics
 
-- **[[Transaction Lifecycle]]** — constructing a transaction applies it
-  to balances; `reverse()` undoes it before the row is deleted.
-  There is no unapplied state ([[0008-transactions-apply-on-record]]).
+- **[[Transaction Lifecycle]]** — `commit()` applies a transaction to
+  balances; `reverse()` undoes it before the row is deleted. Both are
+  idempotent.
 - **[[Multi-Currency Transfer]]** — same-currency transfers must *not* supply
   a converted amount; cross-currency transfers *must*.
 - **[[Tenant Isolation]]** — Postgres Row-Level Security scopes every query to
   the current [[App User]]. The application never writes `WHERE user_id = ?`.
 - **Overdraft is allowed** — `withdraw` past zero yields a negative balance;
-  no exception. See [[0005-overdraft-allowed-negative-balances]].
+  no exception. See [[Account]].
 
 ## Bounded context
 

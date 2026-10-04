@@ -7,8 +7,8 @@ tags: [concept, open-questions, roadmap]
 
 # Open Questions
 
-Aggregated from the individual pages. Resolve by answering here (or in a
-decision record under `Decisions/`) and then trimming the source page's own
+Aggregated from the individual pages. Resolve by writing the answer and its
+reasoning into the owning page, then trimming it here and from that page's
 "Open questions" section.
 
 ## From the compare against the original model (2026-09-02)
@@ -17,24 +17,14 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 - **M2 — single-table vs 3 tables.** The original ER diagram had separate
   `expense` / `income` / `transfer` tables; code uses single-table
-  inheritance. Deliberate switch, or drift? — [[0001-single-table-inheritance-for-transactions]]
+  inheritance. Deliberate switch, or drift? — [[Transaction]]
 - **M5 — currency set.** Original left `Currency` open-ended; code fixed it to
   `USD, THB, EUR, JPY`. Confirm that closed set is intended.
-- ~~**M1 — `isCommitted`.**~~ Moot — `committed` is in-memory only since
-  [[0009-explicit-commit-with-settable-fields]].
-- **O5 — "Remove transaction"** — answered by
-  [[0008-transactions-apply-on-record]]: there is only `deleteTransaction`
-  (reverse + delete). An "uncommit but keep" operation is not wanted.
 - **O4 — banking-API auto-record.** Integration backlog; feeds the same
   [[Transaction]] model.
 
-## Resolved / decided (2026-09-02)
+## Decided, not yet implemented
 
-- **Rolled-back transactions are deleted** → intentional, accepted.
-  [[0003-rollback-deletes-the-transaction]].
-- **Non-positive transaction amounts** → will be rejected at transaction
-  construction (not on [[Money]]). [[0006-transaction-amounts-must-be-positive]]
-  — implemented (A1/A2 in [[Invariants]]).
 - **Self-transfer** (`from == to`) → will be rejected in `Transfer.init`
   (invariant S1) — implementation pending.
 - **`RlsAspect` silent no-op** → recommendation: fail fast. See
@@ -57,12 +47,11 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   composite? Undecided. — [[Domain Model Overview]]
 - `convertedAmount` is not sanity-checked against `amount` (no rate bounds). —
   [[Multi-Currency Transfer]]
-- _(decided — see Resolved above: non-positive amounts, self-transfer.)_
 
 ## Accounts & balances
 
 - Should overdraft be bounded (zero floor / per-account limit)? —
-  [[0005-overdraft-allowed-negative-balances]]
+  [[Account]]
 - Deleting an [[Account]] / [[Category]] still referenced by transactions is
   untested (FK `NO ACTION`). — [[Model vs Code]] G4
 - No account "type" concept (cash / bank / credit).
