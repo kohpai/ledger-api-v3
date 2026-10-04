@@ -6,6 +6,7 @@ import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.Transaction
+import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
@@ -31,6 +32,8 @@ interface TransactionRepository :
 interface ExpenseRepository : TransactionTypeRepository<Expense>
 
 interface IncomeRepository : TransactionTypeRepository<Income>
+
+interface TransferRepository : TransactionTypeRepository<Transfer>
 
 interface AccountRepository : JpaRepository<Account, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)

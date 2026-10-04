@@ -722,7 +722,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateTransaction_transferAmount_balancesAdjustedByDifference() {
+    fun patchTransfer_amount_balancesAdjustedByDifference() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
         )
@@ -738,16 +738,19 @@ class TransactionControllerTest(
 
         val occurredAt = tester.getOccurredAt(transfer.id!!)
 
-        val response = tester
-            .updateTransaction(transfer.id!!, "amount" to money(100, "USD"))
+        val response = tester.patch(
+            "patchTransfer",
+            transfer.id!!,
+            "amount" to money(100, "USD"),
+        )
         val updated = response
-            .path("updateTransaction")
+            .path("patchTransfer")
             .entity<Transfer>()
             .get()
 
         assertEquals(transfer.id, updated.id)
         response
-            .path("updateTransaction.occurredAt")
+            .path("patchTransfer.occurredAt")
             .entity<String>()
             .isEqualTo(occurredAt)
         assertEquals(Money(100, Currency.USD), updated.amount)
@@ -762,7 +765,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateTransaction_crossCurrencyTransfer_balancesAdjustedByDifference() {
+    fun patchTransfer_crossCurrency_balancesAdjustedByDifference() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
         )
@@ -779,12 +782,13 @@ class TransactionControllerTest(
         )
 
         val updated = tester
-            .updateTransaction(
+            .patch(
+                "patchTransfer",
                 transfer.id!!,
                 "amount" to money(20, "USD"),
                 "convertedAmount" to money(700, "THB"),
             )
-            .path("updateTransaction")
+            .path("patchTransfer")
             .entity<Transfer>()
             .get()
 
@@ -800,7 +804,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateTransaction_nonPositiveConvertedAmount_returnsError() {
+    fun patchTransfer_nonPositiveConvertedAmount_returnsError() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
         )
@@ -817,7 +821,8 @@ class TransactionControllerTest(
         )
 
         tester
-            .updateTransaction(
+            .patch(
+                "patchTransfer",
                 transfer.id!!,
                 "convertedAmount" to money(0, "THB"),
             )
@@ -950,6 +955,27 @@ class TransactionControllerTest(
 
         tester
             .patch("patchIncome", expense.id!!, "amount" to money(50, "USD"))
+            .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
+
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun patchTransfer_expenseId_returnsNotFoundAndUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        tester
+            .patch(
+                "patchTransfer",
+                expense.id!!,
+                "amount" to money(50, "USD"),
+            )
             .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
 
         assertEquals(

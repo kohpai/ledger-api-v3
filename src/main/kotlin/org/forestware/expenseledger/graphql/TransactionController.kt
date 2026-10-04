@@ -42,6 +42,7 @@ class TransactionController(
     private val categoryRepository: CategoryRepository,
     private val expenseRepository: ExpenseRepository,
     private val incomeRepository: IncomeRepository,
+    private val transferRepository: TransferRepository,
 ) {
     @MutationMapping
     @Transactional
@@ -110,6 +111,20 @@ class TransactionController(
             categoryId,
             description,
         )
+
+    @MutationMapping
+    @Transactional
+    fun patchTransfer(
+        @Argument id: Long,
+        @Argument amount: MoneyInput?,
+        @Argument convertedAmount: MoneyInput?,
+        @Argument categoryId: ArgumentValue<Long>,
+        @Argument description: ArgumentValue<String>,
+    ): Transfer {
+        val transfer = lockTransaction(id, transferRepository)
+        convertedAmount?.let { transfer.convertedAmount = it.toMoney() }
+        return patch(transfer, amount, categoryId, description)
+    }
 
     /** Sets the given fields of [tx], commits and saves it. */
     private fun <T : Transaction> patch(
