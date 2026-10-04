@@ -35,7 +35,7 @@ below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
 | # | Rule | Test |
 |---|---|---|
 | C7 | Same-currency transfer must **not** carry `convertedAmount` | `TransactionTest.createTransfer_sameCurrenciesButWithConvertedAmount_exceptionThrown` |
-| C8 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesButConvertedAmountNotProvided_exceptionThrown` |
+| C8 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown` |
 
 Owner: [[Multi-Currency Transfer]].
 
