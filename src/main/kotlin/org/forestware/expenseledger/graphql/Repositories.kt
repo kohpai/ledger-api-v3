@@ -3,23 +3,31 @@ package org.forestware.expenseledger.graphql
 import jakarta.persistence.LockModeType
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Transaction
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
+import org.springframework.data.repository.NoRepositoryBean
 import java.util.Optional
 
 interface CategoryRepository : JpaRepository<Category, Long> {
     fun findCategoryByName(name: String): Optional<Category>
 }
 
-interface TransactionRepository :
-    JpaRepository<Transaction, Long>,
-    QuerydslPredicateExecutor<Transaction> {
+/** Transactions of type [T]; rows of other types are not found. */
+@NoRepositoryBean
+interface TransactionTypeRepository<T : Transaction> : JpaRepository<T, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    fun findLockedById(id: Long): Optional<Transaction>
+    fun findLockedById(id: Long): Optional<T>
 }
+
+interface TransactionRepository :
+    TransactionTypeRepository<Transaction>,
+    QuerydslPredicateExecutor<Transaction>
+
+interface ExpenseRepository : TransactionTypeRepository<Expense>
 
 interface AccountRepository : JpaRepository<Account, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -660,7 +660,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateTransaction_expenseAmount_balanceAdjustedByDifference() {
+    fun updateExpense_amount_balanceAdjustedByDifference() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
         )
@@ -668,16 +668,19 @@ class TransactionControllerTest(
 
         val occurredAt = tester.getOccurredAt(expense.id!!)
 
-        val response = tester
-            .updateTransaction(expense.id!!, "amount" to money(250, "USD"))
+        val response = tester.update(
+            "updateExpense",
+            expense.id!!,
+            "amount" to money(250, "USD"),
+        )
         val updated = response
-            .path("updateTransaction")
+            .path("updateExpense")
             .entity<Expense>()
             .get()
 
         assertEquals(expense.id, updated.id)
         response
-            .path("updateTransaction.occurredAt")
+            .path("updateExpense.occurredAt")
             .entity<String>()
             .isEqualTo(occurredAt)
         assertEquals(Money(250, Currency.USD), updated.amount)
@@ -916,6 +919,23 @@ class TransactionControllerTest(
                 ErrorType.BAD_REQUEST,
                 ErrorCode.INVALID_TRANSACTION,
             )
+    }
+
+    @Test
+    fun updateExpense_incomeId_returnsNotFoundAndUnchanged() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+        val income = tester.deposit(account.id!!, 200.0, "USD")
+
+        tester
+            .update("updateExpense", income.id!!, "amount" to money(50, "USD"))
+            .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
+
+        assertEquals(
+            Money(700, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
     }
 
     @Test

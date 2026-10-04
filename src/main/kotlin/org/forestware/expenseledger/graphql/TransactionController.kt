@@ -40,11 +40,12 @@ class TransactionController(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val expenseRepository: ExpenseRepository,
 ) {
     @MutationMapping
     @Transactional
     fun deleteTransaction(@Argument id: Long): Long {
-        val tx = lockTransaction(id)
+        val tx = lockTransaction(id, transactionRepository)
         tx.reverse()
         transactionRepository.delete(tx)
         return id
@@ -59,7 +60,7 @@ class TransactionController(
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
     ): Transaction {
-        val tx = lockTransaction(id)
+        val tx = lockTransaction(id, transactionRepository)
         amount?.let { tx.amount = it.toMoney() }
         convertedAmount?.let {
             // TODO: drop the cast once updateTransaction is split per type
@@ -68,6 +69,40 @@ class TransactionController(
             )
             transfer.convertedAmount = it.toMoney()
         }
+        if (!categoryId.isOmitted) {
+            tx.category = getCategory(categoryId.value())
+        }
+        if (!description.isOmitted) {
+            tx.description = description.value()
+        }
+        tx.commit()
+
+        return transactionRepository.save(tx)
+    }
+
+    @MutationMapping
+    @Transactional
+    fun updateExpense(
+        @Argument id: Long,
+        @Argument amount: MoneyInput?,
+        @Argument categoryId: ArgumentValue<Long>,
+        @Argument description: ArgumentValue<String>,
+    ): Expense =
+        update(
+            lockTransaction(id, expenseRepository),
+            amount,
+            categoryId,
+            description,
+        )
+
+    /** Sets the given fields of [tx], commits and saves it. */
+    private fun <T : Transaction> update(
+        tx: T,
+        amount: MoneyInput?,
+        categoryId: ArgumentValue<Long>,
+        description: ArgumentValue<String>,
+    ): T {
+        amount?.let { tx.amount = it.toMoney() }
         if (!categoryId.isOmitted) {
             tx.category = getCategory(categoryId.value())
         }
@@ -197,9 +232,12 @@ class TransactionController(
      * mutations use), then the transaction row. Accounts are loaded first,
      * so the transaction resolves to these locked, up-to-date instances.
      */
-    private fun lockTransaction(id: Long): Transaction {
+    private fun <T : Transaction> lockTransaction(
+        id: Long,
+        repository: TransactionTypeRepository<T>,
+    ): T {
         accountRepository.lockByTransactionId(id)
-        return transactionRepository.findLockedById(id).orElseThrow {
+        return repository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("Transaction $id not found")
         }
     }

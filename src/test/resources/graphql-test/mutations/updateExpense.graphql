@@ -1,0 +1,22 @@
+mutation updateExpense($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
+    updateExpense(
+        id: $id,
+        amount: $amount,
+        categoryId: $categoryId,
+        description: $description
+    ) {
+        id
+        amount { amount currency }
+        category {
+            id
+            name
+        }
+        description
+        occurredAt
+        from {
+            id
+            name
+            balance { amount currency }
+        }
+    }
+}

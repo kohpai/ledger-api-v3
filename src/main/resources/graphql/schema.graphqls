@@ -19,6 +19,7 @@ type Mutation {
     transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String): Transfer
     deleteTransaction(id: ID!): ID!
     updateTransaction(id: ID!, amount: MoneyInput, convertedAmount: MoneyInput, categoryId: ID, description: String): Transaction!
+    updateExpense(id: ID!, amount: MoneyInput, categoryId: ID, description: String): Expense!
 }
 
 enum Currency {
