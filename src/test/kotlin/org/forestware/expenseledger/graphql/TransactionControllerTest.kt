@@ -836,14 +836,12 @@ class TransactionControllerTest(
 
     @ParameterizedTest
     @EnumSource(TransactionType::class)
-    fun updateTransaction_omittedArguments_fieldsUnchanged(
-        type: TransactionType,
-    ) {
+    fun patch_omittedArguments_fieldsUnchanged(type: TransactionType) {
         val (tx, category) = createTransaction(type)
 
         val updated = tester
-            .updateTransaction(tx.id!!, "amount" to money(50, "USD"))
-            .path("updateTransaction")
+            .patch(type.mutation, tx.id!!, "amount" to money(50, "USD"))
+            .path(type.mutation)
             .entity<Map<String, Any?>>()
             .get()
 
@@ -856,18 +854,17 @@ class TransactionControllerTest(
 
     @ParameterizedTest
     @EnumSource(TransactionType::class)
-    fun updateTransaction_nullCategoryAndDescription_cleared(
-        type: TransactionType,
-    ) {
+    fun patch_nullCategoryAndDescription_cleared(type: TransactionType) {
         val (tx) = createTransaction(type)
 
         val updated = tester
-            .updateTransaction(
+            .patch(
+                type.mutation,
                 tx.id!!,
                 "categoryId" to null,
                 "description" to null,
             )
-            .path("updateTransaction")
+            .path(type.mutation)
             .entity<Map<String, Any?>>()
             .get()
 
@@ -880,13 +877,13 @@ class TransactionControllerTest(
 
     @ParameterizedTest
     @EnumSource(TransactionType::class)
-    fun updateTransaction_differentCurrency_returnsErrorAndUnchanged(
+    fun patch_differentCurrency_returnsErrorAndUnchanged(
         type: TransactionType,
     ) {
         val (tx) = createTransaction(type)
 
         tester
-            .updateTransaction(tx.id!!, "amount" to money(50, "JPY"))
+            .patch(type.mutation, tx.id!!, "amount" to money(50, "JPY"))
             .assertError(ErrorType.BAD_REQUEST, ErrorCode.CURRENCY_MISMATCH)
 
         assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
@@ -894,14 +891,18 @@ class TransactionControllerTest(
 
     @ParameterizedTest
     @EnumSource(TransactionType::class)
-    fun updateTransaction_nonPositiveAmount_returnsErrorAndUnchanged(
+    fun patch_nonPositiveAmount_returnsErrorAndUnchanged(
         type: TransactionType,
     ) {
         val (tx) = createTransaction(type)
 
         listOf(0, -5).forEach { amount ->
             tester
-                .updateTransaction(tx.id!!, "amount" to money(amount, "USD"))
+                .patch(
+                    type.mutation,
+                    tx.id!!,
+                    "amount" to money(amount, "USD"),
+                )
                 .assertError(
                     ErrorType.BAD_REQUEST,
                     ErrorCode.NON_POSITIVE_AMOUNT,
@@ -909,24 +910,6 @@ class TransactionControllerTest(
         }
 
         assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
-    }
-
-    @ParameterizedTest
-    @EnumSource(TransactionType::class, names = ["EXPENSE", "INCOME"])
-    fun updateTransaction_convertedAmountOnNonTransfer_returnsError(
-        type: TransactionType,
-    ) {
-        val (tx) = createTransaction(type)
-
-        tester
-            .updateTransaction(
-                tx.id!!,
-                "convertedAmount" to money(50, "USD"),
-            )
-            .assertError(
-                ErrorType.BAD_REQUEST,
-                ErrorCode.INVALID_TRANSACTION,
-            )
     }
 
     @Test
@@ -984,12 +967,16 @@ class TransactionControllerTest(
         )
     }
 
-    @Test
-    fun updateTransaction_nonExistingId_returnsError() {
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun patch_nonExistingId_returnsError(type: TransactionType) {
         tester
-            .updateTransaction(999999, "amount" to money(50, "USD"))
+            .patch(type.mutation, 999999, "amount" to money(50, "USD"))
             .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
     }
+
+    private val TransactionType.mutation
+        get() = "patch" + name.lowercase().replaceFirstChar(Char::titlecase)
 
     /**
      * Creates a 100 USD transaction of [type] with category

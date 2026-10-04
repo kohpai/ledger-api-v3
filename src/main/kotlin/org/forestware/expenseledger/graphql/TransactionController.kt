@@ -12,7 +12,6 @@ import org.forestware.expenseledger.domain.transaction.QIncome
 import org.forestware.expenseledger.domain.transaction.QTransaction
 import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
-import org.forestware.expenseledger.domain.transaction.TransactionException
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.ArgumentValue
@@ -51,35 +50,6 @@ class TransactionController(
         tx.reverse()
         transactionRepository.delete(tx)
         return id
-    }
-
-    @MutationMapping
-    @Transactional
-    fun updateTransaction(
-        @Argument id: Long,
-        @Argument amount: MoneyInput?,
-        @Argument convertedAmount: MoneyInput?,
-        @Argument categoryId: ArgumentValue<Long>,
-        @Argument description: ArgumentValue<String>,
-    ): Transaction {
-        val tx = lockTransaction(id, transactionRepository)
-        amount?.let { tx.amount = it.toMoney() }
-        convertedAmount?.let {
-            // TODO: drop the cast once updateTransaction is split per type
-            val transfer = tx as? Transfer ?: throw TransactionException(
-                "convertedAmount only applies to a Transfer",
-            )
-            transfer.convertedAmount = it.toMoney()
-        }
-        if (!categoryId.isOmitted) {
-            tx.category = getCategory(categoryId.value())
-        }
-        if (!description.isOmitted) {
-            tx.description = description.value()
-        }
-        tx.commit()
-
-        return transactionRepository.save(tx)
     }
 
     @MutationMapping

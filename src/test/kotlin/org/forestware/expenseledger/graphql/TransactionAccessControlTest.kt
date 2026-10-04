@@ -55,14 +55,14 @@ class TransactionAccessControlTest(
     }
 
     @Test
-    fun updateTransaction_otherUsersTransaction_returnsNotFound() {
+    fun patchExpense_otherUsersTransaction_returnsNotFound() {
         val account1 = tester1.createAccount(
             Account("Account User 1", Money(1000, Currency.USD)),
         )
         val expense1 = tester1.withdraw(account1.id!!, 100.0, "USD")
 
         tester2
-            .updateTransaction(expense1.id!!, "amount" to money(1, "USD"))
+            .patch("patchExpense", expense1.id!!, "amount" to money(1, "USD"))
             .assertNotFound()
 
         assertEquals(
@@ -72,7 +72,7 @@ class TransactionAccessControlTest(
     }
 
     @Test
-    fun updateTransaction_otherUsersCategory_returnsNotFound() {
+    fun patchExpense_otherUsersCategory_returnsNotFound() {
         val category1 = tester1.createCategory("Category User 1")
         val account2 = tester2.createAccount(
             Account("Account User 2", Money(1000, Currency.USD)),
@@ -80,7 +80,7 @@ class TransactionAccessControlTest(
         val expense2 = tester2.withdraw(account2.id!!, 100.0, "USD")
 
         tester2
-            .updateTransaction(expense2.id!!, "categoryId" to category1.id)
+            .patch("patchExpense", expense2.id!!, "categoryId" to category1.id)
             .assertNotFound()
     }
 

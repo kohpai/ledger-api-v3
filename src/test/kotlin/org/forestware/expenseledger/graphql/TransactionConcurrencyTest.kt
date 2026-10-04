@@ -43,7 +43,7 @@ class TransactionConcurrencyTest(
     }
 
     @Test
-    fun updateTransaction_concurrentWithWithdrawsAndUpdates_noLostUpdates() {
+    fun patchExpense_concurrentWithWithdrawsAndUpdates_noLostUpdates() {
         val account = tester.createAccount(
             Account("Account", Money(10000, Currency.USD)),
         )
@@ -55,11 +55,12 @@ class TransactionConcurrencyTest(
                 Callable { tester.withdraw(account.id!!, 1.0, "USD") },
                 Callable {
                     tester
-                        .updateTransaction(
+                        .patch(
+                            "patchExpense",
                             expense.id!!,
                             "amount" to money(100 + i, "USD"),
                         )
-                        .path("updateTransaction.id")
+                        .path("patchExpense.id")
                         .hasValue()
                 },
             )
