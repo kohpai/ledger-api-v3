@@ -14,6 +14,8 @@ import jakarta.persistence.Id
 import jakarta.persistence.Inheritance
 import jakarta.persistence.InheritanceType
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.PostLoad
+import jakarta.persistence.Transient
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
@@ -30,6 +32,10 @@ abstract class Transaction(
     category: Category = DefaultCategories.NONE,
     description: String? = null,
 ) {
+    /** Whether balances reflect this transaction. Loaded ones always do. */
+    @Transient
+    private var committed = false
+
     @Embedded
     @AttributeOverrides(
         AttributeOverride(name = "amount", column = Column(name = "amount")),
@@ -59,11 +65,32 @@ abstract class Transaction(
     @Column(name = "occurred_at")
     val occurredAt: Instant = Instant.now()
 
-    /** Applies the movement to balances. Called at the end of `init`. */
-    protected abstract fun execute()
+    @PostLoad
+    private fun markCommitted() {
+        committed = true
+    }
 
-    /** Reverses the movement. Used before deleting the transaction. */
-    abstract fun reverse()
+    /** Applies the movement to balances. Does nothing if already applied. */
+    fun commit() {
+        if (committed) {
+            return
+        }
+        commitImpl()
+        committed = true
+    }
+
+    /** Undoes the movement before deleting. Does nothing if not applied. */
+    fun reverse() {
+        if (!committed) {
+            return
+        }
+        reverseImpl()
+        committed = false
+    }
+
+    protected abstract fun commitImpl()
+
+    protected abstract fun reverseImpl()
 
     /**
      * Validates the new values, then shifts balances by the difference.
@@ -84,7 +111,7 @@ abstract class Transaction(
     protected fun reapply(change: () -> Unit) {
         reverse()
         change()
-        execute()
+        commit()
     }
 }
 

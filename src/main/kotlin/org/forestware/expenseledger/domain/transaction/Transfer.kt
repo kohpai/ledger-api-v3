@@ -41,7 +41,6 @@ class Transfer(
 
     init {
         requireValid(amount, convertedAmount)
-        execute()
     }
 
     override fun amend(
@@ -88,12 +87,12 @@ class Transfer(
         }
     }
 
-    override fun execute() {
+    override fun commitImpl() {
         from.withdraw(amount)
         to.deposit(convertedAmount ?: amount)
     }
 
-    override fun reverse() {
+    override fun reverseImpl() {
         to.withdraw(convertedAmount ?: amount)
         from.deposit(amount)
     }

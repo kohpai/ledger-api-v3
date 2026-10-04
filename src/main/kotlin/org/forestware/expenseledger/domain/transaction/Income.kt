@@ -19,7 +19,6 @@ class Income(
 ) : Transaction(amount, category, description) {
     init {
         requireCurrency(to.balance.currency, amount)
-        execute()
     }
 
     override fun amend(
@@ -42,11 +41,11 @@ class Income(
         }
     }
 
-    override fun execute() {
+    override fun commitImpl() {
         to.deposit(amount)
     }
 
-    override fun reverse() {
+    override fun reverseImpl() {
         to.withdraw(amount)
     }
 }

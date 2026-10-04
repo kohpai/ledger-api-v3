@@ -13,17 +13,61 @@ import kotlin.test.assertNotNull
 
 class IncomeTest {
     @Test
-    fun create_income_accountBalanceIncreased() {
+    fun create_income_accountBalanceUnchanged() {
         val account = Account("Test Account", Money(50, Currency.JPY))
 
         val income = Income(Money(100, Currency.JPY), account)
 
-        assertEquals(Money(150, Currency.JPY), account.balance)
+        assertEquals(Money(50, Currency.JPY), account.balance)
         assertNotNull(income.occurredAt)
     }
 
     @Test
-    fun reverse_recordedIncome_accountBalanceRestored() {
+    fun commit_income_accountBalanceIncreased() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+
+        income.commit()
+
+        assertEquals(Money(150, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun commit_committedIncome_appliedOnce() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+
+        income.commit()
+
+        assertEquals(Money(150, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun reverse_committedIncome_accountBalanceRestored() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+
+        income.reverse()
+
+        assertEquals(Money(50, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun reverse_reversedIncome_reversedOnce() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+        income.reverse()
+
+        income.reverse()
+
+        assertEquals(Money(50, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun reverse_uncommittedIncome_accountBalanceUnchanged() {
         val account = Account("Test Account", Money(50, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
 
@@ -36,6 +80,7 @@ class IncomeTest {
     fun amend_recordedIncome_accountBalanceAdjustedByDifference() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
         val occurredAt = income.occurredAt
         val category = Category("Other")
 
@@ -53,6 +98,7 @@ class IncomeTest {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val category = Category("Other")
         val income = Income(Money(100, Currency.JPY), account, category, "Kept")
+        income.commit()
 
         income.amend(amount = Money(250, Currency.JPY))
 
@@ -64,6 +110,7 @@ class IncomeTest {
     fun amend_differentCurrency_exceptionThrownAndBalanceUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
 
         assertThrows<CurrencyMismatchException> {
             income.amend(Money(250, Currency.USD))
@@ -79,6 +126,7 @@ class IncomeTest {
     ) {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
 
         assertThrows<NonPositiveAmountException> {
             income.amend(Money(amount, Currency.JPY))
@@ -91,6 +139,7 @@ class IncomeTest {
     fun amend_convertedAmount_exceptionThrownAndBalanceUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
 
         assertThrows<TransactionException> {
             income.amend(convertedAmount = Money(250, Currency.JPY))

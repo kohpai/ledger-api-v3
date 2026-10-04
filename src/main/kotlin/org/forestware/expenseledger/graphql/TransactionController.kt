@@ -118,6 +118,8 @@ class TransactionController(
             description,
         )
 
+        expense.commit()
+
         return transactionRepository.save(expense)
     }
 
@@ -139,6 +141,8 @@ class TransactionController(
             category,
             description,
         )
+
+        income.commit()
 
         return transactionRepository.save(income)
     }
@@ -176,6 +180,8 @@ class TransactionController(
             category,
             description,
         )
+
+        transfer.commit()
 
         return transactionRepository.save(transfer)
     }
