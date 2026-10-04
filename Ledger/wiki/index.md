@@ -41,7 +41,7 @@ documents live in `raw/` (not listed here).
 |---|---|---|
 | [[Ubiquitous Language]] | Glossary; the words the domain uses | draft |
 | [[Invariants]] | Consolidated list of rules the model guarantees | draft |
-| [[Transaction Lifecycle]] | How recording and deleting a transaction touch balances | draft |
+| [[Transaction Lifecycle]] | How recording, patching and deleting a transaction touch balances | draft |
 | [[Multi-Currency Transfer]] | When a transfer must / must not carry a converted amount | draft |
 | [[Tenant Isolation]] | How Postgres RLS scopes every query to one user | draft |
 | [[Model vs Code]] | Where design and implementation diverge; compare vs the author's original model | draft |

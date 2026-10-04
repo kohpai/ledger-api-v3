@@ -44,9 +44,12 @@ Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]]
 
 ## GraphQL surface
 
-Mutation `withdraw(fromAccountId, amount, categoryId)` → `Expense`
-(`TransactionController.kt:77`). Constructs the `Expense` (which applies it),
-persists.
+Mutation `withdraw(fromAccountId, amount, categoryId, description)` →
+`Expense` (`TransactionController.kt:141`). Constructs the `Expense`,
+commits and persists it.
+
+Mutation `patchExpense(id, amount, categoryId, description)` → `Expense`
+(`TransactionController.kt:57`). See [[Transaction Lifecycle]].
 
 ## Relationships
 

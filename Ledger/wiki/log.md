@@ -240,3 +240,14 @@ Pages touched: [[_schema]], [[README]], [[index]], [[Transaction]],
 [[Transaction Lifecycle]], [[Invariants]], [[Account]], [[Money]],
 [[Tenant Isolation]], [[Domain Model Overview]], [[Expense]], [[Transfer]],
 [[Ubiquitous Language]], [[Open Questions]], [[Model vs Code]].
+
+## [2026-10-05] ingest | updateTransaction split into per-type patch mutations
+
+`updateTransaction` replaced by `patchExpense` / `patchIncome` /
+`patchTransfer`, each returning its own type. `convertedAmount` exists only
+on `patchTransfer`, so the `as? Transfer` cast is gone. Rows load through
+per-type `TransactionTypeRepository<T>`; a wrong-type ID is not found.
+`patch*` because omitted fields stay unchanged.
+
+Pages touched: [[Transaction Lifecycle]], [[Expense]], [[Income]],
+[[Transfer]].

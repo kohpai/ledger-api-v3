@@ -57,7 +57,11 @@ No check that `from != to`. See open questions.
 ## GraphQL surface
 
 Mutation `transfer(fromAccountId, toAccountId, amount, convertedAmount,
-categoryId)` → `Transfer` (`TransactionController.kt:127`).
+categoryId, description)` → `Transfer` (`TransactionController.kt:189`).
+
+Mutation `patchTransfer(id, amount, convertedAmount, categoryId,
+description)` → `Transfer` (`TransactionController.kt:87`). See
+[[Transaction Lifecycle]].
 
 ## Relationships
 

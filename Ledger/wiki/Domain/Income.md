@@ -41,9 +41,12 @@ Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]]
 
 ## GraphQL surface
 
-Mutation `deposit(toAccountId, amount, categoryId)` → `Income`
-(`TransactionController.kt:102`). Constructs the `Income` (which applies it),
-persists.
+Mutation `deposit(toAccountId, amount, categoryId, description)` →
+`Income` (`TransactionController.kt:165`). Constructs the `Income`,
+commits and persists it.
+
+Mutation `patchIncome(id, amount, categoryId, description)` → `Income`
+(`TransactionController.kt:72`). See [[Transaction Lifecycle]].
 
 ## Relationships
 

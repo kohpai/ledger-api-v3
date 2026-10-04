@@ -6,6 +6,7 @@ tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/TransactionController.kt
+  - src/main/kotlin/org/forestware/expenseledger/graphql/Repositories.kt
 ---
 
 # Transaction Lifecycle
@@ -66,11 +67,15 @@ return id
 
 No record of the reversal survives (see Rationale).
 
-`updateTransaction(id, …)` locks the accounts and then the row (W1). It
-sets each given field and calls `tx.commit()`. `id` and `occurredAt` stay
-the same. `convertedAmount` is set through a temporary `as? Transfer` cast
-until the mutation is split per type (it breaks the no-`is`-checks rule
-until then).
+`patchExpense` / `patchIncome` / `patchTransfer(id, …)` lock the accounts
+and then the row (W1). Each sets the given fields and calls `tx.commit()`.
+`id` and `occurredAt` stay the same. Only `patchTransfer` takes
+`convertedAmount`. Each returns its own type
+(`TransactionController.kt:57`).
+
+The row is loaded through a per-type repository
+(`TransactionTypeRepository<T>`, `Repositories.kt:23`), so an ID of
+another type is `RESOURCE_NOT_FOUND`.
 
 Arguments: omitted = unchanged. Explicit `null` on `categoryId` resets to
 the "None" [[Category]]; on `description` it clears it. `null` on `amount` /
@@ -102,6 +107,11 @@ Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
   deserializing an entity (e.g. Jackson in tests) never moves balances.
 - **`committed` is not persisted.** A stored row has always moved its money,
   so `@PostLoad` can set it.
+- **One patch mutation per type.** Each type has its own fields
+  (`convertedAmount` exists only on [[Transfer]]), so the schema rejects
+  a field that doesn't apply, and the controller needs no type checks.
+  They are named `patch*`, not `update*`, because omitted fields stay
+  unchanged: a partial update, not a replacement.
 - **Edit in place, not delete + re-create.** Re-creating would change `id`
   and `occurredAt`.
 - **`occurredAt`** names when the money moved, not when it was entered,
