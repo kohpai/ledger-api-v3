@@ -63,7 +63,7 @@ class TransactionTest {
     }
 
     @Test
-    fun createTransfer_differentCurrenciesButConvertedAmountNotProvided_exceptionThrown() {
+    fun createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown() {
         val amount = Money(100, Currency.USD)
 
         assertThrows(TransferException::class.java) {

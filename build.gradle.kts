@@ -83,6 +83,12 @@ kotlin {
     }
 }
 
+ktlint {
+    filter {
+        exclude { it.file.path.contains("/build/generated/") }
+    }
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")

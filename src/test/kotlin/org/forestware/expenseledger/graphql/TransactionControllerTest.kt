@@ -794,7 +794,7 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun updateTransaction_crossCurrencyNonPositiveConvertedAmount_returnsError() {
+    fun updateTransaction_nonPositiveConvertedAmount_returnsError() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
         )
