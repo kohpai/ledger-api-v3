@@ -36,7 +36,10 @@ abstract class Transaction(
     @Transient
     private var committed = false
 
-    /** The committed version, kept from the first edit until [commit]. */
+    /**
+     * The committed version, taken on the first edit after a commit and kept
+     * until [commit] or [reverse]. Null while nothing is applied.
+     */
     @Transient
     private var snapshot: Transaction? = null
 
