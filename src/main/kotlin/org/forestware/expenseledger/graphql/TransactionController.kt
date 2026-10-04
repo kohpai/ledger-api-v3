@@ -41,6 +41,7 @@ class TransactionController(
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
     private val expenseRepository: ExpenseRepository,
+    private val incomeRepository: IncomeRepository,
 ) {
     @MutationMapping
     @Transactional
@@ -90,6 +91,21 @@ class TransactionController(
     ): Expense =
         update(
             lockTransaction(id, expenseRepository),
+            amount,
+            categoryId,
+            description,
+        )
+
+    @MutationMapping
+    @Transactional
+    fun updateIncome(
+        @Argument id: Long,
+        @Argument amount: MoneyInput?,
+        @Argument categoryId: ArgumentValue<Long>,
+        @Argument description: ArgumentValue<String>,
+    ): Income =
+        update(
+            lockTransaction(id, incomeRepository),
             amount,
             categoryId,
             description,
