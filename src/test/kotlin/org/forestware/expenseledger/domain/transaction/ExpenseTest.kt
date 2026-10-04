@@ -77,14 +77,17 @@ class ExpenseTest {
     }
 
     @Test
-    fun amend_recordedExpense_accountBalanceAdjustedByDifference() {
+    fun commit_editedExpense_accountBalanceAdjustedByDifference() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
         val occurredAt = expense.occurredAt
         val category = Category("Other")
+        expense.amount = Money(250, Currency.JPY)
+        expense.category = category
+        expense.description = "Edited"
 
-        expense.amend(Money(250, Currency.JPY), category, "Edited")
+        expense.commit()
 
         assertEquals(Money(750, Currency.JPY), account.balance)
         assertEquals(Money(250, Currency.JPY), expense.amount)
@@ -94,56 +97,68 @@ class ExpenseTest {
     }
 
     @Test
-    fun amend_omittedArguments_fieldsUnchanged() {
+    fun setAmount_committedExpense_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
-        val category = Category("Other")
-        val expense = Expense(Money(100, Currency.JPY), account, category, "Kept")
+        val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
 
-        expense.amend(amount = Money(250, Currency.JPY))
+        expense.amount = Money(250, Currency.JPY)
 
-        assertEquals(category, expense.category)
-        assertEquals("Kept", expense.description)
+        assertEquals(Money(900, Currency.JPY), account.balance)
     }
 
     @Test
-    fun amend_differentCurrency_exceptionThrownAndBalanceUnchanged() {
+    fun commit_editedTwiceExpense_accountBalanceAdjustedOnce() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.commit()
+        expense.amount = Money(250, Currency.JPY)
+        expense.amount = Money(300, Currency.JPY)
+
+        expense.commit()
+
+        assertEquals(Money(700, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun reverse_editedExpense_committedVersionReversed() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.commit()
+        expense.amount = Money(250, Currency.JPY)
+
+        expense.reverse()
+
+        assertEquals(Money(1000, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun setAmount_differentCurrency_exceptionThrownAndUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
 
         assertThrows<CurrencyMismatchException> {
-            expense.amend(Money(250, Currency.USD))
+            expense.amount = Money(250, Currency.USD)
         }
+        expense.commit()
+
         assertEquals(Money(900, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), expense.amount)
     }
 
     @ParameterizedTest
     @ValueSource(ints = [0, -100])
-    fun amend_nonPositiveAmount_exceptionThrownAndBalanceUnchanged(
-        amount: Int,
-    ) {
+    fun setAmount_nonPositiveAmount_exceptionThrownAndUnchanged(amount: Int) {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
 
         assertThrows<NonPositiveAmountException> {
-            expense.amend(Money(amount, Currency.JPY))
+            expense.amount = Money(amount, Currency.JPY)
         }
-        assertEquals(Money(900, Currency.JPY), account.balance)
-        assertEquals(Money(100, Currency.JPY), expense.amount)
-    }
-
-    @Test
-    fun amend_convertedAmount_exceptionThrownAndBalanceUnchanged() {
-        val account = Account("Test Account", Money(1000, Currency.JPY))
-        val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
 
-        assertThrows<TransactionException> {
-            expense.amend(convertedAmount = Money(250, Currency.JPY))
-        }
         assertEquals(Money(900, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), expense.amount)
     }

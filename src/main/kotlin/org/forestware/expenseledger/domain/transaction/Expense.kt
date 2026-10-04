@@ -18,27 +18,11 @@ class Expense(
     description: String? = null,
 ) : Transaction(amount, category, description) {
     init {
-        requireCurrency(from.balance.currency, amount)
+        requireValidAmount(amount)
     }
 
-    override fun amend(
-        amount: Money,
-        category: Category,
-        description: String?,
-        convertedAmount: Money?,
-    ) {
-        if (convertedAmount != null) {
-            throw TransactionException(
-                "convertedAmount only applies to a Transfer",
-            )
-        }
-        requirePositive(amount)
+    override fun requireValidAmount(amount: Money) {
         requireCurrency(from.balance.currency, amount)
-        reapply {
-            this.amount = amount
-            this.category = category
-            this.description = description
-        }
     }
 
     override fun commitImpl() {

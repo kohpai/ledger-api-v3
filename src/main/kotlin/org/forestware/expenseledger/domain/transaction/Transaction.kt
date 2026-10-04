@@ -31,10 +31,14 @@ abstract class Transaction(
     amount: Money,
     category: Category = DefaultCategories.NONE,
     description: String? = null,
-) {
+) : Cloneable {
     /** Whether balances reflect this transaction. Loaded ones always do. */
     @Transient
     private var committed = false
+
+    /** The committed version, kept from the first edit until [commit]. */
+    @Transient
+    private var snapshot: Transaction? = null
 
     @Embedded
     @AttributeOverrides(
@@ -45,14 +49,17 @@ abstract class Transaction(
         ),
     )
     var amount: Money = requirePositive(amount)
-        protected set
+        set(value) {
+            requireValidAmount(requirePositive(value))
+            edit { field = value }
+        }
 
     @ManyToOne
     var category: Category = category
-        protected set
+        set(value) = edit { field = value }
 
     var description: String? = description
-        protected set
+        set(value) = edit { field = value }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -70,49 +77,52 @@ abstract class Transaction(
         committed = true
     }
 
-    /** Applies the movement to balances. Does nothing if already applied. */
+    /**
+     * Applies the movement to balances, replacing the committed version's.
+     * Does nothing if already applied.
+     */
     fun commit() {
         if (committed) {
             return
         }
+        snapshot?.reverseImpl()
+        snapshot = null
         commitImpl()
         committed = true
     }
 
-    /** Undoes the movement before deleting. Does nothing if not applied. */
+    /** Undoes the committed version's movement, e.g. before deleting. */
     fun reverse() {
-        if (!committed) {
-            return
+        if (committed) {
+            reverseImpl()
+        } else {
+            snapshot?.reverseImpl()
         }
-        reverseImpl()
+        snapshot = null
         committed = false
     }
+
+    /**
+     * Applies [assign] to a field, snapshotting the committed version first
+     * so [commit] and [reverse] can undo its movement.
+     */
+    protected fun edit(assign: () -> Unit) {
+        if (committed) {
+            snapshot = clone()
+            committed = false
+        }
+        assign()
+    }
+
+    /** Throws if [amount] doesn't fit this transaction's accounts. */
+    protected abstract fun requireValidAmount(amount: Money)
 
     protected abstract fun commitImpl()
 
     protected abstract fun reverseImpl()
 
-    /**
-     * Validates the new values, then shifts balances by the difference.
-     * A null [convertedAmount] keeps the current one; only a [Transfer]
-     * accepts a non-null one.
-     */
-    abstract fun amend(
-        amount: Money = this.amount,
-        category: Category = this.category,
-        description: String? = this.description,
-        convertedAmount: Money? = null,
-    )
-
-    /**
-     * Reverses the movement, applies [change] to the fields, then re-applies
-     * the movement, so balances shift by the difference.
-     */
-    protected fun reapply(change: () -> Unit) {
-        reverse()
-        change()
-        commit()
-    }
+    override fun clone(): Transaction =
+        super.clone() as Transaction
 }
 
 fun requirePositive(amount: Money): Money {

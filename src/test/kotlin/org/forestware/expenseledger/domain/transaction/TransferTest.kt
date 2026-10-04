@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class TransferTest {
     @Test
@@ -148,19 +149,22 @@ class TransferTest {
     }
 
     @Test
-    fun amend_recordedTransfer_accountsAdjustedByDifference() {
+    fun commit_editedTransfer_accountsAdjustedByDifference() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
-        val transfer = Transfer(Money(100, Currency.USD), fromAccount, toAccount)
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
         transfer.commit()
         val occurredAt = transfer.occurredAt
         val category = Category("Other")
+        transfer.amount = Money(250, Currency.USD)
+        transfer.category = category
+        transfer.description = "Edited"
 
-        transfer.amend(
-            Money(250, Currency.USD),
-            category = category,
-            description = "Edited",
-        )
+        transfer.commit()
 
         assertEquals(Money(750, Currency.USD), fromAccount.balance)
         assertEquals(Money(750, Currency.USD), toAccount.balance)
@@ -171,29 +175,7 @@ class TransferTest {
     }
 
     @Test
-    fun amend_omittedArguments_fieldsUnchanged() {
-        val fromAccount = Account("Source", Money(1000, Currency.USD))
-        val toAccount = Account("Destination", Money(0, Currency.THB))
-        val category = Category("Other")
-        val transfer = Transfer(
-            Money(10, Currency.USD),
-            fromAccount,
-            toAccount,
-            Money(350, Currency.THB),
-            category,
-            "Kept",
-        )
-        transfer.commit()
-
-        transfer.amend(amount = Money(20, Currency.USD))
-
-        assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
-        assertEquals(category, transfer.category)
-        assertEquals("Kept", transfer.description)
-    }
-
-    @Test
-    fun amend_recordedTransferCrossCurrency_accountsAdjustedByDifference() {
+    fun commit_editedTransferCrossCurrency_accountsAdjustedByDifference() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(0, Currency.THB))
         val transfer = Transfer(
@@ -203,11 +185,10 @@ class TransferTest {
             Money(350, Currency.THB),
         )
         transfer.commit()
+        transfer.amount = Money(20, Currency.USD)
+        transfer.convertedAmount = Money(700, Currency.THB)
 
-        transfer.amend(
-            Money(20, Currency.USD),
-            convertedAmount = Money(700, Currency.THB),
-        )
+        transfer.commit()
 
         assertEquals(Money(980, Currency.USD), fromAccount.balance)
         assertEquals(Money(700, Currency.THB), toAccount.balance)
@@ -215,55 +196,148 @@ class TransferTest {
     }
 
     @Test
-    fun amend_differentCurrency_exceptionThrownAndBalancesUnchanged() {
+    fun setAmount_committedTransfer_balancesUnchangedUntilCommit() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
-        val transfer = Transfer(Money(100, Currency.USD), fromAccount, toAccount)
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+
+        transfer.amount = Money(250, Currency.USD)
+
+        assertEquals(Money(900, Currency.USD), fromAccount.balance)
+        assertEquals(Money(600, Currency.USD), toAccount.balance)
+    }
+
+    @Test
+    fun commit_editedTwiceTransfer_accountsAdjustedOnce() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        transfer.amount = Money(250, Currency.USD)
+        transfer.amount = Money(300, Currency.USD)
+
+        transfer.commit()
+
+        assertEquals(Money(700, Currency.USD), fromAccount.balance)
+        assertEquals(Money(800, Currency.USD), toAccount.balance)
+    }
+
+    @Test
+    fun reverse_editedTransfer_committedVersionReversed() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        transfer.amount = Money(250, Currency.USD)
+
+        transfer.reverse()
+
+        assertEquals(Money(1000, Currency.USD), fromAccount.balance)
+        assertEquals(Money(500, Currency.USD), toAccount.balance)
+    }
+
+    @Test
+    fun setAmount_differentCurrency_exceptionThrownAndUnchanged() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
         transfer.commit()
 
         assertThrows<CurrencyMismatchException> {
-            transfer.amend(Money(250, Currency.JPY))
+            transfer.amount = Money(250, Currency.JPY)
         }
+        transfer.commit()
+
+        assertEquals(Money(900, Currency.USD), fromAccount.balance)
+        assertEquals(Money(600, Currency.USD), toAccount.balance)
+        assertEquals(Money(100, Currency.USD), transfer.amount)
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -100])
+    fun setAmount_nonPositiveAmount_exceptionThrownAndUnchanged(amount: Int) {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+
+        assertThrows<NonPositiveAmountException> {
+            transfer.amount = Money(amount, Currency.USD)
+        }
+        transfer.commit()
+
         assertEquals(Money(900, Currency.USD), fromAccount.balance)
         assertEquals(Money(600, Currency.USD), toAccount.balance)
         assertEquals(Money(100, Currency.USD), transfer.amount)
     }
 
     @Test
-    fun amend_convertedAmountOnSameCurrency_exceptionThrown() {
+    fun setConvertedAmount_sameCurrency_exceptionThrownAndUnchanged() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
-        val transfer = Transfer(Money(100, Currency.USD), fromAccount, toAccount)
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
         transfer.commit()
 
         assertThrows<TransferException> {
-            transfer.amend(convertedAmount = Money(100, Currency.USD))
+            transfer.convertedAmount = Money(100, Currency.USD)
         }
-        assertEquals(Money(900, Currency.USD), fromAccount.balance)
-        assertEquals(Money(600, Currency.USD), toAccount.balance)
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = [0, -100])
-    fun amend_nonPositiveAmount_exceptionThrownAndBalancesUnchanged(
-        amount: Int,
-    ) {
-        val fromAccount = Account("Source", Money(1000, Currency.USD))
-        val toAccount = Account("Destination", Money(500, Currency.USD))
-        val transfer = Transfer(Money(100, Currency.USD), fromAccount, toAccount)
         transfer.commit()
 
-        assertThrows<NonPositiveAmountException> {
-            transfer.amend(Money(amount, Currency.USD))
-        }
         assertEquals(Money(900, Currency.USD), fromAccount.balance)
         assertEquals(Money(600, Currency.USD), toAccount.balance)
-        assertEquals(Money(100, Currency.USD), transfer.amount)
+        assertNull(transfer.convertedAmount)
+    }
+
+    @Test
+    fun setConvertedAmount_nullOnCrossCurrency_exceptionThrownAndUnchanged() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(0, Currency.THB))
+        val transfer = Transfer(
+            Money(10, Currency.USD),
+            fromAccount,
+            toAccount,
+            Money(350, Currency.THB),
+        )
+        transfer.commit()
+
+        assertThrows<TransferException> {
+            transfer.convertedAmount = null
+        }
+        transfer.commit()
+
+        assertEquals(Money(990, Currency.USD), fromAccount.balance)
+        assertEquals(Money(350, Currency.THB), toAccount.balance)
+        assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
     }
 
     @ParameterizedTest
     @ValueSource(ints = [0, -100])
-    fun amend_nonPositiveConvertedAmount_exceptionThrown(
+    fun setConvertedAmount_nonPositive_exceptionThrownAndUnchanged(
         convertedAmount: Int,
     ) {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
@@ -277,8 +351,12 @@ class TransferTest {
         transfer.commit()
 
         assertThrows<NonPositiveAmountException> {
-            transfer.amend(convertedAmount = Money(convertedAmount, Currency.THB))
+            transfer.convertedAmount = Money(convertedAmount, Currency.THB)
         }
+        transfer.commit()
+
+        assertEquals(Money(990, Currency.USD), fromAccount.balance)
         assertEquals(Money(350, Currency.THB), toAccount.balance)
+        assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
     }
 }

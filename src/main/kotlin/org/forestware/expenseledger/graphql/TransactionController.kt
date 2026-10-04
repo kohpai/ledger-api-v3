@@ -12,6 +12,7 @@ import org.forestware.expenseledger.domain.transaction.QIncome
 import org.forestware.expenseledger.domain.transaction.QTransaction
 import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
+import org.forestware.expenseledger.domain.transaction.TransactionException
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.ArgumentValue
@@ -59,21 +60,21 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
     ): Transaction {
         val tx = lockTransaction(id)
-        val category =
-            if (categoryId.isOmitted) {
-                tx.category
-            } else {
-                getCategory(categoryId.value())
-            }
-        val newDescription =
-            if (description.isOmitted) tx.description else description.value()
-
-        tx.amend(
-            amount?.toMoney() ?: tx.amount,
-            category,
-            newDescription,
-            convertedAmount?.toMoney(),
-        )
+        amount?.let { tx.amount = it.toMoney() }
+        convertedAmount?.let {
+            // TODO: drop the cast once updateTransaction is split per type
+            val transfer = tx as? Transfer ?: throw TransactionException(
+                "convertedAmount only applies to a Transfer",
+            )
+            transfer.convertedAmount = it.toMoney()
+        }
+        if (!categoryId.isOmitted) {
+            tx.category = getCategory(categoryId.value())
+        }
+        if (!description.isOmitted) {
+            tx.description = description.value()
+        }
+        tx.commit()
 
         return transactionRepository.save(tx)
     }

@@ -37,32 +37,21 @@ class Transfer(
         ),
     )
     var convertedAmount: Money? = convertedAmount
-        protected set
+        set(value) {
+            requireValidConvertedAmount(value)
+            edit { field = value }
+        }
 
     init {
-        requireValid(amount, convertedAmount)
+        requireValidAmount(amount)
+        requireValidConvertedAmount(convertedAmount)
     }
 
-    override fun amend(
-        amount: Money,
-        category: Category,
-        description: String?,
-        convertedAmount: Money?,
-    ) {
-        val converted = convertedAmount ?: this.convertedAmount
-        requirePositive(amount)
-        requireValid(amount, converted)
-        reapply {
-            this.amount = amount
-            this.convertedAmount = converted
-            this.category = category
-            this.description = description
-        }
-    }
-
-    private fun requireValid(amount: Money, convertedAmount: Money?) {
+    override fun requireValidAmount(amount: Money) {
         requireCurrency(from.balance.currency, amount)
+    }
 
+    private fun requireValidConvertedAmount(convertedAmount: Money?) {
         if (from.balance.currency == to.balance.currency) {
             if (convertedAmount != null) {
                 throw TransferException(

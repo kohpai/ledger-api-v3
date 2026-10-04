@@ -77,14 +77,17 @@ class IncomeTest {
     }
 
     @Test
-    fun amend_recordedIncome_accountBalanceAdjustedByDifference() {
+    fun commit_editedIncome_accountBalanceAdjustedByDifference() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
         income.commit()
         val occurredAt = income.occurredAt
         val category = Category("Other")
+        income.amount = Money(250, Currency.JPY)
+        income.category = category
+        income.description = "Edited"
 
-        income.amend(Money(250, Currency.JPY), category, "Edited")
+        income.commit()
 
         assertEquals(Money(1250, Currency.JPY), account.balance)
         assertEquals(Money(250, Currency.JPY), income.amount)
@@ -94,56 +97,68 @@ class IncomeTest {
     }
 
     @Test
-    fun amend_omittedArguments_fieldsUnchanged() {
+    fun setAmount_committedIncome_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
-        val category = Category("Other")
-        val income = Income(Money(100, Currency.JPY), account, category, "Kept")
+        val income = Income(Money(100, Currency.JPY), account)
         income.commit()
 
-        income.amend(amount = Money(250, Currency.JPY))
+        income.amount = Money(250, Currency.JPY)
 
-        assertEquals(category, income.category)
-        assertEquals("Kept", income.description)
+        assertEquals(Money(1100, Currency.JPY), account.balance)
     }
 
     @Test
-    fun amend_differentCurrency_exceptionThrownAndBalanceUnchanged() {
+    fun commit_editedTwiceIncome_accountBalanceAdjustedOnce() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+        income.amount = Money(250, Currency.JPY)
+        income.amount = Money(300, Currency.JPY)
+
+        income.commit()
+
+        assertEquals(Money(1300, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun reverse_editedIncome_committedVersionReversed() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+        income.amount = Money(250, Currency.JPY)
+
+        income.reverse()
+
+        assertEquals(Money(1000, Currency.JPY), account.balance)
+    }
+
+    @Test
+    fun setAmount_differentCurrency_exceptionThrownAndUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
         income.commit()
 
         assertThrows<CurrencyMismatchException> {
-            income.amend(Money(250, Currency.USD))
+            income.amount = Money(250, Currency.USD)
         }
+        income.commit()
+
         assertEquals(Money(1100, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), income.amount)
     }
 
     @ParameterizedTest
     @ValueSource(ints = [0, -100])
-    fun amend_nonPositiveAmount_exceptionThrownAndBalanceUnchanged(
-        amount: Int,
-    ) {
+    fun setAmount_nonPositiveAmount_exceptionThrownAndUnchanged(amount: Int) {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
         income.commit()
 
         assertThrows<NonPositiveAmountException> {
-            income.amend(Money(amount, Currency.JPY))
+            income.amount = Money(amount, Currency.JPY)
         }
-        assertEquals(Money(1100, Currency.JPY), account.balance)
-        assertEquals(Money(100, Currency.JPY), income.amount)
-    }
-
-    @Test
-    fun amend_convertedAmount_exceptionThrownAndBalanceUnchanged() {
-        val account = Account("Test Account", Money(1000, Currency.JPY))
-        val income = Income(Money(100, Currency.JPY), account)
         income.commit()
 
-        assertThrows<TransactionException> {
-            income.amend(convertedAmount = Money(250, Currency.JPY))
-        }
         assertEquals(Money(1100, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), income.amount)
     }
