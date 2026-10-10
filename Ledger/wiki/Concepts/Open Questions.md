@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-05
+updated: 2026-10-11
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -47,6 +47,13 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   composite? Undecided. — [[Domain Model Overview]]
 - `convertedAmount` is not sanity-checked against `amount` (no rate bounds). —
   [[Multi-Currency Transfer]]
+
+## Concurrency
+
+- **Implicit locking** (wanted, not scheduled). Today every balance-changing
+  mutation is correct only because its controller remembers to lock the
+  accounts / transaction row first ([[Invariants]] W1). Make locking
+  implicit so a new mutation cannot forget it. Mechanism undecided.
 
 ## Accounts & balances
 

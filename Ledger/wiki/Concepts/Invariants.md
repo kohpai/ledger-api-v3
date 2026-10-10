@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-05
+updated: 2026-10-11
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -75,6 +75,10 @@ over `@Version`: no migration, no client retries, and contention is low with
 one user per tenant. The lock query is native SQL on `from_account_id` /
 `to_account_id`, so it depends on single-table inheritance; in exchange the
 domain carries no persistence-only "which accounts" method.
+
+Locking is explicit: each controller mutation calls the lock queries itself,
+so W1 holds only as long as every mutation remembers to. Making it implicit
+is on [[Open Questions]].
 
 ## Tenant isolation
 

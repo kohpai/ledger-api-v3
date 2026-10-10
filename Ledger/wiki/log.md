@@ -251,3 +251,11 @@ per-type `TransactionTypeRepository<T>`; a wrong-type ID is not found.
 
 Pages touched: [[Transaction Lifecycle]], [[Expense]], [[Income]],
 [[Transfer]].
+
+## [2026-10-11] decision | make locking implicit (deferred)
+
+Goal recorded: balance-changing mutations should not depend on the
+controller locking accounts / the transaction row first. Not scheduled;
+mechanism undecided.
+
+Pages touched: [[Open Questions]], [[Invariants]].
