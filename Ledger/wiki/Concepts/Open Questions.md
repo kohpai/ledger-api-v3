@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-11
+updated: 2026-10-12
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -26,7 +26,9 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 ## Decided, not yet implemented
 
 - **Self-transfer** (`from == to`) → will be rejected in `Transfer.init`
-  (invariant S1) — implementation pending.
+  (invariant T6) — implementation pending.
+- **User deletion** → deleting an [[App User]] deletes all their data.
+  Mechanism undecided (DB cascade vs explicit erasure). [[Model vs Code]] G5.
 - **`RlsAspect` silent no-op** → recommendation: fail fast. See
   [[Model vs Code]] I3 — pending author confirmation there is no
   pre-provision `@Transactional` path.
@@ -60,7 +62,8 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 - Should overdraft be bounded (zero floor / per-account limit)? —
   [[Account]]
 - Deleting an [[Account]] / [[Category]] still referenced by transactions is
-  untested (FK `NO ACTION`). — [[Model vs Code]] G4
+  untested (FK `NO ACTION`). Forbid, cascade or reassign: deferred
+  (2026-10-12). — [[Model vs Code]] G4
 - No account "type" concept (cash / bank / credit).
 
 ## Currency

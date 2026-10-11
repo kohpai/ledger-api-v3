@@ -269,3 +269,16 @@ load/self-edits, numbering collisions, unstated rules (W1, same-owner
 references, default categories, delete-when-referenced, user deletion).
 
 Pages touched: [[Model vs Code]], [[index]].
+
+## [2026-10-12] decision | adopt model numbering; user deletion cascades
+
+[[Invariants]] renumbered to the author's model: C1→M1, C2–C6→T1–T4,
+C7/C8/A2→T5, S1→T6, A1→T7, overdraft→T8, tenant T1→A1 (tenant T2/T3
+folded into A1's mechanism). W1 and L* stay wiki-only. Deleting a user
+deletes all their data (G5, not implemented). Deleting a referenced
+account/category deferred (G4). Diagram changes since the compare: A1
+replaces AppUser's T1, multiplicities added.
+
+Pages touched: [[Invariants]], [[Model vs Code]], [[Open Questions]],
+[[App User]], [[Multi-Currency Transfer]], [[Transaction Lifecycle]],
+[[Transaction]], [[Transfer]], [[Money]].

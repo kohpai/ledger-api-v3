@@ -1,7 +1,7 @@
 ---
 type: value-object
 status: draft
-updated: 2026-09-02
+updated: 2026-10-12
 tags: [domain, money, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
@@ -68,7 +68,7 @@ closed four-currency set needs.
   nothing.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
   negative balances are representable. Transaction amounts are checked
-  separately (A1/A2 in [[Invariants#Amounts]]).
+  separately (T7/T5 in [[Invariants#Amounts]]).
 
 ## Relationships
 

@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-05
+updated: 2026-10-12
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -72,7 +72,7 @@ description)` → `Transfer` (`TransactionController.kt:87`). See
 ## Open questions
 
 - **Self-transfer** (`from == to`) — **decided (2026-09-02): reject it** in
-  `Transfer.init` (invariant S1, gap G2). Implementation pending.
+  `Transfer.init` (invariant T6, gap G2). Implementation pending.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.

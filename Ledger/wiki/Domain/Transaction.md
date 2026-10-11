@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-05
+updated: 2026-10-12
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -77,11 +77,11 @@ The lifecycle is the heart of this entity — full detail in
 | `commit()` | Reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
 | `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |
-| `requireValidAmount(amount)` *(protected, abstract)* | Subclass currency check (C3–C6); used by `init` and the `amount` setter. |
+| `requireValidAmount(amount)` *(protected, abstract)* | Subclass currency check (T2–T4); used by `init` and the `amount` setter. |
 
 `TransactionException` is the base; `TransferException` extends it for
 [[Transfer]]-specific construction errors and `NonPositiveAmountException`
-for rule A1/A2.
+for rules T7/T5.
 
 ## Invariants
 
@@ -89,7 +89,7 @@ for rule A1/A2.
   transaction is committed.
 - **Currency match.** `amount.currency` equals the relevant [[Account]]
   currency, checked in `init` and the `amount` setter.
-- **Positive amounts.** `amount > 0` on create and set (A1/A2).
+- **Positive amounts.** `amount > 0` on create and set (T7, T5).
 - See [[Invariants]] for the consolidated list.
 
 ## Relationships

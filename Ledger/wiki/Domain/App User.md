@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-09-06
+updated: 2026-10-12
 tags: [domain, tenant, app-user]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/application/AppUser.kt
@@ -65,19 +65,24 @@ the authenticated identity and the domain, more infrastructure than model.
 ## Invariants
 
 - `providerUserId` is unique (`app_user.provider_user_id ... UNIQUE`).
+- **A1** — a user sees and changes only their own data ([[Invariants]]).
 - A user's `id` is the isolation key for [[Tenant Isolation]] — it must be set
   as `app.current_user_id` for any domain query to return rows.
 
 ## Relationships
 
 - App User `1 ──< owns >──* ` [[Account]], [[Category]], [[Transaction]].
+  Ownership is composition: deleting a user deletes all their data
+  (decided 2026-10-12, not implemented — [[Model vs Code]] G5).
 
 ## Open questions
 
 - Is App User the **aggregate root** over the whole ledger, or just a tenant
   tag? Code treats accounts and transactions as independent roots sharing a
   DB-enforced `user_id`. The model has no explicit ownership navigation.
-- Deleting a user / GDPR erasure: no path exists.
+- Deleting a user: decided to delete all their data; no path exists yet.
+  Mechanism (DB `ON DELETE CASCADE` vs an explicit erasure operation) is
+  open.
 - The silent no-op in `RlsAspect` when the user is missing — deliberate
   (first request races the filter?) or a latent bug? Worth confirming. As of
   2026-09-06 the filter provably runs before any `@Transactional` controller

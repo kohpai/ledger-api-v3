@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-05
+updated: 2026-10-12
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -24,7 +24,7 @@ goes away.
 ```
 
 - **Construction moves no money.** Each subclass `init` validates
-  (C3–C8 in [[Invariants]]). The client then calls `commit()`.
+  (T2–T5 in [[Invariants]]). The client then calls `commit()`.
 - **`commit()`** applies the movement. If the transaction was edited, it
   first reverses the snapshot's movement (L5). It does nothing when
   already committed (L7).

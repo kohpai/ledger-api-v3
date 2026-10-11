@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-04
+updated: 2026-10-12
 tags: [concept, transfer, currency, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -23,13 +23,13 @@ accounts differ in currency.
 | `from` ccy vs `to` ccy | `convertedAmount` | Result |
 |---|---|---|
 | same | `null` | OK — `to` receives `amount` |
-| same | non-null | `TransferException` (invariant **C7**) |
-| different | `null` | `TransferException` (invariant **C8**) |
-| different | non-null, wrong currency | `CurrencyMismatchException` (invariant **C6**) |
+| same | non-null | `TransferException` (invariant **T5**) |
+| different | `null` | `TransferException` (invariant **T5**) |
+| different | non-null, wrong currency | `CurrencyMismatchException` (invariant **T4**) |
 | different | non-null, `== to` currency | OK — `to` receives `convertedAmount` |
 
 Plus always: `amount.currency == from.balance.currency` or
-`CurrencyMismatchException` (**C5**).
+`CurrencyMismatchException` (**T4**).
 
 ## Why store `convertedAmount`
 
