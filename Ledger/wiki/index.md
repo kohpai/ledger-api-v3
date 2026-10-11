@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-10-05
+updated: 2026-10-12
 tags: [index]
 ---
 
@@ -19,7 +19,7 @@ documents live in `raw/` (not listed here).
 | [[_schema]] | Conventions and workflows for the agent |
 | [[Domain Model Overview]] | The big picture — read this first |
 | [[log]] | Chronological record of vault activity |
-| [[Model vs Code]] | Design ⇄ implementation gaps + compare vs the author's original model |
+| [[Model vs Code]] | Design ⇄ implementation gaps + compare vs the author's models |
 
 ## Domain
 
@@ -44,7 +44,7 @@ documents live in `raw/` (not listed here).
 | [[Transaction Lifecycle]] | How recording, patching and deleting a transaction touch balances | draft |
 | [[Multi-Currency Transfer]] | When a transfer must / must not carry a converted amount | draft |
 | [[Tenant Isolation]] | How Postgres RLS scopes every query to one user | draft |
-| [[Model vs Code]] | Where design and implementation diverge; compare vs the author's original model | draft |
+| [[Model vs Code]] | Where design and implementation diverge; compare vs the author's models | draft |
 | [[Open Questions]] | Aggregated unknowns and roadmap gaps | draft |
 | [[Reporting]] | Totals / drill-down / what-if — **envisioned, not implemented** | draft |
 | [[Budgets]] | Daily / weekly / monthly budgets — **envisioned, not implemented** | draft |
@@ -53,6 +53,8 @@ documents live in `raw/` (not listed here).
 
 | Doc | What |
 |---|---|
+| `raw/domain-model.md` | The author's current model: overview, how to read the diagrams, snapshots, lifecycle. Embeds the three diagrams below. Compared 2026-10-12 in [[Model vs Code]]. |
+| `raw/domain-models/*.drawio` | Transaction, AppUser, Money diagrams (layers: Classes, Invariants, Code); SVG exports in `assets/`. |
 | `raw/domain-model-original.md` | The author's original hand-written model — two draw.io diagrams + a Features list. Compared 2026-09-02 in [[Model vs Code]]. |
 
 ## Questions

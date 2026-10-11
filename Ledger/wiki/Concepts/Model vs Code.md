@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-05
+updated: 2026-10-12
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -10,8 +10,7 @@ sources:
 # Model vs Code
 
 Places where the domain model *as designed* and the code *as written* do not
-line up, plus the slot for comparing against the human's own hand-written
-model.
+line up, plus comparisons against the human's own hand-written models.
 
 Buckets: **Divergence** (code and intended model disagree, or code is
 internally inconsistent), **Gap** (a rule that ought to exist is missing),
@@ -42,7 +41,78 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 | I2 | [[Transaction]] | `occurred_at` has DB default `CURRENT_TIMESTAMP`, but the domain always sets it on construction. The default is dead code on the domain path. |
 | I3 | [[Tenant Isolation]] | `RlsAspect` silently no-ops (`?: return`) if the `AppUser` is missing. **Recommendation (2026-09-02):** fail fast — `?: throw IllegalStateException(...)`. The RLS policies use `current_setting(...)` *without* `missing_ok`, so a skipped `SET LOCAL` makes the next query throw a raw Postgres error (500), not return empty. `CreateAppUserFilter` guarantees the user exists before any `@Transactional` method, so the branch is dead defensive code. Confirm no pre-provision transactional path, then change. |
 
-## Comparison against the author's hand-written model
+## Comparison against the author's current model
+
+Source: `raw/domain-model.md` + `raw/domain-models/{Transaction,AppUser,Money}.drawio`
+(layers: Classes, Invariants, Code). Compared 2026-10-12.
+
+**Headline:** classes, invariants T1–T5/T7/T8 and the `commit()` /
+`reverse()` pseudo-code match the code. What remains is numbering, rules
+the model leaves unstated, and one planned rule (T6).
+
+### Agreements (model ≡ code ≡ wiki)
+
+| Model | Wiki / code |
+|---|---|
+| Money class, Currency enum (USD, THB, EUR, JPY) | [[Money]], [[Currency]] |
+| Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
+| M1, T1–T5, T7, T8 | C1–C8, A1, A2, no sufficient-funds check — see numbering map below |
+| `commit()` / `reverse()` pseudo-code with `snapshot` | `Transaction.kt` `commit` / `reverse` |
+| Lifecycle text + commit/reverse table | [[Transaction Lifecycle]]. L3/L5/L7 are deliberately not numbered in the model: the pseudo-code states them. |
+| Account / Category names unique per user | DB `UNIQUE (name, user_id)` |
+| AppUser T1 "a user sees and changes only their own data" | [[Tenant Isolation]] |
+
+### Numbering map
+
+The model and [[Invariants]] number the same rules differently, and the
+model's T1 is used twice.
+
+| Model | Wiki |
+|---|---|
+| M1 | C1 |
+| T1 (Transaction diagram) | C2 |
+| T2 | C3 |
+| T3 | C4 |
+| T4 | C5 + C6 |
+| T5 (three rules in one box) | C7 + C8 + A2 |
+| T6 | S1 (planned) |
+| T7 | A1 |
+| T8 | "No sufficient-funds check" (deliberately absent) |
+| T1 (AppUser diagram) | Tenant T1 |
+| (unnumbered) name uniqueness | Uniqueness section |
+
+### Divergences (model vs code)
+
+| # | Topic | Model | Code | Verdict |
+|---|---|---|---|---|
+| N1 | T6 `from != to` | Stated as an invariant | Not enforced (G2) | Code lags; rule is decided. Mark T6 as planned in the model, or implement G2. |
+| N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Diagram omits the load entry and the `Pending`/`Edited` self-edits. |
+| N3 | Transaction → Category | Association, no multiplicity | Exactly one, defaults to "None"; DB `category_id` is nullable | State `1` and the default; consider `NOT NULL`. |
+
+### Gaps (not in the model)
+
+| # | Missing rule / clarification | Related |
+|---|---|---|
+| N4 | Numbering: T1 collides between the Transaction and AppUser diagrams (and with wiki Tenant T1); name uniqueness has no number. Suggest one prefix per model (M, T, U). | numbering map |
+| N5 | T4's second sentence repeats part of T5; T5 holds three rules. Split so each is citable. | C5–C8, A2 |
+| N6 | `providerUserId` is unique. | [[App User]] |
+| N7 | W1 — concurrent balance changes never lose an update. Belongs beside AppUser T1 as a system rule. | [[Invariants#Concurrency]] |
+| N8 | A transaction's accounts and category belong to the transaction's user. Holds only because RLS hides other rows; no constraint. | [[Tenant Isolation]] |
+| N9 | Every initialised user has the default categories, including "None". | [[Category]], I1 |
+| N10 | Deleting a referenced Account / Category (and "None"): forbid, cascade, or reassign? | G4 |
+| N11 | "owns" arrows are dashed (dependency). Composition? I.e. does deleting a user delete their data? | G5 |
+| N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
+| N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
+
+### Actions from this comparison
+
+1. Author: fix N4/N5 numbering; then decide whether the wiki adopts the
+   model's numbers in [[Invariants]].
+2. Author: decide N10 and N11 (both behaviours are undefined in code too).
+3. Author: add the unstated rules N6–N9, N12 if they are intended.
+4. Code: implement G2 (N1).
+
+## Comparison against the author's original model
 
 Source: `raw/domain-model-original.md` (two draw.io diagrams — a class diagram
 and an ER diagram — plus a Features list). Compared 2026-09-02.

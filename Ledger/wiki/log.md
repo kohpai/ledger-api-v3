@@ -259,3 +259,13 @@ controller locking accounts / the transaction row first. Not scheduled;
 mechanism undecided.
 
 Pages touched: [[Open Questions]], [[Invariants]].
+
+## [2026-10-12] compare | author's current model (domain-model.md + drawio)
+
+Classes, M1, T1–T5, T7, T8 and the commit/reverse pseudo-code match the
+code. L3/L5/L7 left unnumbered in the model by choice (the pseudo-code
+states them). Findings N1–N13: T6 not enforced, lifecycle diagram omits
+load/self-edits, numbering collisions, unstated rules (W1, same-owner
+references, default categories, delete-when-referenced, user deletion).
+
+Pages touched: [[Model vs Code]], [[index]].
