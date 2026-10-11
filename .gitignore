@@ -38,3 +38,17 @@ out/
 
 ### Kotlin ###
 .kotlin
+
+### Domain Models ###
+.$*.bkp
+
+### Obsidian Specifics ###
+# Ignore workspace layout cache (causes constant conflicts)
+Ledger/.obsidian/workspace
+Ledger/.obsidian/workspace.json
+Ledger/.obsidian/workspaces.json
+
+Ledger/.obsidian-git-data
+
+Ledger/.obsidian/plugins/
+Ledger/.obsidian/themes/
