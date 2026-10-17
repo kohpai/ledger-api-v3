@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [index]
 ---
 
@@ -32,8 +32,8 @@ documents live in `raw/` (not listed here).
 | [[Expense]] | entity | Money leaves one account (`withdraw`) | draft |
 | [[Income]] | entity | Money enters one account (`deposit`) | draft |
 | [[Transfer]] | entity | Money moves between accounts, converting if needed | draft |
-| [[Category]] | entity | Per-user label on a transaction; default set seeded on init | draft |
-| [[App User]] | entity | The tenant; owns all accounts, categories, transactions | draft |
+| [[Category]] | entity / aggregate root | Per-user label on a transaction; default set seeded on init | draft |
+| [[App User]] | entity / aggregate root | The tenant; owns all accounts, categories, transactions | draft |
 
 ## Concepts
 
@@ -64,5 +64,4 @@ _None filed yet._ Answers worth keeping land in `wiki/Questions/` — see the
 
 ## Not yet written (dangling links to fill)
 
-- Aggregates — a page pinning down what the aggregate boundaries actually are
-  (currently discussed inline in [[Domain Model Overview]] and [[App User]]).
+_None._

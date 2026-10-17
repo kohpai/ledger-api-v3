@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [domain, tenant, app-user]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/application/AppUser.kt
@@ -22,7 +22,9 @@ other's data. See [[Tenant Isolation]].
 
 ## Classification
 
-Entity. Lives in `application/`, not `domain/` — it is the boundary between
+Entity and its own aggregate root. It does not contain the ledger:
+[[Account]], [[Category]] and [[Transaction]] are separate roots that carry
+its `user_id`. Lives in `application/`, not `domain/` — it is the boundary between
 the authenticated identity and the domain, more infrastructure than model.
 
 ## State
@@ -77,9 +79,6 @@ the authenticated identity and the domain, more infrastructure than model.
 
 ## Open questions
 
-- Is App User the **aggregate root** over the whole ledger, or just a tenant
-  tag? Code treats accounts and transactions as independent roots sharing a
-  DB-enforced `user_id`. The model has no explicit ownership navigation.
 - Deleting a user: decided to delete all their data; no path exists yet.
   Mechanism (DB `ON DELETE CASCADE` vs an explicit erasure operation) is
   open.

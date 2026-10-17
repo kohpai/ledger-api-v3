@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-10-04
+updated: 2026-10-18
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -28,8 +28,14 @@ balances when recorded and reversed when deleted. Transactions carry a
 | [[Expense]] | Entity | Money leaves one account |
 | [[Income]] | Entity | Money enters one account |
 | [[Transfer]] | Entity | Money leaves one account and enters another, possibly converting currency |
-| [[Category]] | Entity | A user-defined label for transactions; every user gets a default set |
-| [[App User]] | Entity | The tenant. Owns all accounts, categories, transactions |
+| [[Category]] | Entity (aggregate root) | A user-defined label for transactions; every user gets a default set |
+| [[App User]] | Entity (aggregate root) | The tenant. Owns all accounts, categories, transactions |
+
+Every entity is its own aggregate root; [[Expense]], [[Income]] and
+[[Transfer]] are kinds of the [[Transaction]] root. The author draws an
+aggregate boundary only around one that spans more than one class, and none
+does today. [[App User]] owns the other roots by reference, not by
+containment.
 
 ## The shape of it
 
@@ -102,7 +108,3 @@ in [[Model vs Code]].
 - Is "complex transaction" a new aggregate or a composite of the existing
   three? Undecided.
 - Reporting: read model over [[Transaction]], or a separate projection?
-- Is [[App User]] the aggregate root over everything, or are [[Account]] and
-  [[Transaction]] independent roots that merely share a tenant? Current code
-  treats them as independent; [[Tenant Isolation]] is enforced at the DB, not
-  the model.

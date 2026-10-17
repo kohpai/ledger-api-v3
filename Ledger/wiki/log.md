@@ -282,3 +282,15 @@ replaces AppUser's T1, multiplicities added.
 Pages touched: [[Invariants]], [[Model vs Code]], [[Open Questions]],
 [[App User]], [[Multi-Currency Transfer]], [[Transaction Lifecycle]],
 [[Transaction]], [[Transfer]], [[Money]].
+
+## [2026-10-18] decision | every entity is its own aggregate; lifecycle diagram
+
+Author: an aggregate is drawn only when it spans more than one class;
+otherwise each entity is its own root. Resolves the "is App User the root /
+per-user Ledger aggregate" questions. Snapshot wording fixed in the model.
+Back-dating `occurredAt` confirmed as intended, not yet built (already in
+[[Transaction Lifecycle#Rationale]]). Lifecycle diagram fixed (N2): load
+entry, self-edits, in-memory note; author copies it into the model.
+
+Pages touched: [[Domain Model Overview]], [[App User]], [[Tenant Isolation]],
+[[Open Questions]], [[Model vs Code]], [[Transaction Lifecycle]], [[index]].

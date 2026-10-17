@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -34,14 +34,6 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   pre-provision `@Transactional` path.
 - **`Money.hashCode`** → will be added, normalising `BigDecimal` scale to
   match the scale-insensitive `equals`. [[Model vs Code]] D2a.
-
-## Model shape
-
-- Is [[App User]] the aggregate root over the whole ledger, or just a tenant
-  tag? Code treats [[Account]] and [[Transaction]] as independent roots that
-  share a DB-enforced `user_id`. — [[Domain Model Overview]], [[App User]]
-- Should tenant isolation stay a DB concern ([[Tenant Isolation]]) or move
-  into an explicit per-user `Ledger` aggregate?
 
 ## Transactions
 

@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -68,7 +68,7 @@ numbering.
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
 | N1 | T6 `from != to` | Stated as an invariant | Not enforced (G2) | Code lags; rule is decided. Mark T6 as planned in the model, or implement G2. |
-| N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Diagram omits the load entry and the `Pending`/`Edited` self-edits. |
+| N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "None"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
 
 ### Gaps (not in the model)

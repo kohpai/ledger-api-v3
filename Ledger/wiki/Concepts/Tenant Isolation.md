@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-06
+updated: 2026-10-18
 tags: [concept, security, multi-tenancy, rls]
 sources:
   - src/main/resources/db/migration/V2__enable_rls.sql
@@ -89,9 +89,5 @@ in tests.
   provisioning demonstrably precedes any `@Transactional` controller — the `?:
   return` branch is dead for real requests. The fail-fast change to
   `RlsAspect` itself is still pending.
-- Is DB-enforced isolation the intended *model* boundary, or an
-  implementation detail that a future refactor could move into the domain
-  (e.g. an explicit `Ledger` aggregate per user)? See [[App User]] and
-  [[Domain Model Overview]] open questions.
 - RLS policy on `transaction` is named `expense_isolation` — cosmetic, but
   misleading since it covers all transaction types.

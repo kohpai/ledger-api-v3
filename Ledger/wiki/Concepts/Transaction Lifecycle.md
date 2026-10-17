@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -14,14 +14,22 @@ sources:
 How a [[Transaction]] comes into being, touches [[Account]] balances, and
 goes away.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : create
+    [*] --> Committed : load
+    Pending --> Pending : set …
+    Pending --> Committed : commit()
+    Committed --> Edited : set field (snapshot taken)
+    Edited --> Edited : set …
+    Edited --> Committed : commit()
+    Edited --> Pending : reverse()
+    Committed --> Pending : reverse()
+    Pending --> [*] : delete
 ```
-            construct           commit()            reverse() + delete
-  (nothing) ────────> PENDING ──────────> COMMITTED ───────────────────> (nothing)
-                         ^                  │   ^
-                         │      set field   │   │ commit()
-                         │                  v   │
-                         └──── reverse() ── EDITED (snapshot held)
-```
+
+`Pending` and `Edited` exist only in memory: every stored transaction is
+committed.
 
 - **Construction moves no money.** Each subclass `init` validates
   (T2–T5 in [[Invariants]]). The client then calls `commit()`.
