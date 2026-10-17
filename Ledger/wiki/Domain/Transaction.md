@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -102,6 +102,9 @@ for rules T7/T5.
 
 - **"Complex transactions"** from the old roadmap — multi-leg movements — have
   no model yet. New subclass? Composite aggregate? Undecided.
+- `commit()` / `reverse()` change [[Account]] balances, so one operation
+  spans up to three aggregates. State it as a model rule, or leave it to
+  W1's locking? See [[Open Questions#Concurrency]].
 - `occurred_at` keeps its DB default of `CURRENT_TIMESTAMP`, but the domain
   always sets it explicitly on construction. The default only matters if a row
   is inserted outside the domain path.

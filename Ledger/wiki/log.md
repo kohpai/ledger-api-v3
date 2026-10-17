@@ -294,3 +294,9 @@ entry, self-edits, in-memory note; author copies it into the model.
 
 Pages touched: [[Domain Model Overview]], [[App User]], [[Tenant Isolation]],
 [[Open Questions]], [[Model vs Code]], [[Transaction Lifecycle]], [[index]].
+
+## [2026-10-18] query | cross-aggregate commit
+
+Open question filed: `commit()` / `reverse()` change a [[Transaction]] and
+up to two [[Account]] aggregates at once; state it as a model rule or leave
+it to W1's locking. Pages touched: [[Open Questions]], [[Transaction]].

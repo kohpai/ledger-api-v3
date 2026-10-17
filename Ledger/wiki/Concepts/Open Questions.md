@@ -44,6 +44,13 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Concurrency
 
+- **One operation, several aggregates.** Every entity is its own aggregate,
+  yet `commit()` / `reverse()` on a [[Transaction]] change the balances of
+  up to two [[Account]]s in the same DB transaction. Should the model state
+  this as a rule (beside A1: a transaction and its accounts' balances change
+  atomically), or keep it implicit in W1's locking? Ties into implicit
+  locking below. — [[Transaction]]
+
 - **Implicit locking** (wanted, not scheduled). Today every balance-changing
   mutation is correct only because its controller remembers to lock the
   accounts / transaction row first ([[Invariants]] W1). Make locking
