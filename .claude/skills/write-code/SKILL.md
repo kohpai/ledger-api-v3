@@ -68,3 +68,7 @@ imperative, no period, like `git log`.
 - Commit the wiki update for a change as its own `:memo:` commit, right
   after the code it describes.
 - Never push. The user reviews and pushes.
+
+## 4. Check the domain model
+
+After the task's last commit, run the `review-domain-model` skill.

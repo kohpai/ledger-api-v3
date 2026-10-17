@@ -137,7 +137,9 @@ missing cross-references; domain rules present in code but absent from
 
 ### Compare  *(special)*
 
-Trigger: the human pastes their own hand-written domain model.
+Trigger: the human pastes their own hand-written domain model, or a design
+change touches a concept in `raw/domain-models/*.drawio` (scoped to that
+change; see the `review-domain-model` skill).
 
 1. Their document lives in `raw/` verbatim — never edit it.
 2. Diff it against the `wiki/Domain/` pages concept by concept.
