@@ -300,3 +300,11 @@ Pages touched: [[Domain Model Overview]], [[App User]], [[Tenant Isolation]],
 Open question filed: `commit()` / `reverse()` change a [[Transaction]] and
 up to two [[Account]] aggregates at once; state it as a model rule or leave
 it to W1's locking. Pages touched: [[Open Questions]], [[Transaction]].
+
+## [2026-10-18] decision | back-dating `occurredAt`
+
+`occurredAt` is now a constructor argument and a settable field; create and
+`patch*` mutations take an optional ISO-8601 `occurredAt`. No bound on the
+value (future accepted). L5 no longer lists `occurredAt` as unchanged.
+Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
+[[Ubiquitous Language]].

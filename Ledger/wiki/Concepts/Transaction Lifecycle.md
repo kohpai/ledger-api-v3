@@ -45,8 +45,10 @@ committed.
   applied (L7). It is used right before deleting.
 - **Loading** a row runs `@PostLoad`, which marks it committed.
   `committed` and `snapshot` are `@Transient`.
-- **`occurredAt`** is set on construction (`Instant.now()`) and never
-  changes.
+- **`occurredAt`** is a constructor argument (default `Instant.now()`)
+  and settable like the other fields. It has no balance effect: editing
+  only it and committing reverses and re-applies the same movement.
+  Covered by `*Test.create_backdated*` and `*Test.commit_backdated*`.
 
 ## Per-subclass effect
 
@@ -62,7 +64,8 @@ Both are `protected`. Only `commit()` / `reverse()` call them. Covered by
 ## How the GraphQL layer drives it
 
 `withdraw` / `deposit` / `transfer` each load accounts, construct,
-`commit()` and `save`. All of this runs inside one `@Transactional`
+`commit()` and `save`. Each takes an optional `occurredAt` (ISO-8601 with
+offset, e.g. `2026-01-02T10:04:05+07:00`); omitted means now. All of this runs inside one `@Transactional`
 boundary, so a failed check rolls back the DB write too.
 
 `deleteTransaction(id)`:
@@ -77,7 +80,7 @@ No record of the reversal survives (see Rationale).
 
 `patchExpense` / `patchIncome` / `patchTransfer(id, …)` lock the accounts
 and then the row (W1). Each sets the given fields and calls `tx.commit()`.
-`id` and `occurredAt` stay the same. Only `patchTransfer` takes
+`id` stays the same. Only `patchTransfer` takes
 `convertedAmount`. Each returns its own type
 (`TransactionController.kt:57`).
 
@@ -87,7 +90,7 @@ another type is `RESOURCE_NOT_FOUND`.
 
 Arguments: omitted = unchanged. Explicit `null` on `categoryId` resets to
 the "None" [[Category]]; on `description` it clears it. `null` on `amount` /
-`convertedAmount` means unchanged — neither can be cleared.
+`convertedAmount` / `occurredAt` means unchanged — none can be cleared.
 
 Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
 `NON_POSITIVE_AMOUNT`, `INVALID_TRANSACTION` (other
@@ -120,10 +123,10 @@ Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
   a field that doesn't apply, and the controller needs no type checks.
   They are named `patch*`, not `update*`, because omitted fields stay
   unchanged: a partial update, not a replacement.
-- **Edit in place, not delete + re-create.** Re-creating would change `id`
-  and `occurredAt`.
+- **Edit in place, not delete + re-create.** Re-creating would change `id`.
 - **`occurredAt`** names when the money moved, not when it was entered,
-  leaving room for back-dating (not exposed yet).
+  so it can be back-dated on create and on patch. No bound: a future
+  instant is accepted too (author's decision, 2026-10-18).
 - **Why `reverse()` at all:** balances are stored on [[Account]], not
   derived from transactions. Deriving them would drop `commit` / `reverse`
   and account locking, at a read-performance cost.

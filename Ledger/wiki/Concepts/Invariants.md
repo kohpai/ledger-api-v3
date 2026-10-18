@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -49,7 +49,7 @@ Owner: [[Multi-Currency Transfer]].
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | L3 | `reverse()` exactly undoes what the balances reflect (the committed version) | `Transaction.reverse()` + subclass `reverseImpl()` | `*Test.reverse_committed*`, `*Test.reverse_edited*` |
-| L5 | Editing then `commit()` shifts balances by exactly the difference; `id`, `occurredAt`, type and accounts are unchanged; an invalid value throws in the setter and changes nothing | setters + `snapshot` in `Transaction` | `*Test.commit_edited*`, `*Test.set*_exceptionThrownAndUnchanged` |
+| L5 | Editing then `commit()` shifts balances by exactly the difference; `id`, type and accounts are unchanged; an invalid value throws in the setter and changes nothing | setters + `snapshot` in `Transaction` | `*Test.commit_edited*`, `*Test.commit_backdated*`, `*Test.set*_exceptionThrownAndUnchanged` |
 | L7 | `commit()` and `reverse()` are idempotent; a loaded transaction is committed | `committed` flag, `@PostLoad` | `*Test.commit_committed*`, `*Test.reverse_reversed*` |
 
 Owner: [[Transaction Lifecycle]].

@@ -54,7 +54,7 @@ per-type `commitImpl()` / `reverseImpl()` polymorphism.
 | `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
 | `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |
 | `dtype` | `String?` | Read-only mirror of the `type` discriminator. |
-| `occurredAt` | `Instant` | When the money moved. Set on construction (`Instant.now()`), never changes. Column `occurred_at NOT NULL` (`V5`). |
+| `occurredAt` | `Instant` | When the money moved. Constructor argument, defaults to `Instant.now()`; any instant, past or future. Settable (back-dating). Column `occurred_at NOT NULL` (`V5`). |
 
 `user_id` is on the table (trigger-set, RLS-enforced) but not the class. See
 [[Tenant Isolation]].

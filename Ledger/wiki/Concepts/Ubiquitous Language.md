@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-04
+updated: 2026-10-18
 tags: [concept, glossary, ubiquitous-language]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -26,7 +26,7 @@ pages should match this list. If a synonym creeps in, resolve it here.
 | **Converted amount** | The receiving-side [[Money]] of a cross-currency [[Transfer]]. | The source `amount` |
 | **Commit** | Apply a transaction's movement to balances. Idempotent. [[Transaction Lifecycle]] | A DB commit, or persisting (`save`) |
 | **Reverse** | Undo a transaction's movement; done right before deleting it. [[Transaction Lifecycle]] | DB rollback |
-| **Occurred at** | When the money moved. [[Transaction]] | Entry time (same today; may diverge with back-dating) |
+| **Occurred at** | When the money moved. [[Transaction]] | Entry time (differs when back-dated) |
 | **Category** | A per-user label on a transaction. [[Category]] | Account type (does not exist) |
 | **None** | The sentinel default [[Category]] for uncategorised transactions. | `null` — the model uses the "None" row, not null |
 | **App User** | The tenant; owns all data. [[App User]] | The OIDC identity provider's user (that is `providerUserId`) |
