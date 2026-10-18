@@ -59,7 +59,7 @@ seeded when a user calls `initializeUser`:
 
 | Operation | Effect |
 |---|---|
-| `requireDeletable()` | Throws `UndeletableCategoryException` for "None" (matched by name). |
+| `requireDeletable()` | Throws `ProtectedCategoryException` for "None" (matched by name). |
 
 > [!warning] Model vs code
 > `requireDeletable()` and rule C1 are not in Transaction.drawio's
@@ -71,7 +71,7 @@ seeded when a user calls `initializeUser`:
 the user's "None" category, then deletes it, in one DB transaction. The
 transactions keep their `id`, amount, accounts, description and
 `occurredAt`; no balance moves (C1). Deleting "None" is a `BAD_REQUEST`
-with code `CATEGORY_UNDELETABLE`. The move is one JPQL bulk update
+with code `CATEGORY_PROTECTED`. The move is one JPQL bulk update
 (`TransactionRepository.recategorize`), so it needs no account locks.
 
 ## Invariants

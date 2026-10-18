@@ -110,7 +110,7 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `TransactionRepository.recategorize` | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryUndeletable` |
+| C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `TransactionRepository.recategorize` | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryProtected` |
 
 Owner: [[Category]].
 

@@ -4,8 +4,8 @@ import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.transaction.NonPositiveAmountException
+import org.forestware.expenseledger.domain.transaction.ProtectedCategoryException
 import org.forestware.expenseledger.domain.transaction.TransactionException
-import org.forestware.expenseledger.domain.transaction.UndeletableCategoryException
 import org.springframework.graphql.data.method.annotation.GraphQlExceptionHandler
 import org.springframework.graphql.execution.ErrorType
 import org.springframework.web.bind.annotation.ControllerAdvice
@@ -42,10 +42,10 @@ class ControllerAdviser {
 
     @GraphQlExceptionHandler
     fun handle(
-        ex: UndeletableCategoryException,
+        ex: ProtectedCategoryException,
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
-        badRequest(builder, ErrorCode.CATEGORY_UNDELETABLE, ex)
+        badRequest(builder, ErrorCode.CATEGORY_PROTECTED, ex)
 
     private fun badRequest(
         builder: GraphqlErrorBuilder<*>,

@@ -7,7 +7,7 @@ import kotlin.test.Test
 class CategoryTest {
     @Test
     fun requireDeletable_none_exceptionThrown() {
-        assertThrows<UndeletableCategoryException> {
+        assertThrows<ProtectedCategoryException> {
             Category("None").requireDeletable()
         }
     }

@@ -19,7 +19,7 @@ class Category(val name: String) {
      */
     fun requireDeletable() {
         if (name == DefaultCategories.NONE.name) {
-            throw UndeletableCategoryException(name)
+            throw ProtectedCategoryException(name, "deleted")
         }
     }
 
@@ -27,8 +27,8 @@ class Category(val name: String) {
         "Category(id=$id, name='$name')"
 }
 
-class UndeletableCategoryException(name: String) :
-    RuntimeException("Category $name can't be deleted")
+class ProtectedCategoryException(name: String, action: String) :
+    RuntimeException("Category $name can't be $action")
 
 object DefaultCategories : Iterable<Category> {
     private const val NONE_NAME = "None"

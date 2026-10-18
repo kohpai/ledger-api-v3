@@ -184,7 +184,7 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun deleteCategory_none_returnsCategoryUndeletable() {
+    fun deleteCategory_none_returnsCategoryProtected() {
         val none = tester.createCategory("None")
 
         tester
@@ -200,7 +200,7 @@ class CategoryControllerTest(
                     extensions["classification"],
                 )
                 assertEquals(
-                    ErrorCode.CATEGORY_UNDELETABLE.name,
+                    ErrorCode.CATEGORY_PROTECTED.name,
                     extensions["code"],
                 )
             }
