@@ -64,7 +64,6 @@ abstract class Transaction(
         protected set
 
     var description: String? = description
-        set(value) = edit { field = value }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -76,7 +75,6 @@ abstract class Transaction(
 
     @Column(name = "occurred_at")
     var occurredAt: Instant = occurredAt
-        set(value) = edit { field = value }
 
     @PostLoad
     private fun markCommitted() {
