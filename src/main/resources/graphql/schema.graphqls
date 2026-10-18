@@ -15,6 +15,7 @@ type Mutation {
     patchAccount(id: ID!, name: String, balance: MoneyInput): Account!
     createCategory(name: String!): Category!
     deleteCategory(id: ID!): ID!
+    patchCategory(id: ID!, name: String): Category!
     withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Expense!
     deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Income!
     transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Transfer

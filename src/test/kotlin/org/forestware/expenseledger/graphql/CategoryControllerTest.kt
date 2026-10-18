@@ -75,6 +75,73 @@ class CategoryControllerTest(
     }
 
     @Test
+    fun patchCategory_name_renamesCategory() {
+        val category = tester.createCategory("Bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "Odd")
+            .path("patchCategory.name")
+            .entity<String>()
+            .isEqualTo("Odd")
+
+        tester
+            .documentName("getCategory")
+            .variable("id", category.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("Odd")
+    }
+
+    @Test
+    fun patchCategory_none_returnsCategoryProtected() {
+        val none = tester.createCategory("None")
+
+        tester
+            .patch("patchCategory", none.id!!, "name" to "Other")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.CATEGORY_PROTECTED.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", none.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("None")
+    }
+
+    @Test
+    fun patchCategory_nonExistingId_returnsResourceNotFound() {
+        tester
+            .patch("patchCategory", 9999L, "name" to "Odd")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun deleteCategory_existingId_deletesCategory() {
         tester.createCategory("None")
         val category = tester.createCategory("Bizarre")
