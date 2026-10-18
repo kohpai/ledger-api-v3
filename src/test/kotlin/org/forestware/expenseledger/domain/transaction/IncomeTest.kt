@@ -123,7 +123,7 @@ class IncomeTest {
         val occurredAt = income.occurredAt
         val category = Category("Other")
         income.amount = Money(250, Currency.JPY)
-        income.category = category
+        income.recategorize(category)
         income.description = "Edited"
 
         income.commit()
@@ -133,6 +133,19 @@ class IncomeTest {
         assertEquals(category, income.category)
         assertEquals("Edited", income.description)
         assertEquals(occurredAt, income.occurredAt)
+    }
+
+    @Test
+    fun recategorize_committedIncome_categoryChangedAndBalanceUnchanged() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+        val category = Category("Other")
+
+        income.recategorize(category)
+
+        assertEquals(category, income.category)
+        assertEquals(Money(1100, Currency.JPY), account.balance)
     }
 
     @Test
