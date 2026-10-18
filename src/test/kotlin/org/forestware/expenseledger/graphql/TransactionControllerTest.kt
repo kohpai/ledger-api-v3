@@ -929,6 +929,25 @@ class TransactionControllerTest(
 
     @ParameterizedTest
     @EnumSource(TransactionType::class)
+    fun patch_occurredAt_backdated(type: TransactionType) {
+        val (tx) = createTransaction(type)
+
+        tester
+            .patch(
+                type.mutation,
+                tx.id!!,
+                "occurredAt" to "2026-01-02T10:04:05+07:00",
+            )
+            .path("${type.mutation}.occurredAt")
+            .entity<String>()
+            .isEqualTo(backdated)
+
+        assertEquals(backdated, tester.getOccurredAt(tx.id!!))
+        assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
     fun patch_differentCurrency_returnsErrorAndUnchanged(
         type: TransactionType,
     ) {

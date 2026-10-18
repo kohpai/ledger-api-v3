@@ -18,9 +18,9 @@ type Mutation {
     deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Income!
     transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Transfer
     deleteTransaction(id: ID!): ID!
-    patchExpense(id: ID!, amount: MoneyInput, categoryId: ID, description: String): Expense!
-    patchIncome(id: ID!, amount: MoneyInput, categoryId: ID, description: String): Income!
-    patchTransfer(id: ID!, amount: MoneyInput, convertedAmount: MoneyInput, categoryId: ID, description: String): Transfer!
+    patchExpense(id: ID!, amount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Expense!
+    patchIncome(id: ID!, amount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Income!
+    patchTransfer(id: ID!, amount: MoneyInput, convertedAmount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Transfer!
 }
 
 enum Currency {

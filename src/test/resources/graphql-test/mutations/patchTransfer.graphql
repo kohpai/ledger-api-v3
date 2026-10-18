@@ -1,10 +1,11 @@
-mutation patchTransfer($id: ID!, $amount: MoneyInput, $convertedAmount: MoneyInput, $categoryId: ID, $description: String) {
+mutation patchTransfer($id: ID!, $amount: MoneyInput, $convertedAmount: MoneyInput, $categoryId: ID, $description: String, $occurredAt: String) {
     patchTransfer(
         id: $id,
         amount: $amount,
         convertedAmount: $convertedAmount,
         categoryId: $categoryId,
-        description: $description
+        description: $description,
+        occurredAt: $occurredAt
     ) {
         id
         amount { amount currency }

@@ -60,12 +60,14 @@ class TransactionController(
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
+        @Argument occurredAt: String?,
     ): Expense =
         patch(
             lockTransaction(id, expenseRepository),
             amount,
             categoryId,
             description,
+            occurredAt,
         )
 
     @MutationMapping
@@ -75,12 +77,14 @@ class TransactionController(
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
+        @Argument occurredAt: String?,
     ): Income =
         patch(
             lockTransaction(id, incomeRepository),
             amount,
             categoryId,
             description,
+            occurredAt,
         )
 
     @MutationMapping
@@ -91,10 +95,11 @@ class TransactionController(
         @Argument convertedAmount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
+        @Argument occurredAt: String?,
     ): Transfer {
         val transfer = lockTransaction(id, transferRepository)
         convertedAmount?.let { transfer.convertedAmount = it.toMoney() }
-        return patch(transfer, amount, categoryId, description)
+        return patch(transfer, amount, categoryId, description, occurredAt)
     }
 
     /** Sets the given fields of [tx], commits and saves it. */
@@ -103,8 +108,10 @@ class TransactionController(
         amount: MoneyInput?,
         categoryId: ArgumentValue<Long>,
         description: ArgumentValue<String>,
+        occurredAt: String?,
     ): T {
         amount?.let { tx.amount = it.toMoney() }
+        occurredAt?.let { tx.occurredAt = it.toInstant() }
         if (!categoryId.isOmitted) {
             tx.category = getCategory(categoryId.value())
         }

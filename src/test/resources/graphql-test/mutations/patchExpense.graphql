@@ -1,9 +1,10 @@
-mutation patchExpense($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String) {
+mutation patchExpense($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String, $occurredAt: String) {
     patchExpense(
         id: $id,
         amount: $amount,
         categoryId: $categoryId,
-        description: $description
+        description: $description,
+        occurredAt: $occurredAt
     ) {
         id
         amount { amount currency }
