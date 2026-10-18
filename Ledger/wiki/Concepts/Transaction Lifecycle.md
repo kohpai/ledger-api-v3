@@ -1,12 +1,12 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/TransactionController.kt
-  - src/main/kotlin/org/forestware/expenseledger/graphql/Repositories.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/TransactionRepositories.kt
 ---
 
 # Transaction Lifecycle
@@ -96,7 +96,7 @@ account IDs its type has: `fromAccountId` ([[Expense]], [[Transfer]]),
 (`TransactionController.kt:58`).
 
 The row is loaded through a per-type repository
-(`TransactionTypeRepository<T>`, `Repositories.kt:23`), so an ID of
+(`TransactionTypeRepository<T>`, `TransactionRepositories.kt:15`), so an ID of
 another type is `RESOURCE_NOT_FOUND`.
 
 Arguments: omitted = unchanged. Explicit `null` on `categoryId` resets to

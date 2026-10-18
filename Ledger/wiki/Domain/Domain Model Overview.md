@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -70,15 +70,21 @@ Transaction.amount : Money
 
 ## Bounded context
 
-There is one bounded context today: the ledger itself. Two packages express
-it:
+There is one bounded context today: the ledger itself. Two modules express
+it, each holding its aggregates together with their repositories:
 
-- `domain/` — pure model, no Spring, no persistence logic beyond JPA
-  annotations ([[Account]], [[Money]], [[Currency]]).
-- `domain/transaction/` — the [[Transaction]] hierarchy and [[Category]].
+- `domain/` — [[Account]], [[Money]], [[Currency]], `AccountRepository`.
+- `domain/transaction/` — the [[Transaction]] hierarchy, [[Category]],
+  their repositories, and the `AccountDeletion` domain service.
 
-`application/` ([[App User]], RLS wiring) and `graphql/` (controllers) are the
-surrounding layers, not the model.
+`domain/transaction/` depends on `domain/`, never the reverse. A
+behaviour that spans both, like deleting an account with history, lives
+in `domain/transaction/` to keep that one-way.
+
+Entities hold domain behaviour only. Repositories (Spring Data interfaces,
+plus fragments with native SQL) own locking, loading and row mapping.
+`application/` ([[App User]], RLS wiring) and `graphql/` (controllers, API
+errors) are the surrounding layers, not the model.
 
 ## Roadmap
 

@@ -1,14 +1,16 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/AccountTest.kt
   - src/main/resources/db/migration/V1__init.sql
   - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
-  - src/main/kotlin/org/forestware/expenseledger/graphql/Repositories.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/AccountRepository.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/AccountDeletion.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/TransactionRepositories.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountControllerTest.kt
   - conversation 2026-10-18 (deleteAccount with history)
   - conversation 2026-10-18 (patchAccount)
@@ -97,9 +99,9 @@ the account is replaced by what `withoutAccount(account)` returns
 
 It returns the deleted `id`. Locking: the rows that reference the
 account, then the account, then those rows again to catch any created
-while waiting (W1). `TransactionRepository.detachAccount` does the
-locking and rewriting; `AccountController.deleteAccount` then deletes
-the account it returns.
+while waiting (W1). The `AccountDeletion` domain service runs it; an
+unknown or foreign account is `AccountNotFoundException`
+(`RESOURCE_NOT_FOUND`).
 
 ## Invariants
 
@@ -131,10 +133,16 @@ the account it returns.
 - **Rewritten in place, keeping `id`**, like patches (see
   [[Transaction Lifecycle#Rationale]]). Hibernate can't change an entity's
   class and the ID is `GENERATED ALWAYS`, so
-  `AccountDetacherImpl.replace` inserts the replacement as its own row,
+  `TransactionReplacerImpl.replace` inserts the replacement as its own row,
   copies its columns onto the old row with native SQL, and deletes the
   temporary row (each rewrite uses up one sequence value). The "which side
   survives" rule stays in the domain (`Transfer.withoutAccount`).
+- **A domain service, in the transaction module.** Deletion spans the
+  account and its transactions, so neither entity owns it, and entities
+  stay free of repositories. `AccountDeletion` sits in
+  `domain/transaction/` because that module already depends on
+  `domain/`; putting it beside `Account` would make the two modules
+  depend on each other.
 - **Leaving the transactions without an account was rejected.** The FKs and
   CHECK constraints need an account on every [[Expense]] / [[Income]], and
   such a row would belong to no balance.

@@ -381,3 +381,12 @@ the controller to `TransactionRepository.detachAccount`
 (`AccountDetacherImpl`), so the locking order lives in one method. The
 rule stays in `Transaction.withoutAccount`. Pages touched: [[Account]],
 [[Invariants]].
+
+## [2026-10-19] decision | repositories join their modules; AccountDeletion service
+
+Repositories moved out of `graphql/` into the module of the aggregate
+they store. Account deletion moved from `TransactionRepository` into an
+`AccountDeletion` domain service in `domain/transaction/`, keeping that
+module's dependency on `domain/` one-way. Pages touched:
+[[Domain Model Overview]], [[Account]], [[Invariants]],
+[[Transaction Lifecycle]].
