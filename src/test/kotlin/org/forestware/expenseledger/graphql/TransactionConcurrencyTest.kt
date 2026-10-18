@@ -131,4 +131,35 @@ class TransactionConcurrencyTest(
             )
         }
     }
+
+    @Test
+    fun patchAccount_renameConcurrentWithWithdraws_noLostUpdates() {
+        val account = tester.createAccount(
+            Account("Account", Money(10000, Currency.USD)),
+        )
+        val rounds = 20
+
+        val tasks = (1..rounds).flatMap { i ->
+            listOf<Callable<Any>>(
+                Callable { tester.withdraw(account.id!!, 1.0, "USD") },
+                Callable {
+                    tester
+                        .patch("patchAccount", account.id!!, "name" to "A$i")
+                        .path("patchAccount.id")
+                        .hasValue()
+                },
+            )
+        }
+        val pool = Executors.newFixedThreadPool(8)
+        try {
+            pool.invokeAll(tasks).forEach { it.get() }
+        } finally {
+            pool.shutdown()
+        }
+
+        assertEquals(
+            Money(10000 - rounds, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
 }

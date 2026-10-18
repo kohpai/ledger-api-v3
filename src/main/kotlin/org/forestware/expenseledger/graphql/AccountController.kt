@@ -56,7 +56,7 @@ class AccountController(
         @Argument name: String?,
         @Argument balance: MoneyInput?,
     ): Account {
-        val account = accountRepository.findById(id).orElseThrow {
+        val account = accountRepository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("Account $id not found")
         }
         name?.let { account.rename(it) }
