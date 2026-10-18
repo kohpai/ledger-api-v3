@@ -249,6 +249,27 @@ class TransactionControllerFilterTest(
     }
 
     @Test
+    fun transactions_invalidFromDate_returnsError() {
+        tester.documentName("getTransactions")
+            .variable("first", 10)
+            .variable("filter", mapOf("fromDate" to "yesterday"))
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.INVALID_DATE_TIME.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun transactions_filterByDateRange_validRange_returnsTransactions() {
         // Transactions are created in setUp() which happens just before each test.
         // We use a range that covers the current date to ensure transactions are included.

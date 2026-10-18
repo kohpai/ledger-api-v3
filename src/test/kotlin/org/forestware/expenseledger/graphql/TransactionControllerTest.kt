@@ -128,6 +128,26 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_invalidOccurredAt_returnsErrorAndBalanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.documentName("withdraw")
+            .variable("fromAccountId", account.id!!)
+            .variable("amount", 100.0)
+            .variable("currency", "USD")
+            .variable("occurredAt", "yesterday")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_DATE_TIME)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun withdraw_withNonExistingCategoryId_returnsError() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -247,6 +267,26 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(income.id!!))
+    }
+
+    @Test
+    fun deposit_invalidOccurredAt_returnsErrorAndBalanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        tester.documentName("deposit")
+            .variable("toAccountId", account.id!!)
+            .variable("amount", 200.0)
+            .variable("currency", "USD")
+            .variable("occurredAt", "yesterday")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_DATE_TIME)
+
+        assertEquals(
+            Money(500, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
     }
 
     @Test
@@ -404,6 +444,34 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(transfer.id!!))
+    }
+
+    @Test
+    fun transfer_invalidOccurredAt_returnsErrorAndBalancesUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", fromAccount.id!!)
+            .variable("toAccountID", toAccount.id!!)
+            .variable("amount", 300.0)
+            .variable("currency", "USD")
+            .variable("occurredAt", "yesterday")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_DATE_TIME)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(500, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
     }
 
     @Test
@@ -944,6 +1012,21 @@ class TransactionControllerTest(
 
         assertEquals(backdated, tester.getOccurredAt(tx.id!!))
         assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun patch_invalidOccurredAt_returnsErrorAndUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+        val occurredAt = tester.getOccurredAt(tx.id!!)
+
+        tester
+            .patch(type.mutation, tx.id!!, "occurredAt" to "yesterday")
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_DATE_TIME)
+
+        assertEquals(occurredAt, tester.getOccurredAt(tx.id!!))
     }
 
     @ParameterizedTest

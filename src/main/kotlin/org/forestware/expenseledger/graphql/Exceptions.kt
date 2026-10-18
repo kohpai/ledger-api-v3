@@ -11,6 +11,7 @@ enum class ErrorCode {
     CURRENCY_MISMATCH,
     NON_POSITIVE_AMOUNT,
     INVALID_TRANSACTION,
+    INVALID_DATE_TIME,
 }
 
 abstract class ExpenseLedgerException(
@@ -51,5 +52,12 @@ class DefaultCategoryNotFoundException(message: String) :
     ExpenseLedgerException(
         ErrorType.INTERNAL_ERROR,
         ErrorCode.CATEGORY_DEFAULTS_NOT_FOUND,
+        message,
+    )
+
+class InvalidDateTimeException(message: String) :
+    ExpenseLedgerException(
+        ErrorType.BAD_REQUEST,
+        ErrorCode.INVALID_DATE_TIME,
         message,
     )
