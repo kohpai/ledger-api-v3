@@ -44,33 +44,27 @@ class Account(
 
     /** Overwrites the balance, as a manual correction. */
     fun correctBalance(balance: Money) {
-        if (balance.currency != _balance.currency) {
-            throw CurrencyMismatchException(
-                expected = _balance.currency,
-                actual = balance.currency,
-            )
-        }
+        requireCurrencyOf(balance)
         _balance = balance
     }
 
     fun deposit(amount: Money) {
-        if (amount.currency != _balance.currency) {
-            throw CurrencyMismatchException(
-                expected = _balance.currency,
-                actual = amount.currency,
-            )
-        }
+        requireCurrencyOf(amount)
         _balance += amount
     }
 
     fun withdraw(amount: Money) {
-        if (amount.currency != _balance.currency) {
+        requireCurrencyOf(amount)
+        _balance -= amount
+    }
+
+    private fun requireCurrencyOf(money: Money) {
+        if (money.currency != _balance.currency) {
             throw CurrencyMismatchException(
                 expected = _balance.currency,
-                actual = amount.currency,
+                actual = money.currency,
             )
         }
-        _balance -= amount
     }
 
     override fun toString(): String =
