@@ -3,7 +3,7 @@ package org.forestware.expenseledger.graphql
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.Money
-import org.forestware.expenseledger.domain.transaction.TransactionRepository
+import org.forestware.expenseledger.domain.transaction.AccountDeletion
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -16,7 +16,7 @@ import java.math.BigDecimal
 @Controller
 class AccountController(
     private val accountRepository: AccountRepository,
-    private val transactionRepository: TransactionRepository,
+    private val accountDeletion: AccountDeletion,
 ) {
 
     @QueryMapping
@@ -69,8 +69,7 @@ class AccountController(
     @MutationMapping
     @Transactional
     fun deleteAccount(@Argument id: Long): Long {
-        val account = transactionRepository.detachAccount(id)
-        accountRepository.delete(account)
+        accountDeletion.delete(id)
         return id
     }
 }
