@@ -324,3 +324,9 @@ construction and `commit()`. W1: patch/delete now lock the transaction row
 before its accounts. Frontend delete + re-create was rejected (not atomic,
 changes `id`). Pages touched: [[Transaction Lifecycle]], [[Invariants]],
 [[Transaction]], [[Expense]], [[Income]], [[Transfer]].
+
+## [2026-10-18] compare | settable accounts vs Transaction.drawio
+
+One new divergence, N14: the model's `commit()` lacks the `requireValid()`
+step. Settable `from` / `to` fit the class diagram as drawn. Pages
+touched: [[Model vs Code]], [[Transaction Lifecycle]].

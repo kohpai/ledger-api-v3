@@ -54,6 +54,11 @@ committed.
   only it and committing reverses and re-applies the same movement.
   Covered by `*Test.create_backdated*` and `*Test.commit_backdated*`.
 
+> [!warning] Model vs code
+> The model's `commit()` pseudo-code has no `requireValid()` step; the code
+> validates cross-field rules there before moving balances. Tracked in
+> [[Model vs Code]] (N14).
+
 ## Per-subclass effect
 
 | | `commitImpl()` | `reverseImpl()` |

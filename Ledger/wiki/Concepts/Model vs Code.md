@@ -46,8 +46,8 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 Source: `raw/domain-model.md` + `raw/domain-models/{Transaction,AppUser,Money}.drawio`
 (layers: Classes, Invariants, Code). Compared 2026-10-12.
 
-**Headline:** classes, invariants T1–T5/T7/T8 and the `commit()` /
-`reverse()` pseudo-code match the code. What remains is rules the model
+**Headline:** classes, invariants T1–T5/T7/T8 and the `reverse()`
+pseudo-code match the code; `commit()` gained a validation step (N14). What remains is rules the model
 leaves unstated and one planned rule (T6). [[Invariants]] uses the model's
 numbering.
 
@@ -58,7 +58,7 @@ numbering.
 | Money class, Currency enum (USD, THB, EUR, JPY) | [[Money]], [[Currency]] |
 | Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
 | M1, T1–T5, T7, T8 | Same numbers in [[Invariants]] |
-| `commit()` / `reverse()` pseudo-code with `snapshot` | `Transaction.kt` `commit` / `reverse` |
+| `reverse()` pseudo-code with `snapshot` | `Transaction.kt` `reverse` |
 | Lifecycle text + commit/reverse table | [[Transaction Lifecycle]]. L3/L5/L7 are deliberately not numbered in the model: the pseudo-code states them. |
 | Account / Category names unique per user | DB `UNIQUE (name, user_id)` |
 | A1 "a user sees and changes only their own data" | [[Tenant Isolation]] |
@@ -70,6 +70,7 @@ numbering.
 | N1 | T6 `from != to` | Stated as an invariant | Not enforced (G2) | Code lags; rule is decided. Mark T6 as planned in the model, or implement G2. |
 | N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "None"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
+| N14 | `commit()` validation | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 
 ### Gaps (not in the model)
 
@@ -88,7 +89,8 @@ numbering.
 
 ### Actions from this comparison
 
-1. Author: number N4, split T5 (N5), draw N11 as composition.
+1. Author: number N4, split T5 (N5), draw N11 as composition, add
+   `requireValid()` to `commit()` (N14).
 2. Author: decide N10 when it comes up.
 3. Author: add the unstated rules N6–N9, N12 if they are intended.
 4. Code: implement G2 (N1) and user deletion (G5).
