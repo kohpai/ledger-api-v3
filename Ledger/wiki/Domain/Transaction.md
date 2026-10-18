@@ -81,7 +81,7 @@ The lifecycle is the heart of this entity — full detail in
 | `commit()` | `requireValid()`, reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
 | `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |
-| `withoutAccount(account)` *(abstract)* | What remains once `account` is deleted: itself, a replacement on the account it keeps, or `null`. A replacement takes over the applied movement (`takeOver`), so it is committed when this one is (L8). Used by [[Account#Deletion]]. |
+| `withoutAccount(account)` *(abstract)* | What remains once `account` is deleted: itself, a replacement on the account it keeps, or `null`. This one hands its applied movement over to a replacement (`handOverTo`), so it is committed when this one is (L8). Used by [[Account#Deletion]]. |
 | `requireValid()` *(protected, abstract)* | Subclass cross-field rules (T2–T5); used by `init` and `commit()`. |
 
 `TransactionException` is the base; `TransferException` extends it for
