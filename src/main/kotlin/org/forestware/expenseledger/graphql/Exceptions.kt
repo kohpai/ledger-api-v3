@@ -13,6 +13,7 @@ enum class ErrorCode {
     INVALID_TRANSACTION,
     INVALID_DATE_TIME,
     CATEGORY_PROTECTED,
+    NAME_TAKEN,
 }
 
 abstract class ExpenseLedgerException(

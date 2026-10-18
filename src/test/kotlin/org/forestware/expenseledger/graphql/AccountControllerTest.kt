@@ -54,6 +54,56 @@ class AccountControllerTest(
     }
 
     @Test
+    fun createAccount_takenName_returnsNameTaken() {
+        tester.createAccount(Account("Account", Money(1000, Currency.USD)))
+
+        tester
+            .documentName("createAccount")
+            .variable("name", "Account")
+            .variable("amount", 0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchAccount_takenName_returnsNameTaken() {
+        tester.createAccount(Account("Taken", Money(1000, Currency.USD)))
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch("patchAccount", account.id!!, "name" to "Taken")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+        assertEquals("Account", tester.getAccount(account.id!!).name)
+    }
+
+    @Test
     fun account_existingId_returnsAccount() {
         val expected =
             tester.createAccount(Account("Account B", Money(150, Currency.THB)))

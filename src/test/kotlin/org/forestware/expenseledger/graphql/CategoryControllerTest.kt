@@ -59,6 +59,59 @@ class CategoryControllerTest(
     }
 
     @Test
+    fun createCategory_takenName_returnsNameTaken() {
+        tester.createCategory("Food")
+
+        tester
+            .documentName("createCategory")
+            .variable("name", "Food")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchCategory_takenName_returnsNameTaken() {
+        tester.createCategory("Taken")
+        val category = tester.createCategory("Bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "Taken")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", category.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("Bizarre")
+    }
+
+    @Test
     fun category_existingId_returnsCategory() {
         val expected = tester.createCategory("Bizarre")
 
