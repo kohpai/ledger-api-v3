@@ -26,7 +26,6 @@ class AppUserController(
 
         DefaultCategories.forEach { categoryRepository.save(it) }
         appUser.isInitialized = true
-        appUserRepository.save(appUser)
 
         return true
     }

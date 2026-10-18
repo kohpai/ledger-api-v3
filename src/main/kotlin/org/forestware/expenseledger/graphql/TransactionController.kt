@@ -127,7 +127,7 @@ class TransactionController(
         return patch(transfer, amount, categoryId, description, occurredAt)
     }
 
-    /** Sets the given fields of [tx], commits and saves it. */
+    /** Sets the given fields of [tx] and commits it. */
     private fun <T : Transaction> patch(
         tx: T,
         amount: MoneyInput?,
@@ -144,8 +144,7 @@ class TransactionController(
             tx.description = description.value()
         }
         tx.commit()
-
-        return transactionRepository.save(tx)
+        return tx
     }
 
     @QueryMapping
