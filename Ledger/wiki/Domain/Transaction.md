@@ -50,11 +50,11 @@ per-type `commitImpl()` / `reverseImpl()` polymorphism.
 | `id` | `Long?` | DB identity |
 | `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
 | `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. Changed by `recategorize()`. |
-| `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable. |
+| `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable; moves no money, so no snapshot. |
 | `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
 | `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |
 | `dtype` | `String?` | Read-only mirror of the `type` discriminator. |
-| `occurredAt` | `Instant` | When the money moved. Constructor argument, defaults to `Instant.now()`; any instant, past or future. Settable (back-dating). Column `occurred_at NOT NULL` (`V5`). |
+| `occurredAt` | `Instant` | When the money moved. Constructor argument, defaults to `Instant.now()`; any instant, past or future. Settable (back-dating); moves no money, so no snapshot. Column `occurred_at NOT NULL` (`V5`). |
 
 `user_id` is on the table (trigger-set, RLS-enforced) but not the class. See
 [[Tenant Isolation]].
@@ -81,7 +81,7 @@ The lifecycle is the heart of this entity — full detail in
 | Operation | Effect |
 |---|---|
 | constructor | Validate. Moves no money. |
-| setters | Check what one value can (positive amounts); the first edit of a committed transaction snapshots it. |
+| setters | Check what one value can (positive amounts). The first edit of a money field (amount, accounts, `convertedAmount`) on a committed transaction snapshots it; `description` and `occurredAt` don't. |
 | `recategorize(category)` | Moves it to `category`. Moves no money, so no snapshot and no `commit()`; committed stays committed. |
 | `commit()` | `requireValid()`, reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |

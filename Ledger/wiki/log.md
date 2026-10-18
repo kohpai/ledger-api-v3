@@ -410,3 +410,10 @@ category's rows and recategorizes each, replacing the JPQL bulk update
 One new divergence, N19: the author's lifecycle treats a category change
 as an edit that takes a snapshot. Pages touched: [[Model vs Code]],
 [[Transaction]], [[Transaction Lifecycle]].
+
+## [2026-10-19] decision | description and occurredAt are not edits
+
+Like `recategorize()`, setting `description` or `occurredAt` takes no
+snapshot: neither moves money. They stay plain setters (author's choice
+over named methods). Pages touched: [[Transaction]],
+[[Transaction Lifecycle]].
