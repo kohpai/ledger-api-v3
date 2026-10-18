@@ -112,6 +112,22 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_backdated_createsExpenseWithOccurredAt() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        val expense = tester.withdraw(
+            account.id!!,
+            100.0,
+            "USD",
+            occurredAt = "2026-01-02T10:04:05+07:00",
+        )
+
+        assertEquals(backdated, tester.getOccurredAt(expense.id!!))
+    }
+
+    @Test
     fun withdraw_withNonExistingCategoryId_returnsError() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -215,6 +231,22 @@ class TransactionControllerTest(
         val income = tester.deposit(account.id!!, 200.0, "USD")
 
         assertNull(income.description)
+    }
+
+    @Test
+    fun deposit_backdated_createsIncomeWithOccurredAt() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.USD)),
+        )
+
+        val income = tester.deposit(
+            account.id!!,
+            200.0,
+            "USD",
+            occurredAt = "2026-01-02T10:04:05+07:00",
+        )
+
+        assertEquals(backdated, tester.getOccurredAt(income.id!!))
     }
 
     @Test
@@ -352,6 +384,26 @@ class TransactionControllerTest(
         )
 
         assertNull(transfer.description)
+    }
+
+    @Test
+    fun transfer_backdated_createsTransferWithOccurredAt() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            occurredAt = "2026-01-02T10:04:05+07:00",
+        )
+
+        assertEquals(backdated, tester.getOccurredAt(transfer.id!!))
     }
 
     @Test
@@ -974,6 +1026,9 @@ class TransactionControllerTest(
             .patch(type.mutation, 999999, "amount" to money(50, "USD"))
             .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
     }
+
+    /** The instant of the back-dated inputs, as the API returns it. */
+    private val backdated = "2026-01-02T03:04:05Z"
 
     private val TransactionType.mutation
         get() = "patch" + name.lowercase().replaceFirstChar(Char::titlecase)

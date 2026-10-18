@@ -22,6 +22,7 @@ import org.springframework.graphql.data.query.ScrollSubrange
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 enum class TransactionType { EXPENSE, INCOME, TRANSFER }
@@ -143,6 +144,7 @@ class TransactionController(
         @Argument amount: MoneyInput,
         @Argument categoryId: Long?,
         @Argument description: String?,
+        @Argument occurredAt: String?,
     ): Expense {
         val from = lockAccount(fromAccountId, "From")
         val category = getCategory(categoryId)
@@ -153,6 +155,7 @@ class TransactionController(
             from,
             category,
             description,
+            occurredAt?.toInstant() ?: Instant.now(),
         )
 
         expense.commit()
@@ -167,6 +170,7 @@ class TransactionController(
         @Argument amount: MoneyInput,
         @Argument categoryId: Long?,
         @Argument description: String?,
+        @Argument occurredAt: String?,
     ): Income {
         val to = lockAccount(toAccountId, "To")
         val category = getCategory(categoryId)
@@ -177,6 +181,7 @@ class TransactionController(
             to,
             category,
             description,
+            occurredAt?.toInstant() ?: Instant.now(),
         )
 
         income.commit()
@@ -193,6 +198,7 @@ class TransactionController(
         @Argument convertedAmount: MoneyInput?,
         @Argument categoryId: Long?,
         @Argument description: String?,
+        @Argument occurredAt: String?,
     ): Transfer {
         // Lock in ID order so concurrent transfers can't deadlock
         val (from, to) =
@@ -216,6 +222,7 @@ class TransactionController(
             converted,
             category,
             description,
+            occurredAt?.toInstant() ?: Instant.now(),
         )
 
         transfer.commit()

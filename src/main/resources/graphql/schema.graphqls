@@ -14,9 +14,9 @@ type Mutation {
     deleteAccount(id: ID!): ID!
     createCategory(name: String!): Category!
     deleteCategory(id: ID!): ID!
-    withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Expense!
-    deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String): Income!
-    transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String): Transfer
+    withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Expense!
+    deposit(toAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Income!
+    transfer(fromAccountId: ID!, toAccountId: ID!, amount: MoneyInput!, convertedAmount: MoneyInput, categoryId: ID, description: String, occurredAt: String): Transfer
     deleteTransaction(id: ID!): ID!
     patchExpense(id: ID!, amount: MoneyInput, categoryId: ID, description: String): Expense!
     patchIncome(id: ID!, amount: MoneyInput, categoryId: ID, description: String): Income!

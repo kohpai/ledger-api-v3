@@ -48,6 +48,7 @@ fun HttpGraphQlTester.withdraw(
     currency: String,
     categoryId: Long? = null,
     description: String? = null,
+    occurredAt: String? = null,
 ): Expense =
     this.documentName("withdraw")
         .variable("fromAccountId", fromAccountId)
@@ -55,6 +56,7 @@ fun HttpGraphQlTester.withdraw(
         .variable("currency", currency)
         .variable("categoryId", categoryId)
         .variable("description", description)
+        .variable("occurredAt", occurredAt)
         .execute()
         .path("withdraw")
         .entity<Expense>()
@@ -66,6 +68,7 @@ fun HttpGraphQlTester.deposit(
     currency: String,
     categoryId: Long? = null,
     description: String? = null,
+    occurredAt: String? = null,
 ): Income =
     this.documentName("deposit")
         .variable("toAccountId", toAccountId)
@@ -73,6 +76,7 @@ fun HttpGraphQlTester.deposit(
         .variable("currency", currency)
         .variable("categoryId", categoryId)
         .variable("description", description)
+        .variable("occurredAt", occurredAt)
         .execute()
         .path("deposit")
         .entity<Income>()
@@ -87,6 +91,7 @@ fun HttpGraphQlTester.transfer(
     convertedCurrency: String? = null,
     categoryId: Long? = null,
     description: String? = null,
+    occurredAt: String? = null,
 ): Transfer =
     this.documentName("transfer")
         .variable("fromAccountId", fromAccountId)
@@ -95,6 +100,7 @@ fun HttpGraphQlTester.transfer(
         .variable("currency", currency)
         .variable("categoryId", categoryId)
         .variable("description", description)
+        .variable("occurredAt", occurredAt)
         .let {
             if (convertedAmount != null && convertedCurrency != null) {
                 it.variable(

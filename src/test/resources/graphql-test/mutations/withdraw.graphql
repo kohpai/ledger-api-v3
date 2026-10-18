@@ -1,5 +1,5 @@
-mutation withdraw($fromAccountId: ID!, $amount: Float!, $currency: Currency!, $categoryId: ID, $description: String) {
-    withdraw(fromAccountId: $fromAccountId, amount: { amount: $amount, currency: $currency }, categoryId: $categoryId, description: $description) {
+mutation withdraw($fromAccountId: ID!, $amount: Float!, $currency: Currency!, $categoryId: ID, $description: String, $occurredAt: String) {
+    withdraw(fromAccountId: $fromAccountId, amount: { amount: $amount, currency: $currency }, categoryId: $categoryId, description: $description, occurredAt: $occurredAt) {
         id
         amount { amount currency }
         category {
