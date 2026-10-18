@@ -70,6 +70,10 @@ per-type `commitImpl()` / `reverseImpl()` polymorphism.
 The lifecycle is the heart of this entity — full detail in
 [[Transaction Lifecycle]].
 
+> [!warning] Model vs code
+> `withoutAccount(account)` and rule L8 (deleting an [[Account]]) are not
+> in Transaction.drawio. [[Model vs Code]] N15.
+
 | Operation | Effect |
 |---|---|
 | constructor | Validate. Moves no money. |

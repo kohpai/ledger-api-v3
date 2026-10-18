@@ -85,13 +85,14 @@ numbering.
 | N10 | Deleting a referenced Account / Category (and "None"): forbid, cascade, or reassign? Account **decided 2026-10-18** (L8); Category deferred. | G4 |
 | N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
 | N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
+| N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
 
 ### Actions from this comparison
 
 1. Author: number N4, split T5 (N5), draw N11 as composition, add
    `requireValid()` to `commit()` (N14).
-2. Author: decide N10 when it comes up.
+2. Author: decide N10's Category half when it comes up; draw N15.
 3. Author: add the unstated rules N6–N9, N12 if they are intended.
 4. Code: implement G2 (N1) and user deletion (G5).
 

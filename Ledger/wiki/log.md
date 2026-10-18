@@ -340,3 +340,9 @@ balances and histories stay consistent (L8). Moving transactions to
 another account is a possible future feature, not built. Pages touched:
 [[Account]], [[Transaction]], [[Expense]], [[Income]], [[Transfer]],
 [[Invariants]], [[Open Questions]], [[Model vs Code]].
+
+## [2026-10-18] compare | account deletion vs Transaction.drawio
+
+One new gap, N15: `withoutAccount` and rule L8 are missing from the
+model. N10's Account half is decided. Pages touched: [[Model vs Code]],
+[[Transaction]].
