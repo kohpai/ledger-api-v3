@@ -74,7 +74,8 @@ abstract class Transaction(
     val dtype: String? = null
 
     @Column(name = "occurred_at")
-    val occurredAt: Instant = occurredAt
+    var occurredAt: Instant = occurredAt
+        set(value) = edit { field = value }
 
     @PostLoad
     private fun markCommitted() {

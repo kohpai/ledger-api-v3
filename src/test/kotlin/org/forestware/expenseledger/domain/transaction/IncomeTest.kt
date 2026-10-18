@@ -134,6 +134,20 @@ class IncomeTest {
     }
 
     @Test
+    fun commit_backdatedIncome_occurredAtChangedAndBalanceUnchanged() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val income = Income(Money(100, Currency.JPY), account)
+        income.commit()
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+        income.occurredAt = occurredAt
+
+        income.commit()
+
+        assertEquals(Money(1100, Currency.JPY), account.balance)
+        assertEquals(occurredAt, income.occurredAt)
+    }
+
+    @Test
     fun setAmount_committedIncome_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)

@@ -134,6 +134,20 @@ class ExpenseTest {
     }
 
     @Test
+    fun commit_backdatedExpense_occurredAtChangedAndBalanceUnchanged() {
+        val account = Account("Test Account", Money(1000, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.commit()
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+        expense.occurredAt = occurredAt
+
+        expense.commit()
+
+        assertEquals(Money(900, Currency.JPY), account.balance)
+        assertEquals(occurredAt, expense.occurredAt)
+    }
+
+    @Test
     fun setAmount_committedExpense_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)

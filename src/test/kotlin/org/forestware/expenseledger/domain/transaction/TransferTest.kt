@@ -226,6 +226,26 @@ class TransferTest {
     }
 
     @Test
+    fun commit_backdatedTransfer_occurredAtChangedAndAccountsUnchanged() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(50.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+        transfer.occurredAt = occurredAt
+
+        transfer.commit()
+
+        assertEquals(Money(50.0, Currency.USD), fromAccount.balance)
+        assertEquals(Money(50.0, Currency.USD), toAccount.balance)
+        assertEquals(occurredAt, transfer.occurredAt)
+    }
+
+    @Test
     fun commit_editedTransferCrossCurrency_accountsAdjustedByDifference() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(0, Currency.THB))
