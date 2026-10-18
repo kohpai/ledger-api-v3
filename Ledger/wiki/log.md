@@ -308,3 +308,9 @@ it to W1's locking. Pages touched: [[Open Questions]], [[Transaction]].
 value (future accepted). L5 no longer lists `occurredAt` as unchanged.
 Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
 [[Ubiquitous Language]].
+
+## [2026-10-18] decision | malformed date-times are bad requests
+
+`occurredAt` and the `transactions` filter dates that don't parse as
+ISO-8601 with offset return `BAD_REQUEST` / `INVALID_DATE_TIME` instead of
+an internal error. Pages touched: [[Transaction Lifecycle]].

@@ -94,8 +94,10 @@ the "None" [[Category]]; on `description` it clears it. `null` on `amount` /
 
 Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
 `NON_POSITIVE_AMOUNT`, `INVALID_TRANSACTION` (other
-`TransactionException`s). Not found / not owned is `RESOURCE_NOT_FOUND`
-(RLS hides other users' rows).
+`TransactionException`s). A malformed `occurredAt` (or filter date) is
+`BAD_REQUEST` / `INVALID_DATE_TIME`, raised while parsing, before any
+change. Not found / not owned is `RESOURCE_NOT_FOUND` (RLS hides other
+users' rows).
 
 ## Notes
 
