@@ -75,8 +75,8 @@ The lifecycle is the heart of this entity — full detail in
 > in Transaction.drawio. [[Model vs Code]] N15.
 
 > [!warning] Model vs code
-> The author's lifecycle treats a category change as an edit that takes
-> a snapshot; `recategorize()` doesn't. [[Model vs Code]] N19.
+> The author's lifecycle treats a category or description change as an
+> edit that takes a snapshot; the code doesn't. [[Model vs Code]] N19.
 
 | Operation | Effect |
 |---|---|

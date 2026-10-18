@@ -417,3 +417,9 @@ Like `recategorize()`, setting `description` or `occurredAt` takes no
 snapshot: neither moves money. They stay plain setters (author's choice
 over named methods). Pages touched: [[Transaction]],
 [[Transaction Lifecycle]].
+
+## [2026-10-19] compare | description and occurredAt vs Transaction.drawio
+
+N19 widened: the author's lifecycle also lists `set description` as an
+edit. `occurredAt` already matches. Pages touched: [[Model vs Code]],
+[[Transaction]].
