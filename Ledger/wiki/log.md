@@ -423,3 +423,10 @@ over named methods). Pages touched: [[Transaction]],
 N19 widened: the author's lifecycle also lists `set description` as an
 edit. `occurredAt` already matches. Pages touched: [[Model vs Code]],
 [[Transaction]].
+
+## [2026-10-19] ingest | transfers reject the same account
+
+`Transfer.requireValid()` now enforces T6 (`from != to`), on create and on
+patch, closing G2 and N1. `withoutAccount` loses its self-transfer case.
+Pages touched: [[Invariants]], [[Transfer]], [[Account]],
+[[Multi-Currency Transfer]], [[Open Questions]], [[Model vs Code]].

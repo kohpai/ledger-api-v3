@@ -28,7 +28,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 
 | # | Where | Missing rule | Status |
 |---|---|---|---|
-| G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Confirmed 2026-09-02, impl pending** — invariant T6, add `require(from != to)` to `Transfer.init` + test. |
+| G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Resolved 2026-10-19:** `Transfer.requireValid()` rejects it with `TransferException`, on create and on patch (T6). |
 | G3 | [[Multi-Currency Transfer]] | `convertedAmount` is not sanity-checked against `amount` (no rate bounds). | Open. |
 | G4 | [[Account]] / [[Category]] | Deleting an account / category still referenced by [[Transaction]]s. | **Resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]); `deleteCategory` moves its transactions to "None", and "None" can't be deleted (C1, [[Category#Deletion]]). Not in the drawio model yet (N10, N15). |
 | G5 | [[App User]] | No user-deletion / erasure path. | **Decided 2026-10-12:** deleting a user deletes all their data. Mechanism and implementation pending. |
@@ -48,7 +48,7 @@ Source: `raw/domain-model.md` + `raw/domain-models/{Transaction,AppUser,Money}.d
 
 **Headline:** classes, invariants T1–T5/T7/T8 and the `reverse()`
 pseudo-code match the code; `commit()` gained a validation step (N14). What remains is rules the model
-leaves unstated and one planned rule (T6). [[Invariants]] uses the model's
+leaves unstated. [[Invariants]] uses the model's
 numbering.
 
 ### Agreements (model ≡ code ≡ wiki)
@@ -57,7 +57,7 @@ numbering.
 |---|---|
 | Money class, Currency enum (USD, THB, EUR, JPY) | [[Money]], [[Currency]] |
 | Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
-| M1, T1–T5, T7, T8 | Same numbers in [[Invariants]] |
+| M1, T1–T8 | Same numbers in [[Invariants]] |
 | `reverse()` pseudo-code with `snapshot` | `Transaction.kt` `reverse` |
 | Lifecycle text + commit/reverse table | [[Transaction Lifecycle]]. L3/L5/L7 are deliberately not numbered in the model: the pseudo-code states them. |
 | Account / Category names unique per user | DB `UNIQUE (name, user_id)` |
@@ -67,7 +67,6 @@ numbering.
 
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
-| N1 | T6 `from != to` | Stated as an invariant | Not enforced (G2) | Code lags; rule is decided. Mark T6 as planned in the model, or implement G2. |
 | N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "None"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
 | N19 | Changing a category or description | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | `recategorize(category)` and setting `description` take no snapshot and leave a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition, add a `Committed → Committed : recategorize() / set description, occurredAt` self-loop, and add `recategorize(Category)` to the Transaction box. |
@@ -98,7 +97,7 @@ numbering.
    `requireValid()` to `commit()` (N14).
 2. Author: number L8 and C1 (N10); draw N15, N16, N17 and N18.
 3. Author: add the unstated rules N6–N9, N12 if they are intended.
-4. Code: implement G2 (N1) and user deletion (G5).
+4. Code: implement user deletion (G5).
 
 ## Comparison against the author's original model
 

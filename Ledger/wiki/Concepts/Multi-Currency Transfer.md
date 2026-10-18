@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-12
+updated: 2026-10-19
 tags: [concept, transfer, currency, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -53,5 +53,3 @@ figure. Proven by
 
 - No validation that `convertedAmount` is economically sane (no rate bounds,
   no non-negativity). A typo of `35000` THB is accepted.
-- Same-currency transfer with `from == to` is not rejected — nets to zero.
-  See [[Transfer]] open questions.

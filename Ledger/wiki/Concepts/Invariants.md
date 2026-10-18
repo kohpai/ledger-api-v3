@@ -29,13 +29,13 @@ The model never lets two different [[Currency]] values interact implicitly.
 | T1 | `Account.deposit` / `withdraw` require the amount's currency to equal the account's | `Account.kt:38` / `:48` | `AccountTest.deposit_differentCurrency_exceptionThrown` |
 | T2 | `Expense.amount.currency == from.balance.currency` | `Expense.kt:29` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
 | T3 | `Income.amount.currency == to.balance.currency` | `Income.kt:29` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
-| T4 | `Transfer.amount.currency == from.balance.currency` | `Transfer.kt:57` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
-| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.balance.currency` | `Transfer.kt:62` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| T4 | `Transfer.amount.currency == from.balance.currency` | `Transfer.kt:59` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
+| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.balance.currency` | `Transfer.kt:94` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
 
-T2–T5 are checked by each subclass's `requireValid()`, at construction and
+T2–T6 are checked by each subclass's `requireValid()`, at construction and
 on `commit()`, not in setters: a patch can change an amount and an account
 together (`*Test.commit_differentCurrency_*`). Violations throw
-`CurrencyMismatchException` (or `TransferException` for T5 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
+`CurrencyMismatchException` (or `TransferException` for T5 and T6 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
 
 ## Transfer well-formedness
 
@@ -43,6 +43,7 @@ together (`*Test.commit_differentCurrency_*`). Violations throw
 |---|---|---|
 | T5 | Same-currency transfer must **not** carry `convertedAmount` | `TransactionTest.createTransfer_sameCurrenciesButWithConvertedAmount_exceptionThrown` |
 | T5 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown`, `TransferTest.commit_nullConvertedAmountOnCrossCurrency_*` |
+| T6 | `from != to`: no self-transfer, on create or patch | `TransactionTest.createTransfer_sameAccount_exceptionThrown`, `TransferTest.commit_toSameAccountAsFrom_*`, `TransactionControllerTest.transfer_sameAccount_*`, `TransactionControllerTest.patchTransfer_toAccountIdSameAsFrom_*` |
 
 Owner: [[Multi-Currency Transfer]].
 
@@ -145,6 +146,5 @@ These rules are agreed but the code does not check them yet.
 
 | # | Rule | Where it will live | Decision |
 |---|---|---|---|
-| T6 | A [[Transfer]] must have `from != to` (no self-transfer) | `Transfer.init` | gap G2 in [[Model vs Code]] |
 | — | Deleting an [[App User]] deletes all their data | undecided | Decided 2026-10-12; gap G5 in [[Model vs Code]]. Not numbered in the model yet. |
 

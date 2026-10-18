@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -25,8 +25,6 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Decided, not yet implemented
 
-- **Self-transfer** (`from == to`) → will be rejected in `Transfer.init`
-  (invariant T6) — implementation pending.
 - **User deletion** → deleting an [[App User]] deletes all their data.
   Mechanism undecided (DB cascade vs explicit erasure). [[Model vs Code]] G5.
 - **`RlsAspect` silent no-op** → recommendation: fail fast. See

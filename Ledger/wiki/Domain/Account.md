@@ -95,7 +95,6 @@ the account is replaced by what `withoutAccount(account)` returns
   currency (`convertedAmount` when R was a cross-currency `to`). It keeps
   its `id`, category, description and `occurredAt`. R's balance is
   unchanged, and its history still adds up to it (L8).
-- A self-transfer on it (T6 still pending) → deleted.
 
 It returns the deleted `id`. Locking: the rows that reference the
 account, then the account, then those rows again to catch any created

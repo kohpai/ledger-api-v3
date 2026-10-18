@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -36,7 +36,7 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 |---|---|
 | `commitImpl()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
 | `reverseImpl()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
-| `withoutAccount(account)` | Without `to`: an [[Expense]] of `amount` on `from`. Without `from`: an [[Income]] of `convertedAmount ?: amount` on `to`. Without both (self-transfer): `null`. Otherwise itself. The result keeps category, description, `occurredAt` and the applied movement (L8). |
+| `withoutAccount(account)` | Without `to`: an [[Expense]] of `amount` on `from`. Without `from`: an [[Income]] of `convertedAmount ?: amount` on `to`. Otherwise itself. The result keeps category, description, `occurredAt` and the applied movement (L8). |
 
 Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]].
 
@@ -47,15 +47,15 @@ Enforced by `requireValid()` at construction and on `commit()`
 positive. Full reasoning in
 [[Multi-Currency Transfer]].
 
-1. `amount.currency == from.balance.currency`, else
+1. `from != to` (T6), else `TransferException`. A self-transfer would net
+   to zero and only clutter the ledger.
+2. `amount.currency == from.balance.currency`, else
    `CurrencyMismatchException`.
-2. **Same currency (`from` and `to` match):** `convertedAmount` **must be
+3. **Same currency (`from` and `to` match):** `convertedAmount` **must be
    null**, else `TransferException`.
-3. **Different currency:** `convertedAmount` **must be non-null**
+4. **Different currency:** `convertedAmount` **must be non-null**
    (`TransferException` if missing) **and** its currency must equal
    `to.balance.currency` (`CurrencyMismatchException` if not).
-
-No check that `from != to`. See open questions.
 
 ## GraphQL surface
 
@@ -75,12 +75,10 @@ convertedAmount, categoryId, description, occurredAt)` → `Transfer`
 
 ## Open questions
 
-- **Self-transfer** (`from == to`) — **decided (2026-09-02): reject it** in
-  `Transfer.init` (invariant T6, gap G2). Implementation pending.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.
 - Deleting a cross-currency transfer restores each account in its own
   currency (test `deleteTransaction_existingTransferCrossCurrency_restoresBalances`), which is
   correct only because the original `convertedAmount` is stored. Confirms why
-  invariant 3 requires persisting it.
+  invariant 4 requires persisting it.
