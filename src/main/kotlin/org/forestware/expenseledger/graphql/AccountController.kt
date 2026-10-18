@@ -1,7 +1,9 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.Money
+import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping

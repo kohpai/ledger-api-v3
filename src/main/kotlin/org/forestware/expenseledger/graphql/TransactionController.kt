@@ -2,17 +2,24 @@ package org.forestware.expenseledger.graphql
 
 import com.querydsl.core.BooleanBuilder
 import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.CategoryRepository
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.Expense
+import org.forestware.expenseledger.domain.transaction.ExpenseRepository
 import org.forestware.expenseledger.domain.transaction.Income
+import org.forestware.expenseledger.domain.transaction.IncomeRepository
 import org.forestware.expenseledger.domain.transaction.QExpense
 import org.forestware.expenseledger.domain.transaction.QIncome
 import org.forestware.expenseledger.domain.transaction.QTransaction
 import org.forestware.expenseledger.domain.transaction.QTransfer
 import org.forestware.expenseledger.domain.transaction.Transaction
+import org.forestware.expenseledger.domain.transaction.TransactionRepository
+import org.forestware.expenseledger.domain.transaction.TransactionTypeRepository
 import org.forestware.expenseledger.domain.transaction.Transfer
+import org.forestware.expenseledger.domain.transaction.TransferRepository
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.ArgumentValue
 import org.springframework.graphql.data.method.annotation.Argument

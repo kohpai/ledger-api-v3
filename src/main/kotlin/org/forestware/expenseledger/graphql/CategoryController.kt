@@ -1,7 +1,9 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.CategoryRepository
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
+import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
