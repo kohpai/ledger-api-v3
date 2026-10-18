@@ -75,6 +75,11 @@ convertedAmount, categoryId, description, occurredAt)` → `Transfer`
 
 ## Open questions
 
+- **Pre-T6 rows.** T6 is enforced in the domain only, with no DB `CHECK`.
+  A self-transfer saved before it still loads, but every patch to it fails
+  T6 on `commit()`, and deleting its account rewrites it as an [[Income]]
+  on the deleted account. Decided 2026-10-19: if any database holds such
+  rows, a migration removes them; existing databases are not yet checked.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.

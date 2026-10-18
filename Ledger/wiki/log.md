@@ -430,3 +430,10 @@ edit. `occurredAt` already matches. Pages touched: [[Model vs Code]],
 patch, closing G2 and N1. `withoutAccount` loses its self-transfer case.
 Pages touched: [[Invariants]], [[Transfer]], [[Account]],
 [[Multi-Currency Transfer]], [[Open Questions]], [[Model vs Code]].
+
+## [2026-10-19] decision | pre-T6 self-transfers need a migration
+
+T6 lives in the domain only. Self-transfers saved before it can't be
+patched, and deleting their account no longer deletes them. If any
+database holds such rows, a migration removes them. Pages touched:
+[[Transfer]], [[Open Questions]].

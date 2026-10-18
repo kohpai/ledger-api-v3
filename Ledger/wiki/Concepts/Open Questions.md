@@ -25,6 +25,9 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Decided, not yet implemented
 
+- **Pre-T6 self-transfers** → if a database holds `TRANSFER` rows with
+  `from_account_id = to_account_id`, a new migration removes them. Not yet
+  checked. See [[Transfer]] open questions.
 - **User deletion** → deleting an [[App User]] deletes all their data.
   Mechanism undecided (DB cascade vs explicit erasure). [[Model vs Code]] G5.
 - **`RlsAspect` silent no-op** → recommendation: fail fast. See
