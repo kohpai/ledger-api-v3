@@ -26,6 +26,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 enum class TransactionType { EXPENSE, INCOME, TRANSFER }
+enum class AccountRole { FROM, TO }
 
 data class TransactionFilter(
     val fromDate: String? = null,
@@ -63,8 +64,14 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
     ): Expense {
-        val expense = lockTransaction(id, expenseRepository, fromAccountId)
-        fromAccountId?.let { expense.from = getLockedAccount(it, "From") }
+        val expense = lockTransaction(
+            id,
+            expenseRepository,
+            fromAccountId = fromAccountId,
+        )
+        fromAccountId?.let {
+            expense.from = getLockedAccount(it, AccountRole.FROM)
+        }
         return patch(expense, amount, categoryId, description, occurredAt)
     }
 
@@ -83,7 +90,7 @@ class TransactionController(
             incomeRepository,
             toAccountId = toAccountId,
         )
-        toAccountId?.let { income.to = getLockedAccount(it, "To") }
+        toAccountId?.let { income.to = getLockedAccount(it, AccountRole.TO) }
         return patch(income, amount, categoryId, description, occurredAt)
     }
 
@@ -102,11 +109,13 @@ class TransactionController(
         val transfer = lockTransaction(
             id,
             transferRepository,
-            fromAccountId,
-            toAccountId,
+            fromAccountId = fromAccountId,
+            toAccountId = toAccountId,
         )
-        fromAccountId?.let { transfer.from = getLockedAccount(it, "From") }
-        toAccountId?.let { transfer.to = getLockedAccount(it, "To") }
+        fromAccountId?.let {
+            transfer.from = getLockedAccount(it, AccountRole.FROM)
+        }
+        toAccountId?.let { transfer.to = getLockedAccount(it, AccountRole.TO) }
         convertedAmount?.let { transfer.convertedAmount = it.toMoney() }
         return patch(transfer, amount, categoryId, description, occurredAt)
     }
@@ -162,7 +171,7 @@ class TransactionController(
         @Argument description: String?,
         @Argument occurredAt: String?,
     ): Expense {
-        val from = lockAccount(fromAccountId, "From")
+        val from = lockAccount(fromAccountId, AccountRole.FROM)
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -188,7 +197,7 @@ class TransactionController(
         @Argument description: String?,
         @Argument occurredAt: String?,
     ): Income {
-        val to = lockAccount(toAccountId, "To")
+        val to = lockAccount(toAccountId, AccountRole.TO)
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -219,11 +228,11 @@ class TransactionController(
         // Lock in ID order so concurrent transfers can't deadlock
         val (from, to) =
             if (fromAccountId <= toAccountId) {
-                lockAccount(fromAccountId, "From") to
-                    lockAccount(toAccountId, "To")
+                lockAccount(fromAccountId, AccountRole.FROM) to
+                    lockAccount(toAccountId, AccountRole.TO)
             } else {
-                lockAccount(toAccountId, "To").let { to ->
-                    lockAccount(fromAccountId, "From") to to
+                lockAccount(toAccountId, AccountRole.TO).let { to ->
+                    lockAccount(fromAccountId, AccountRole.FROM) to to
                 }
             }
         val category = getCategory(categoryId)
@@ -246,13 +255,13 @@ class TransactionController(
         return transactionRepository.save(transfer)
     }
 
-    private fun lockAccount(id: Long, role: String): Account =
+    private fun lockAccount(id: Long, role: AccountRole): Account =
         accountRepository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("$role account ID $id not found")
         }
 
     /** Finds an account that [lockTransaction] has locked. */
-    private fun getLockedAccount(id: Long, role: String): Account =
+    private fun getLockedAccount(id: Long, role: AccountRole): Account =
         accountRepository.findById(id).orElseThrow {
             ResourceNotFoundException("$role account ID $id not found")
         }
