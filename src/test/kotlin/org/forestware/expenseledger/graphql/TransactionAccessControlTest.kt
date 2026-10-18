@@ -95,7 +95,11 @@ class TransactionAccessControlTest(
         val expense2 = tester2.withdraw(account2.id!!, 100.0, "USD")
 
         tester2
-            .patch("patchExpense", expense2.id!!, "fromAccountId" to account1.id)
+            .patch(
+                "patchExpense",
+                expense2.id!!,
+                "fromAccountId" to account1.id,
+            )
             .assertNotFound()
 
         assertEquals(
