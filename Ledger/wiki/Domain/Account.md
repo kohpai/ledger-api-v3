@@ -1,12 +1,15 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-05
+updated: 2026-10-18
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/AccountTest.kt
   - src/main/resources/db/migration/V1__init.sql
+  - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
+  - src/test/kotlin/org/forestware/expenseledger/graphql/AccountControllerTest.kt
+  - conversation 2026-10-18 (deleteAccount with history)
 ---
 
 # Account
@@ -56,6 +59,26 @@ trigger and enforced by RLS. See [[Tenant Isolation]].
 Both operations mutate in place. Callers are the [[Transaction]] subclasses
 during `commit()` / `reverse()`, never GraphQL controllers directly.
 
+### Deletion
+
+`deleteAccount(id)` is a hard delete, allowed even when transactions
+reference the account. In one DB transaction, each transaction touching
+the account is replaced by what `withoutAccount(account)` returns
+([[Transaction]]):
+
+- [[Expense]] / [[Income]] on it → deleted. No balance is reversed: the
+  only balance involved is the one being deleted.
+- [[Transfer]] with the other account R → rewritten in place as an
+  [[Expense]] (R was `from`) or [[Income]] (R was `to`) on R, in R's
+  currency (`convertedAmount` when R was a cross-currency `to`). It keeps
+  its `id`, category, description and `occurredAt`. R's balance is
+  unchanged, and its history still adds up to it (L8).
+- A self-transfer on it (T6 still pending) → deleted.
+
+It returns the deleted `id`. Locking: the rows that reference the
+account, then the account, then those rows again to catch any created
+while waiting (W1). `AccountController.deleteAccount`.
+
 ## Invariants
 
 - An account's currency never changes after creation. (No operation exposes
@@ -75,12 +98,32 @@ during `commit()` / `reverse()`, never GraphQL controllers directly.
   on [[Expense]], [[Income]], [[Transfer]]).
 - Account holds one [[Money]] as its balance.
 
+## Rationale
+
+- **Hard delete, no archived flag.** An archived account would still hold
+  its `UNIQUE (name, user_id)` slot.
+- **Transfers are rewritten, not cascaded.** Deleting a transfer would
+  either change R's balance (reverse) or leave R's history not adding up
+  to its balance (no reverse). One-sided on R keeps both: the money really
+  moved.
+- **Rewritten in place, keeping `id`**, like patches (see
+  [[Transaction Lifecycle#Rationale]]). Hibernate can't change an entity's
+  class and the ID is `GENERATED ALWAYS`, so
+  `TransactionReplacerImpl.replace` inserts the replacement as its own row,
+  copies its columns onto the old row with native SQL, and deletes the
+  temporary row (each rewrite uses up one sequence value). The "which side
+  survives" rule stays in the domain (`Transfer.withoutAccount`).
+- **Leaving the transactions without an account was rejected.** The FKs and
+  CHECK constraints need an account on every [[Expense]] / [[Income]], and
+  such a row would belong to no balance.
+
 ## Open questions
 
 - Should `withdraw` enforce a floor (zero, or a per-account overdraft limit)?
   Currently unbounded.
-- Deleting an account with transactions referencing it: `deleteAccount` in
-  `AccountController.kt:51` does a bare `deleteById`. FK from `transaction`
-  is `ON DELETE` default (no action) — behavior under referenced rows is
-  untested.
+- **Moving transactions on delete** (possible future feature): let the user
+  pick an account X to receive the deleted account's expenses and incomes
+  instead of deleting them, X's balance changing by their net effect. It
+  would need X in the same currency. Not built (author's decision,
+  2026-10-18).
 - No concept of account "type" (cash, bank, credit). Out of scope for now.

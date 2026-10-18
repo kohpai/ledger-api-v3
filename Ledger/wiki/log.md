@@ -330,3 +330,13 @@ changes `id`). Pages touched: [[Transaction Lifecycle]], [[Invariants]],
 One new divergence, N14: the model's `commit()` lacks the `requireValid()`
 step. Settable `from` / `to` fit the class diagram as drawn. Pages
 touched: [[Model vs Code]], [[Transaction Lifecycle]].
+
+## [2026-10-18] decision | delete accounts that have transactions
+
+`deleteAccount` is a hard delete. The account's expenses and incomes are
+deleted; its transfers are rewritten in place as an expense / income on
+the other account (same `id`, that account's currency), so other
+balances and histories stay consistent (L8). Moving transactions to
+another account is a possible future feature, not built. Pages touched:
+[[Account]], [[Transaction]], [[Expense]], [[Income]], [[Transfer]],
+[[Invariants]], [[Open Questions]], [[Model vs Code]].

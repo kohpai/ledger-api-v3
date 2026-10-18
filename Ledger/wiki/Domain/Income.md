@@ -28,6 +28,7 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 | Operation | Effect |
 |---|---|
 | `commitImpl()` | `to.deposit(amount)` |
+| `withoutAccount(account)` | `null` if `to == account` (deleted with it), else itself |
 | `reverseImpl()` | `to.withdraw(amount)` |
 
 Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]].

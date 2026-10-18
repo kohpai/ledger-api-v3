@@ -36,6 +36,7 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 |---|---|
 | `commitImpl()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
 | `reverseImpl()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
+| `withoutAccount(account)` | Without `to`: an [[Expense]] of `amount` on `from`. Without `from`: an [[Income]] of `convertedAmount ?: amount` on `to`. Without both (self-transfer): `null`. Otherwise itself. The result keeps category, description, `occurredAt` and the applied movement (L8). |
 
 Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]].
 
