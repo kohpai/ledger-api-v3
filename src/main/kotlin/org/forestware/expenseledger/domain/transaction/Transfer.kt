@@ -16,17 +16,23 @@ import java.time.Instant
 @DiscriminatorValue("TRANSFER")
 class Transfer(
     amount: Money,
-    @ManyToOne
-    @JoinColumn(name = "from_account_id")
-    val from: Account,
-    @ManyToOne
-    @JoinColumn(name = "to_account_id")
-    val to: Account,
+    from: Account,
+    to: Account,
     convertedAmount: Money? = null,
     category: Category = DefaultCategories.NONE,
     description: String? = null,
     occurredAt: Instant = Instant.now(),
 ) : Transaction(amount, category, description, occurredAt) {
+    @ManyToOne
+    @JoinColumn(name = "from_account_id")
+    var from: Account = from
+        set(value) = edit { field = value }
+
+    @ManyToOne
+    @JoinColumn(name = "to_account_id")
+    var to: Account = to
+        set(value) = edit { field = value }
+
     @Embedded
     @AttributeOverrides(
         AttributeOverride(

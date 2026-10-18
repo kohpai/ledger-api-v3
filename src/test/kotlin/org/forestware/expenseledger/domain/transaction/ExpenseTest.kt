@@ -148,6 +148,22 @@ class ExpenseTest {
     }
 
     @Test
+    fun commit_movedExpense_oldAccountRestoredAndNewApplied() {
+        val oldAccount = Account("Old", Money(1000, Currency.JPY))
+        val newAccount = Account("New", Money(50, Currency.USD))
+        val expense = Expense(Money(100, Currency.JPY), oldAccount)
+        expense.commit()
+        expense.from = newAccount
+        expense.amount = Money(10, Currency.USD)
+
+        expense.commit()
+
+        assertEquals(Money(1000, Currency.JPY), oldAccount.balance)
+        assertEquals(Money(40, Currency.USD), newAccount.balance)
+        assertEquals(newAccount, expense.from)
+    }
+
+    @Test
     fun setAmount_committedExpense_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)

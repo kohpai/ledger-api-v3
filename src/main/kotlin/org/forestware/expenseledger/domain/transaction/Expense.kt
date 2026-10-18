@@ -12,13 +12,16 @@ import java.time.Instant
 @DiscriminatorValue("EXPENSE")
 class Expense(
     amount: Money,
-    @ManyToOne
-    @JoinColumn(name = "from_account_id")
-    val from: Account,
+    from: Account,
     category: Category = DefaultCategories.NONE,
     description: String? = null,
     occurredAt: Instant = Instant.now(),
 ) : Transaction(amount, category, description, occurredAt) {
+    @ManyToOne
+    @JoinColumn(name = "from_account_id")
+    var from: Account = from
+        set(value) = edit { field = value }
+
     init {
         requireValid()
     }

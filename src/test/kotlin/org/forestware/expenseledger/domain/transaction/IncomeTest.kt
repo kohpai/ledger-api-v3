@@ -148,6 +148,22 @@ class IncomeTest {
     }
 
     @Test
+    fun commit_movedIncome_oldAccountRestoredAndNewApplied() {
+        val oldAccount = Account("Old", Money(1000, Currency.JPY))
+        val newAccount = Account("New", Money(50, Currency.USD))
+        val income = Income(Money(100, Currency.JPY), oldAccount)
+        income.commit()
+        income.to = newAccount
+        income.amount = Money(10, Currency.USD)
+
+        income.commit()
+
+        assertEquals(Money(1000, Currency.JPY), oldAccount.balance)
+        assertEquals(Money(60, Currency.USD), newAccount.balance)
+        assertEquals(newAccount, income.to)
+    }
+
+    @Test
     fun setAmount_committedIncome_balanceUnchangedUntilCommit() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)

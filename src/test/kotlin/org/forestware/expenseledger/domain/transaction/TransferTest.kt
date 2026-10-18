@@ -266,6 +266,49 @@ class TransferTest {
     }
 
     @Test
+    fun commit_transferFromMoved_oldAccountRestoredAndNewApplied() {
+        val oldFrom = Account("Old Source", Money(1000, Currency.USD))
+        val newFrom = Account("New Source", Money(300, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            oldFrom,
+            toAccount,
+        )
+        transfer.commit()
+        transfer.from = newFrom
+
+        transfer.commit()
+
+        assertEquals(Money(1000, Currency.USD), oldFrom.balance)
+        assertEquals(Money(200, Currency.USD), newFrom.balance)
+        assertEquals(Money(600, Currency.USD), toAccount.balance)
+        assertEquals(newFrom, transfer.from)
+    }
+
+    @Test
+    fun commit_transferToMovedCrossCurrency_oldAccountRestoredAndNewApplied() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val oldTo = Account("Old Destination", Money(500, Currency.USD))
+        val newTo = Account("New Destination", Money(0, Currency.THB))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            oldTo,
+        )
+        transfer.commit()
+        transfer.to = newTo
+        transfer.convertedAmount = Money(3500, Currency.THB)
+
+        transfer.commit()
+
+        assertEquals(Money(900, Currency.USD), fromAccount.balance)
+        assertEquals(Money(500, Currency.USD), oldTo.balance)
+        assertEquals(Money(3500, Currency.THB), newTo.balance)
+        assertEquals(newTo, transfer.to)
+    }
+
+    @Test
     fun setAmount_committedTransfer_balancesUnchangedUntilCommit() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
