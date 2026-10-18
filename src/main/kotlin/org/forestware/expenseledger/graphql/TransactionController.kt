@@ -57,47 +57,56 @@ class TransactionController(
     @Transactional
     fun patchExpense(
         @Argument id: Long,
+        @Argument fromAccountId: Long?,
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
-    ): Expense =
-        patch(
-            lockTransaction(id, expenseRepository),
-            amount,
-            categoryId,
-            description,
-            occurredAt,
-        )
+    ): Expense {
+        val expense = lockTransaction(id, expenseRepository, fromAccountId)
+        fromAccountId?.let { expense.from = getLockedAccount(it, "From") }
+        return patch(expense, amount, categoryId, description, occurredAt)
+    }
 
     @MutationMapping
     @Transactional
     fun patchIncome(
         @Argument id: Long,
+        @Argument toAccountId: Long?,
         @Argument amount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
-    ): Income =
-        patch(
-            lockTransaction(id, incomeRepository),
-            amount,
-            categoryId,
-            description,
-            occurredAt,
+    ): Income {
+        val income = lockTransaction(
+            id,
+            incomeRepository,
+            toAccountId = toAccountId,
         )
+        toAccountId?.let { income.to = getLockedAccount(it, "To") }
+        return patch(income, amount, categoryId, description, occurredAt)
+    }
 
     @MutationMapping
     @Transactional
     fun patchTransfer(
         @Argument id: Long,
+        @Argument fromAccountId: Long?,
+        @Argument toAccountId: Long?,
         @Argument amount: MoneyInput?,
         @Argument convertedAmount: MoneyInput?,
         @Argument categoryId: ArgumentValue<Long>,
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
     ): Transfer {
-        val transfer = lockTransaction(id, transferRepository)
+        val transfer = lockTransaction(
+            id,
+            transferRepository,
+            fromAccountId,
+            toAccountId,
+        )
+        fromAccountId?.let { transfer.from = getLockedAccount(it, "From") }
+        toAccountId?.let { transfer.to = getLockedAccount(it, "To") }
         convertedAmount?.let { transfer.convertedAmount = it.toMoney() }
         return patch(transfer, amount, categoryId, description, occurredAt)
     }
@@ -242,16 +251,25 @@ class TransactionController(
             ResourceNotFoundException("$role account ID $id not found")
         }
 
+    /** Finds an account that [lockTransaction] has locked. */
+    private fun getLockedAccount(id: Long, role: String): Account =
+        accountRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("$role account ID $id not found")
+        }
+
     /**
-     * Locks the transaction's accounts in ID order (the same order the create
-     * mutations use), then the transaction row. Accounts are loaded first,
-     * so the transaction resolves to these locked, up-to-date instances.
+     * Locks the transaction row, then its accounts and the ones it moves to
+     * in ID order (the same order the create mutations use). Accounts are
+     * loaded before the transaction, so it resolves to these locked,
+     * up-to-date instances.
      */
     private fun <T : Transaction> lockTransaction(
         id: Long,
         repository: TransactionTypeRepository<T>,
+        fromAccountId: Long? = null,
+        toAccountId: Long? = null,
     ): T {
-        accountRepository.lockByTransactionId(id)
+        accountRepository.lockByTransactionId(id, fromAccountId, toAccountId)
         return repository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("Transaction $id not found")
         }

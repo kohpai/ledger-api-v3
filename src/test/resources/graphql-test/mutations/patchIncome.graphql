@@ -1,6 +1,7 @@
-mutation patchIncome($id: ID!, $amount: MoneyInput, $categoryId: ID, $description: String, $occurredAt: String) {
+mutation patchIncome($id: ID!, $toAccountId: ID, $amount: MoneyInput, $categoryId: ID, $description: String, $occurredAt: String) {
     patchIncome(
         id: $id,
+        toAccountId: $toAccountId,
         amount: $amount,
         categoryId: $categoryId,
         description: $description,

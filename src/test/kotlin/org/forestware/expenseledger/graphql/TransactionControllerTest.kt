@@ -954,6 +954,192 @@ class TransactionControllerTest(
         )
     }
 
+    @Test
+    fun patchExpense_fromAccountId_balancesMoved() {
+        val oldAccount = tester.createAccount(
+            Account("Old", Money(1000, Currency.USD)),
+        )
+        val newAccount = tester.createAccount(
+            Account("New", Money(500, Currency.EUR)),
+        )
+        val expense = tester.withdraw(oldAccount.id!!, 100.0, "USD")
+
+        val updated = tester
+            .patch(
+                "patchExpense",
+                expense.id!!,
+                "fromAccountId" to newAccount.id,
+                "amount" to money(10, "EUR"),
+            )
+            .path("patchExpense")
+            .entity<Expense>()
+            .get()
+
+        assertEquals(expense.id, updated.id)
+        assertEquals(newAccount.id, updated.from.id)
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(oldAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(490, Currency.EUR),
+            tester.getAccount(newAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun patchIncome_toAccountId_balancesMoved() {
+        val oldAccount = tester.createAccount(
+            Account("Old", Money(1000, Currency.USD)),
+        )
+        val newAccount = tester.createAccount(
+            Account("New", Money(500, Currency.EUR)),
+        )
+        val income = tester.deposit(oldAccount.id!!, 100.0, "USD")
+
+        val updated = tester
+            .patch(
+                "patchIncome",
+                income.id!!,
+                "toAccountId" to newAccount.id,
+                "amount" to money(10, "EUR"),
+            )
+            .path("patchIncome")
+            .entity<Income>()
+            .get()
+
+        assertEquals(income.id, updated.id)
+        assertEquals(newAccount.id, updated.to.id)
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(oldAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(510, Currency.EUR),
+            tester.getAccount(newAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun patchTransfer_fromAccountId_balancesMoved() {
+        val oldFrom = tester.createAccount(
+            Account("Old From", Money(1000, Currency.USD)),
+        )
+        val newFrom = tester.createAccount(
+            Account("New From", Money(300, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val transfer = tester.transfer(
+            oldFrom.id!!,
+            toAccount.id!!,
+            100.0,
+            "USD",
+        )
+
+        val updated = tester
+            .patch(
+                "patchTransfer",
+                transfer.id!!,
+                "fromAccountId" to newFrom.id,
+            )
+            .path("patchTransfer")
+            .entity<Transfer>()
+            .get()
+
+        assertEquals(transfer.id, updated.id)
+        assertEquals(newFrom.id, updated.from.id)
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(oldFrom.id!!).balance,
+        )
+        assertEquals(
+            Money(200, Currency.USD),
+            tester.getAccount(newFrom.id!!).balance,
+        )
+        assertEquals(
+            Money(600, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun patchTransfer_toAccountIdCrossCurrency_balancesMoved() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val oldTo = tester.createAccount(
+            Account("Old To", Money(500, Currency.USD)),
+        )
+        val newTo = tester.createAccount(
+            Account("New To", Money(0, Currency.THB)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            oldTo.id!!,
+            100.0,
+            "USD",
+        )
+
+        val updated = tester
+            .patch(
+                "patchTransfer",
+                transfer.id!!,
+                "toAccountId" to newTo.id,
+                "convertedAmount" to money(3500, "THB"),
+            )
+            .path("patchTransfer")
+            .entity<Transfer>()
+            .get()
+
+        assertEquals(newTo.id, updated.to.id)
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(500, Currency.USD),
+            tester.getAccount(oldTo.id!!).balance,
+        )
+        assertEquals(
+            Money(3500, Currency.THB),
+            tester.getAccount(newTo.id!!).balance,
+        )
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun patch_accountOfDifferentCurrency_returnsErrorAndUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+        val other = tester.createAccount(
+            Account("Other", Money(1000, Currency.JPY)),
+        )
+
+        tester
+            .patch(type.mutation, tx.id!!, type.accountArgument to other.id)
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.CURRENCY_MISMATCH)
+
+        assertEquals(
+            Money(1000, Currency.JPY),
+            tester.getAccount(other.id!!).balance,
+        )
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun patch_nonExistingAccount_returnsNotFound(type: TransactionType) {
+        val (tx) = createTransaction(type)
+
+        tester
+            .patch(type.mutation, tx.id!!, type.accountArgument to 999999)
+            .assertError(ErrorType.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND)
+
+        assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
     @ParameterizedTest
     @EnumSource(TransactionType::class)
     fun patch_omittedArguments_fieldsUnchanged(type: TransactionType) {
@@ -1134,6 +1320,14 @@ class TransactionControllerTest(
 
     private val TransactionType.mutation
         get() = "patch" + name.lowercase().replaceFirstChar(Char::titlecase)
+
+    /** The patch argument that moves the account [amount] leaves or enters. */
+    private val TransactionType.accountArgument
+        get() = if (this == TransactionType.INCOME) {
+            "toAccountId"
+        } else {
+            "fromAccountId"
+        }
 
     /**
      * Creates a 100 USD transaction of [type] with category

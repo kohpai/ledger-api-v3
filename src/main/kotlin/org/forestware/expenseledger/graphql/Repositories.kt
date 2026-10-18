@@ -39,17 +39,30 @@ interface AccountRepository : JpaRepository<Account, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findLockedById(id: Long): Optional<Account>
 
-    /** Locks the accounts a transaction moves, in ID order. */
+    /**
+     * Locks the transaction row, then its accounts and the given ones in ID
+     * order. The row goes first so the accounts read are the ones it holds
+     * once locked, even if a concurrent patch just moved it.
+     */
     @Query(
         nativeQuery = true,
         value = """
+            WITH t AS (
+              SELECT from_account_id, to_account_id FROM transaction
+              WHERE id = :transactionId
+              FOR UPDATE
+            )
             SELECT a.* FROM account a
-            JOIN transaction t
-              ON a.id IN (t.from_account_id, t.to_account_id)
-            WHERE t.id = :transactionId
+            JOIN t ON a.id IN (
+              t.from_account_id, t.to_account_id, :fromAccountId, :toAccountId
+            )
             ORDER BY a.id
             FOR UPDATE OF a
         """,
     )
-    fun lockByTransactionId(transactionId: Long): List<Account>
+    fun lockByTransactionId(
+        transactionId: Long,
+        fromAccountId: Long?,
+        toAccountId: Long?,
+    ): List<Account>
 }

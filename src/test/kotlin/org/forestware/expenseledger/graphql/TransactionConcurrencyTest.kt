@@ -81,4 +81,54 @@ class TransactionConcurrencyTest(
         val expected = Money(10000 - rounds, Currency.USD) - finalAmount
         assertEquals(expected, tester.getAccount(account.id!!).balance)
     }
+
+    @Test
+    fun patchExpense_concurrentAccountMoves_noLostUpdates() {
+        val accounts = listOf("A", "B").map {
+            tester.createAccount(Account(it, Money(10000, Currency.USD)))
+        }
+        val expenses = accounts.map { tester.withdraw(it.id!!, 100.0, "USD") }
+        val rounds = 20
+
+        val tasks = (1..rounds).flatMap { i ->
+            expenses.mapIndexed { j, expense ->
+                val target = accounts[(i + j) % 2]
+                listOf<Callable<Any>>(
+                    Callable { tester.withdraw(target.id!!, 1.0, "USD") },
+                    Callable {
+                        tester
+                            .patch(
+                                "patchExpense",
+                                expense.id!!,
+                                "fromAccountId" to target.id,
+                            )
+                            .path("patchExpense.id")
+                            .hasValue()
+                    },
+                )
+            }.flatten()
+        }
+        val pool = Executors.newFixedThreadPool(8)
+        try {
+            pool.invokeAll(tasks).forEach { it.get() }
+        } finally {
+            pool.shutdown()
+        }
+
+        val charged = expenses.groupingBy {
+            tester.documentName("getTransaction")
+                .variable("id", it.id!!)
+                .execute()
+                .path("transaction.from.id")
+                .entity<Long>()
+                .get()
+        }.eachCount()
+        accounts.forEach { account ->
+            val expected = 10000 - rounds - 100 * (charged[account.id] ?: 0)
+            assertEquals(
+                Money(expected, Currency.USD),
+                tester.getAccount(account.id!!).balance,
+            )
+        }
+    }
 }

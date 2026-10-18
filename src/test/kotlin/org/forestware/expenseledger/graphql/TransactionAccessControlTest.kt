@@ -84,6 +84,26 @@ class TransactionAccessControlTest(
             .assertNotFound()
     }
 
+    @Test
+    fun patchExpense_otherUsersAccount_returnsNotFound() {
+        val account1 = tester1.createAccount(
+            Account("Account User 1", Money(1000, Currency.USD)),
+        )
+        val account2 = tester2.createAccount(
+            Account("Account User 2", Money(1000, Currency.USD)),
+        )
+        val expense2 = tester2.withdraw(account2.id!!, 100.0, "USD")
+
+        tester2
+            .patch("patchExpense", expense2.id!!, "fromAccountId" to account1.id)
+            .assertNotFound()
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester1.getAccount(account1.id!!).balance,
+        )
+    }
+
     private fun GraphQlTester.Response.assertNotFound() {
         this.errors().satisfy { errors ->
             assertEquals(1, errors.size)
