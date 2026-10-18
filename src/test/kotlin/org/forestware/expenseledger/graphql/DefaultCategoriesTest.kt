@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.graphql.test.tester.entity
 import org.springframework.graphql.test.tester.entityList
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
@@ -57,5 +58,23 @@ class DefaultCategoriesTest(
             }
         assertEquals(categories.last().name, name)
         assertEquals(categories.size, DefaultCategories.size + 1)
+    }
+
+    @Test
+    fun initializeUser_twice_defaultCategoriesCreatedOnce() {
+        tester.initializeUser()
+            .path("initializeUser")
+            .entity<Boolean>()
+            .isEqualTo(true)
+
+        val categories = tester
+            .documentName("getCategories")
+            .variable("first", 2 * DefaultCategories.size)
+            .execute()
+            .path("categories.edges[*].node")
+            .entityList<Category>()
+            .get()
+
+        assertEquals(DefaultCategories.size, categories.size)
     }
 }
