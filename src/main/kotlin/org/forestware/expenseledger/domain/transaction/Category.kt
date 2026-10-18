@@ -13,9 +13,22 @@ class Category(val name: String) {
     @JsonProperty("id")
     val id: Long? = null
 
+    /**
+     * Throws if this category can't be deleted. "None" can't: it is where
+     * uncategorised transactions, and those of deleted categories, go.
+     */
+    fun requireDeletable() {
+        if (name == DefaultCategories.NONE.name) {
+            throw UndeletableCategoryException(name)
+        }
+    }
+
     override fun toString(): String =
         "Category(id=$id, name='$name')"
 }
+
+class UndeletableCategoryException(name: String) :
+    RuntimeException("Category $name can't be deleted")
 
 object DefaultCategories : Iterable<Category> {
     private const val NONE_NAME = "None"
