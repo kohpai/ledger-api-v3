@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
-import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
 import org.springframework.data.repository.NoRepositoryBean
@@ -33,10 +32,9 @@ interface TransactionRepository :
     )
     fun lockByAccountId(accountId: Long): List<Transaction>
 
-    /** Moves every transaction in category [from] to [to]. */
-    @Modifying
-    @Query("UPDATE Transaction t SET t.category = :to WHERE t.category = :from")
-    fun recategorize(from: Category, to: Category)
+    /** Locks the transactions in [category], in ID order. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    fun findLockedByCategoryOrderById(category: Category): List<Transaction>
 }
 
 interface TransactionReplacer {

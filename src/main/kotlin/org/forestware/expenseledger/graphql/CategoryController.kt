@@ -66,7 +66,8 @@ class CategoryController(
                     "Default category None not found",
                 )
             }
-        transactionRepository.recategorize(category, none)
+        transactionRepository.findLockedByCategoryOrderById(category)
+            .forEach { it.recategorize(none) }
         categoryRepository.delete(category)
         return id
     }
