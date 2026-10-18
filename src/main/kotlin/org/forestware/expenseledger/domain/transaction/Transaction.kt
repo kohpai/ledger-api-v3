@@ -54,7 +54,7 @@ abstract class Transaction(
     )
     var amount: Money = requirePositive(amount)
         set(value) {
-            requireValidAmount(requirePositive(value))
+            requirePositive(value)
             edit { field = value }
         }
 
@@ -90,6 +90,7 @@ abstract class Transaction(
         if (committed) {
             return
         }
+        requireValid()
         snapshot?.reverseImpl()
         snapshot = null
         commitImpl()
@@ -119,8 +120,8 @@ abstract class Transaction(
         assign()
     }
 
-    /** Throws if [amount] doesn't fit this transaction's accounts. */
-    protected abstract fun requireValidAmount(amount: Money)
+    /** Throws if the fields don't fit together, e.g. amount and accounts. */
+    protected abstract fun requireValid()
 
     protected abstract fun commitImpl()
 

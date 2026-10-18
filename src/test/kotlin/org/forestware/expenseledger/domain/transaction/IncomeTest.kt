@@ -184,18 +184,15 @@ class IncomeTest {
     }
 
     @Test
-    fun setAmount_differentCurrency_exceptionThrownAndUnchanged() {
+    fun commit_differentCurrency_exceptionThrownAndBalanceUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val income = Income(Money(100, Currency.JPY), account)
         income.commit()
+        income.amount = Money(250, Currency.USD)
 
-        assertThrows<CurrencyMismatchException> {
-            income.amount = Money(250, Currency.USD)
-        }
-        income.commit()
+        assertThrows<CurrencyMismatchException> { income.commit() }
 
         assertEquals(Money(1100, Currency.JPY), account.balance)
-        assertEquals(Money(100, Currency.JPY), income.amount)
     }
 
     @ParameterizedTest

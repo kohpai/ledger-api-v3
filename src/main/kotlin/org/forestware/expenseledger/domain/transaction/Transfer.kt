@@ -40,20 +40,21 @@ class Transfer(
     )
     var convertedAmount: Money? = convertedAmount
         set(value) {
-            requireValidConvertedAmount(value)
+            value?.let(::requirePositive)
             edit { field = value }
         }
 
     init {
-        requireValidAmount(amount)
-        requireValidConvertedAmount(convertedAmount)
+        requireValid()
     }
 
-    override fun requireValidAmount(amount: Money) {
+    override fun requireValid() {
         requireCurrency(from.balance.currency, amount)
+        requireValidConvertedAmount()
     }
 
-    private fun requireValidConvertedAmount(convertedAmount: Money?) {
+    private fun requireValidConvertedAmount() {
+        val convertedAmount = convertedAmount
         if (from.balance.currency == to.balance.currency) {
             if (convertedAmount != null) {
                 throw TransferException(

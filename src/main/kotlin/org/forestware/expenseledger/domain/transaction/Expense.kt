@@ -20,10 +20,10 @@ class Expense(
     occurredAt: Instant = Instant.now(),
 ) : Transaction(amount, category, description, occurredAt) {
     init {
-        requireValidAmount(amount)
+        requireValid()
     }
 
-    override fun requireValidAmount(amount: Money) {
+    override fun requireValid() {
         requireCurrency(from.balance.currency, amount)
     }
 

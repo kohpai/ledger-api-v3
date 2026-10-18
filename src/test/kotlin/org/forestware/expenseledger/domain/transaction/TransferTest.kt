@@ -11,7 +11,6 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class TransferTest {
     @Test
@@ -321,7 +320,7 @@ class TransferTest {
     }
 
     @Test
-    fun setAmount_differentCurrency_exceptionThrownAndUnchanged() {
+    fun commit_differentCurrency_exceptionThrownAndBalancesUnchanged() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
         val transfer = Transfer(
@@ -330,15 +329,12 @@ class TransferTest {
             toAccount,
         )
         transfer.commit()
+        transfer.amount = Money(250, Currency.JPY)
 
-        assertThrows<CurrencyMismatchException> {
-            transfer.amount = Money(250, Currency.JPY)
-        }
-        transfer.commit()
+        assertThrows<CurrencyMismatchException> { transfer.commit() }
 
         assertEquals(Money(900, Currency.USD), fromAccount.balance)
         assertEquals(Money(600, Currency.USD), toAccount.balance)
-        assertEquals(Money(100, Currency.USD), transfer.amount)
     }
 
     @ParameterizedTest
@@ -364,7 +360,7 @@ class TransferTest {
     }
 
     @Test
-    fun setConvertedAmount_sameCurrency_exceptionThrownAndUnchanged() {
+    fun commit_convertedAmountOnSameCurrency_exceptionThrownAndUnchanged() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
         val transfer = Transfer(
@@ -373,19 +369,16 @@ class TransferTest {
             toAccount,
         )
         transfer.commit()
+        transfer.convertedAmount = Money(100, Currency.USD)
 
-        assertThrows<TransferException> {
-            transfer.convertedAmount = Money(100, Currency.USD)
-        }
-        transfer.commit()
+        assertThrows<TransferException> { transfer.commit() }
 
         assertEquals(Money(900, Currency.USD), fromAccount.balance)
         assertEquals(Money(600, Currency.USD), toAccount.balance)
-        assertNull(transfer.convertedAmount)
     }
 
     @Test
-    fun setConvertedAmount_nullOnCrossCurrency_exceptionThrownAndUnchanged() {
+    fun commit_nullConvertedAmountOnCrossCurrency_exceptionThrown() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(0, Currency.THB))
         val transfer = Transfer(
@@ -395,15 +388,12 @@ class TransferTest {
             Money(350, Currency.THB),
         )
         transfer.commit()
+        transfer.convertedAmount = null
 
-        assertThrows<TransferException> {
-            transfer.convertedAmount = null
-        }
-        transfer.commit()
+        assertThrows<TransferException> { transfer.commit() }
 
         assertEquals(Money(990, Currency.USD), fromAccount.balance)
         assertEquals(Money(350, Currency.THB), toAccount.balance)
-        assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
     }
 
     @ParameterizedTest
