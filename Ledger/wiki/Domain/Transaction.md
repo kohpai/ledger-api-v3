@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -49,7 +49,7 @@ per-type `commitImpl()` / `reverseImpl()` polymorphism.
 |---|---|---|
 | `id` | `Long?` | DB identity |
 | `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
-| `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. Settable. |
+| `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. Changed by `recategorize()`. |
 | `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable. |
 | `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
 | `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |
@@ -78,6 +78,7 @@ The lifecycle is the heart of this entity — full detail in
 |---|---|
 | constructor | Validate. Moves no money. |
 | setters | Check what one value can (positive amounts); the first edit of a committed transaction snapshots it. |
+| `recategorize(category)` | Moves it to `category`. Moves no money, so no snapshot and no `commit()`; committed stays committed. |
 | `commit()` | `requireValid()`, reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
 | `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |

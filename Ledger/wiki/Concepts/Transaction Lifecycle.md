@@ -37,13 +37,16 @@ committed.
   (T2–T5). Then, if the transaction was edited, it reverses the
   snapshot's movement and applies the new one (L5). It does nothing when
   already committed (L7).
-- **Setters** (`amount`, `category`, `description`, `occurredAt`, the
+- **Setters** (`amount`, `description`, `occurredAt`, the
   accounts `from` / `to`, `Transfer.convertedAmount`) check only what one
   value can: `amount` and `convertedAmount` must be positive. The first
   edit of a committed transaction clones it into `snapshot`, the version
   the balances still reflect. The clone keeps the old account references,
   so committing after an account change reverses the old account and
   applies to the new one. Balances move only on `commit()`.
+- **`recategorize(category)`** is not an edit: a category moves no
+  money, so it takes no snapshot and leaves a committed transaction
+  committed. Covered by `*Test.recategorize_committed*`.
 - **`reverse()`** undoes whatever is in the balances: the current version
   if committed, otherwise the snapshot. It does nothing when nothing is
   applied (L7). It is used right before deleting.

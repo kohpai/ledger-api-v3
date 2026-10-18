@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [domain, category]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Category.kt
@@ -82,8 +82,10 @@ follow the rename. No lock: no balance is involved.
 the user's "None" category, then deletes it, in one DB transaction. The
 transactions keep their `id`, amount, accounts, description and
 `occurredAt`; no balance moves (C1). Deleting "None" is a `BAD_REQUEST`
-with code `CATEGORY_PROTECTED`. The move is one JPQL bulk update
-(`TransactionRepository.recategorize`), so it needs no account locks.
+with code `CATEGORY_PROTECTED`. The controller locks the category's
+transactions in ID order
+(`TransactionRepository.findLockedByCategoryOrderById`) and calls
+`Transaction.recategorize` on each. That moves no money, so it needs no account locks.
 
 ## Invariants
 

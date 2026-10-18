@@ -396,3 +396,11 @@ module's dependency on `domain/` one-way. Pages touched:
 One new gap, N18: the model draws no domain services, so
 `AccountDeletion` is missing. Pages touched: [[Model vs Code]],
 [[Account]].
+
+## [2026-10-19] decision | recategorizing moves onto Transaction
+
+`Transaction.recategorize(category)` replaces the `category` setter and
+takes no snapshot: a category moves no money. `deleteCategory` locks the
+category's rows and recategorizes each, replacing the JPQL bulk update
+`TransactionRepository.recategorize`. Pages touched: [[Transaction]],
+[[Transaction Lifecycle]], [[Category]], [[Invariants]].
