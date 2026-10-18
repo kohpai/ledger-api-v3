@@ -53,7 +53,7 @@ Owner: [[Multi-Currency Transfer]].
 | L3 | `reverse()` exactly undoes what the balances reflect (the committed version) | `Transaction.reverse()` + subclass `reverseImpl()` | `*Test.reverse_committed*`, `*Test.reverse_edited*` |
 | L5 | Editing then `commit()` shifts balances by exactly the difference, moving them off an old account and onto a new one if the account changed; `id` and type are unchanged; a non-positive amount throws in the setter, a cross-field violation throws in `commit()`, and neither moves any balance | setters + `snapshot` + `requireValid()` in `Transaction` | `*Test.commit_edited*`, `*Test.commit_moved*`, `*Test.commit_backdated*`, `*Test.commit_differentCurrency_*`, `*Test.set*_exceptionThrownAndUnchanged` |
 | L7 | `commit()` and `reverse()` are idempotent; a loaded transaction is committed | `committed` flag, `@PostLoad` | `*Test.commit_committed*`, `*Test.reverse_reversed*` |
-| L8 | Deleting an [[Account]] leaves every other account's balance unchanged and still the sum of its history: a transfer becomes one-sided on the account it keeps, in that account's currency, and reversing it restores that account | `withoutAccount` + `takeOver`, `AccountController.deleteAccount` | `*Test.withoutAccount_*`, `TransferTest.reverse_without*`, `AccountControllerTest.deleteAccount_*`, `AccountControllerTest.deleteTransaction_rewrittenTransfer_otherAccountRestored` |
+| L8 | Deleting an [[Account]] leaves every other account's balance unchanged and still the sum of its history: a transfer becomes one-sided on the account it keeps, in that account's currency, and reversing it restores that account | `withoutAccount` + `takeOver`, `TransactionRepository.detachAccount` | `*Test.withoutAccount_*`, `TransferTest.reverse_without*`, `AccountControllerTest.deleteAccount_*`, `AccountControllerTest.deleteTransaction_rewrittenTransfer_otherAccountRestored` |
 
 Owner: [[Transaction Lifecycle]].
 
@@ -73,7 +73,7 @@ covered.
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId`; `deleteAccount` locks the rows touching the account (id order), the account, then the rows again — `TransactionRepository.lockByAccountId`; `patchAccount` locks the account — `AccountRepository.findLockedById` | `TransactionConcurrencyTest` |
+| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId`; `deleteAccount` locks the rows touching the account (id order), the account, then the rows again — `TransactionRepository.detachAccount`; `patchAccount` locks the account — `AccountRepository.findLockedById` | `TransactionConcurrencyTest` |
 
 Accounts are locked in `id` order everywhere, and only patch/delete lock a
 transaction row, always before any account, so no lock cycle can form. The

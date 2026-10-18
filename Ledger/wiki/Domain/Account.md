@@ -8,6 +8,7 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/domain/AccountTest.kt
   - src/main/resources/db/migration/V1__init.sql
   - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
+  - src/main/kotlin/org/forestware/expenseledger/graphql/Repositories.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountControllerTest.kt
   - conversation 2026-10-18 (deleteAccount with history)
   - conversation 2026-10-18 (patchAccount)
@@ -96,7 +97,9 @@ the account is replaced by what `withoutAccount(account)` returns
 
 It returns the deleted `id`. Locking: the rows that reference the
 account, then the account, then those rows again to catch any created
-while waiting (W1). `AccountController.deleteAccount`.
+while waiting (W1). `TransactionRepository.detachAccount` does the
+locking and rewriting; `AccountController.deleteAccount` then deletes
+the account it returns.
 
 ## Invariants
 
@@ -128,7 +131,7 @@ while waiting (W1). `AccountController.deleteAccount`.
 - **Rewritten in place, keeping `id`**, like patches (see
   [[Transaction Lifecycle#Rationale]]). Hibernate can't change an entity's
   class and the ID is `GENERATED ALWAYS`, so
-  `TransactionReplacerImpl.replace` inserts the replacement as its own row,
+  `AccountDetacherImpl.replace` inserts the replacement as its own row,
   copies its columns onto the old row with native SQL, and deletes the
   temporary row (each rewrite uses up one sequence value). The "which side
   survives" rule stays in the domain (`Transfer.withoutAccount`).

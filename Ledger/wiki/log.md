@@ -373,3 +373,11 @@ Pages touched: [[Account]], [[Category]], [[Invariants]], [[Model vs Code]].
 One new gap, N17: the Account box lacks `rename()` / `correctBalance()`
 and the correction rule. N16 now also asks for `rename()` and C2.
 Pages touched: [[Model vs Code]], [[Account]].
+
+## [2026-10-18] decision | account detaching moves into TransactionRepository
+
+`deleteAccount`'s W1 lock passes and `withoutAccount` rewrite moved from
+the controller to `TransactionRepository.detachAccount`
+(`AccountDetacherImpl`), so the locking order lives in one method. The
+rule stays in `Transaction.withoutAccount`. Pages touched: [[Account]],
+[[Invariants]].
