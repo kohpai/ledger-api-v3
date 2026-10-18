@@ -18,9 +18,7 @@ class Category(name: String) {
 
     /** Renames this category. "None" can't be: it is found by name. */
     fun rename(name: String) {
-        if (this.name == DefaultCategories.NONE.name) {
-            throw ProtectedCategoryException(this.name, "renamed")
-        }
+        requireNotNone("renamed")
         this.name = name
     }
 
@@ -29,8 +27,12 @@ class Category(name: String) {
      * uncategorised transactions, and those of deleted categories, go.
      */
     fun requireDeletable() {
+        requireNotNone("deleted")
+    }
+
+    private fun requireNotNone(action: String) {
         if (name == DefaultCategories.NONE.name) {
-            throw ProtectedCategoryException(name, "deleted")
+            throw ProtectedCategoryException(name, action)
         }
     }
 
