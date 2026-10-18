@@ -86,10 +86,10 @@ class Transfer(
     }
 
     private fun toExpense(): Expense =
-        takeOver(Expense(amount, from, category, description, occurredAt))
+        handOverTo(Expense(amount, from, category, description, occurredAt))
 
     private fun toIncome(): Income =
-        takeOver(
+        handOverTo(
             Income(
                 convertedAmount ?: amount,
                 to,

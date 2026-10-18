@@ -129,7 +129,7 @@ abstract class Transaction(
     abstract fun withoutAccount(account: Account): Transaction?
 
     /** Hands this one's applied movement over to [replacement]. */
-    protected fun <T : Transaction> takeOver(replacement: T): T {
+    protected fun <T : Transaction> handOverTo(replacement: T): T {
         replacement.committed = committed
         return replacement
     }
