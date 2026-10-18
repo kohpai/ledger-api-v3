@@ -55,8 +55,18 @@ class Transfer(
     }
 
     override fun requireValid() {
+        requireDistinctAccounts()
         requireCurrency(from.balance.currency, amount)
         requireValidConvertedAmount()
+    }
+
+    private fun requireDistinctAccounts() {
+        if (from == to) {
+            throw TransferException(
+                "from and to are the same account. Transferring requires " +
+                    "two different accounts.",
+            )
+        }
     }
 
     private fun requireValidConvertedAmount() {

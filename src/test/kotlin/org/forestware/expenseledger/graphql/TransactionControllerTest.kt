@@ -475,6 +475,26 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun transfer_sameAccount_returnsErrorAndBalanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", account.id!!)
+            .variable("toAccountID", account.id!!)
+            .variable("amount", 300.0)
+            .variable("currency", "USD")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_TRANSACTION)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun transfer_withNonExistingCategoryId_returnsError() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
@@ -1057,6 +1077,39 @@ class TransactionControllerTest(
         assertEquals(
             Money(200, Currency.USD),
             tester.getAccount(newFrom.id!!).balance,
+        )
+        assertEquals(
+            Money(600, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun patchTransfer_toAccountIdSameAsFrom_returnsErrorAndUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val transfer = tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            100.0,
+            "USD",
+        )
+
+        tester
+            .patch(
+                "patchTransfer",
+                transfer.id!!,
+                "toAccountId" to fromAccount.id,
+            )
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.INVALID_TRANSACTION)
+
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
         )
         assertEquals(
             Money(600, Currency.USD),

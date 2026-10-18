@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class TransferTest {
@@ -443,6 +442,24 @@ class TransferTest {
     }
 
     @Test
+    fun commit_toSameAccountAsFrom_exceptionThrownAndUnchanged() {
+        val fromAccount = Account("Source", Money(1000, Currency.USD))
+        val toAccount = Account("Destination", Money(500, Currency.USD))
+        val transfer = Transfer(
+            Money(100, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        transfer.to = fromAccount
+
+        assertThrows<TransferException> { transfer.commit() }
+
+        assertEquals(Money(900, Currency.USD), fromAccount.balance)
+        assertEquals(Money(600, Currency.USD), toAccount.balance)
+    }
+
+    @Test
     fun commit_nullConvertedAmountOnCrossCurrency_exceptionThrown() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(0, Currency.THB))
@@ -572,15 +589,6 @@ class TransferTest {
         income.reverse()
 
         assertEquals(Money(0.0, Currency.USD), toAccount.balance)
-    }
-
-    @Test
-    fun withoutAccount_bothAccounts_returnsNull() {
-        val account = Account("Deleted", Money(100.0, Currency.USD))
-        val transfer = Transfer(Money(10.0, Currency.USD), account, account)
-        transfer.commit()
-
-        assertNull(transfer.withoutAccount(account))
     }
 
     @Test

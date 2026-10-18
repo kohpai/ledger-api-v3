@@ -53,6 +53,15 @@ class TransactionTest {
     }
 
     @Test
+    fun createTransfer_sameAccount_exceptionThrown() {
+        val amount = Money(100, Currency.USD)
+
+        assertThrows(TransferException::class.java) {
+            Transfer(amount, fromAccount, fromAccount)
+        }
+    }
+
+    @Test
     fun createTransfer_differentCurrenciesToAccount_exceptionThrown() {
         val amount = Money(100, Currency.USD)
         val convertedAmount = Money(100, Currency.USD)
