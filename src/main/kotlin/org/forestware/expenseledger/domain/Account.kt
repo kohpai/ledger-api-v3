@@ -12,7 +12,7 @@ import jakarta.persistence.Id
 
 @Entity
 class Account(
-    val name: String,
+    name: String,
     @Embedded
     @AttributeOverrides(
         AttributeOverride(
@@ -32,8 +32,26 @@ class Account(
     @JsonProperty("id")
     val id: Long? = null
 
+    var name: String = name
+        protected set
+
     val balance: Money
         get() = _balance
+
+    fun rename(name: String) {
+        this.name = name
+    }
+
+    /** Overwrites the balance, as a manual correction. */
+    fun correctBalance(balance: Money) {
+        if (balance.currency != _balance.currency) {
+            throw CurrencyMismatchException(
+                expected = _balance.currency,
+                actual = balance.currency,
+            )
+        }
+        _balance = balance
+    }
 
     fun deposit(amount: Money) {
         if (amount.currency != _balance.currency) {

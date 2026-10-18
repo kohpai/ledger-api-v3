@@ -51,4 +51,30 @@ class AccountTest {
             account.withdraw(withdrawalAmount)
         }
     }
+
+    @Test
+    fun rename_newName_nameChanged() {
+        val account = Account("Test Account", Money(100, Currency.USD))
+
+        account.rename("Renamed")
+        assertEquals("Renamed", account.name)
+    }
+
+    @Test
+    fun correctBalance_matchingCurrency_balanceReplaced() {
+        val account = Account("Test Account", Money(100, Currency.USD))
+
+        account.correctBalance(Money(42, Currency.USD))
+        assertEquals(Money(42, Currency.USD), account.balance)
+    }
+
+    @Test
+    fun correctBalance_differentCurrency_exceptionThrown() {
+        val account = Account("Test Account", Money(100, Currency.USD))
+
+        assertThrows(CurrencyMismatchException::class.java) {
+            account.correctBalance(Money(42, Currency.EUR))
+        }
+        assertEquals(Money(100, Currency.USD), account.balance)
+    }
 }
