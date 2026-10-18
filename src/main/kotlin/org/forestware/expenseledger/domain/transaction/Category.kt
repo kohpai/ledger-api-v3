@@ -7,11 +7,22 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 
 @Entity
-class Category(val name: String) {
+class Category(name: String) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @JsonProperty("id")
     val id: Long? = null
+
+    var name: String = name
+        protected set
+
+    /** Renames this category. "None" can't be: it is found by name. */
+    fun rename(name: String) {
+        if (this.name == DefaultCategories.NONE.name) {
+            throw ProtectedCategoryException(this.name, "renamed")
+        }
+        this.name = name
+    }
 
     /**
      * Throws if this category can't be deleted. "None" can't: it is where

@@ -3,6 +3,7 @@ package org.forestware.expenseledger.domain.transaction
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class CategoryTest {
     @Test
@@ -15,5 +16,21 @@ class CategoryTest {
     @Test
     fun requireDeletable_otherCategory_noException() {
         assertDoesNotThrow { Category("Food").requireDeletable() }
+    }
+
+    @Test
+    fun rename_none_exceptionThrown() {
+        val none = Category("None")
+
+        assertThrows<ProtectedCategoryException> { none.rename("Other") }
+        assertEquals("None", none.name)
+    }
+
+    @Test
+    fun rename_otherCategory_nameChanged() {
+        val category = Category("Food")
+
+        category.rename("Meals")
+        assertEquals("Meals", category.name)
     }
 }
