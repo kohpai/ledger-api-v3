@@ -85,6 +85,20 @@ class Transfer(
         }
     }
 
+    private fun toExpense(): Expense =
+        takeOver(Expense(amount, from, category, description, occurredAt))
+
+    private fun toIncome(): Income =
+        takeOver(
+            Income(
+                convertedAmount ?: amount,
+                to,
+                category,
+                description,
+                occurredAt,
+            ),
+        )
+
     /**
      * Becomes a one-sided transaction on the account it keeps, in that
      * account's currency, so its balance still adds up.
@@ -94,18 +108,8 @@ class Transfer(
         val keepsTo = to != account
         return when {
             keepsFrom && keepsTo -> this
-            keepsFrom -> takeOver(
-                Expense(amount, from, category, description, occurredAt),
-            )
-            keepsTo -> takeOver(
-                Income(
-                    convertedAmount ?: amount,
-                    to,
-                    category,
-                    description,
-                    occurredAt,
-                ),
-            )
+            keepsFrom -> toExpense()
+            keepsTo -> toIncome()
             else -> null
         }
     }
