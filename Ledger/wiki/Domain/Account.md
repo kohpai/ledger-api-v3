@@ -65,6 +65,10 @@ directly. `rename` / `correctBalance` are called by `patchAccount`.
 
 ### Patching
 
+> [!warning] Model vs code
+> `rename()` and `correctBalance()` are not in Transaction.drawio's
+> Account box, nor is the balance-correction rule. [[Model vs Code]] N17.
+
 `patchAccount(id, name, balance): Account!` renames the account and/or
 corrects its balance; omitted arguments stay unchanged. It locks the
 account first (W1): Hibernate writes every column, so an unlocked rename

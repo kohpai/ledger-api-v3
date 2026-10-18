@@ -367,3 +367,9 @@ balance (same currency; locks the account, W1). `patchCategory(id, name)`
 renames; "None" can't be (C2). `CATEGORY_UNDELETABLE` became
 `CATEGORY_PROTECTED`; duplicate names are `NAME_TAKEN` on create and patch.
 Pages touched: [[Account]], [[Category]], [[Invariants]], [[Model vs Code]].
+
+## [2026-10-18] compare | patching accounts and categories vs Transaction.drawio
+
+One new gap, N17: the Account box lacks `rename()` / `correctBalance()`
+and the correction rule. N16 now also asks for `rename()` and C2.
+Pages touched: [[Model vs Code]], [[Account]].
