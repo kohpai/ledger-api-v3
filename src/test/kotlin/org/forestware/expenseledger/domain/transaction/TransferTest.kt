@@ -567,7 +567,7 @@ class TransferTest {
             toAccount,
         )
         transfer.commit()
-        val expense = transfer.withoutAccount(toAccount)!!
+        val expense = transfer.withoutAccount(toAccount)
 
         expense.reverse()
 
@@ -584,7 +584,7 @@ class TransferTest {
             toAccount,
         )
         transfer.commit()
-        val income = transfer.withoutAccount(fromAccount)!!
+        val income = transfer.withoutAccount(fromAccount)
 
         income.reverse()
 
