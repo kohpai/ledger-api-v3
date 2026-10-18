@@ -314,3 +314,13 @@ Pages touched: [[Transaction]], [[Transaction Lifecycle]], [[Invariants]],
 `occurredAt` and the `transactions` filter dates that don't parse as
 ISO-8601 with offset return `BAD_REQUEST` / `INVALID_DATE_TIME` instead of
 an internal error. Pages touched: [[Transaction Lifecycle]].
+
+## [2026-10-18] decision | patching can change accounts
+
+`patchExpense` / `patchIncome` / `patchTransfer` take optional
+`fromAccountId` / `toAccountId`; the domain's `from` / `to` are settable.
+Cross-field rules (T2–T5) moved from setters to `requireValid()`, run at
+construction and `commit()`. W1: patch/delete now lock the transaction row
+before its accounts. Frontend delete + re-create was rejected (not atomic,
+changes `id`). Pages touched: [[Transaction Lifecycle]], [[Invariants]],
+[[Transaction]], [[Expense]], [[Income]], [[Transfer]].

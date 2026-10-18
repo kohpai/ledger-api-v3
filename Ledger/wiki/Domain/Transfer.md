@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-12
+updated: 2026-10-18
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -24,8 +24,8 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Attribute | Type | Notes |
 |---|---|---|
-| `from` | [[Account]] | Debited. Column `from_account_id`. |
-| `to` | [[Account]] | Credited. Column `to_account_id`. |
+| `from` | [[Account]] | Debited. Column `from_account_id`. Settable. |
+| `to` | [[Account]] | Credited. Column `to_account_id`. Settable. |
 | `convertedAmount` | [[Money]]? | The amount credited to `to`, in `to`'s currency. `null` for same-currency transfers; **required** for cross-currency. Columns `converted_amount` / `converted_currency`. |
 
 `amount` is always in `from`'s currency.
@@ -41,7 +41,9 @@ Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]]
 
 ## Invariants
 
-Enforced in the `init` block (`Transfer.kt:39`). Full reasoning in
+Enforced by `requireValid()` at construction and on `commit()`
+(`Transfer.kt:57`); the `convertedAmount` setter checks only that it is
+positive. Full reasoning in
 [[Multi-Currency Transfer]].
 
 1. `amount.currency == from.balance.currency`, else
@@ -59,8 +61,9 @@ No check that `from != to`. See open questions.
 Mutation `transfer(fromAccountId, toAccountId, amount, convertedAmount,
 categoryId, description)` → `Transfer` (`TransactionController.kt:189`).
 
-Mutation `patchTransfer(id, amount, convertedAmount, categoryId,
-description)` → `Transfer` (`TransactionController.kt:87`). See
+Mutation `patchTransfer(id, fromAccountId, toAccountId, amount,
+convertedAmount, categoryId, description, occurredAt)` → `Transfer`
+(`TransactionController.kt:92`). See
 [[Transaction Lifecycle]].
 
 ## Relationships

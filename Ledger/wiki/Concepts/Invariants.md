@@ -27,20 +27,22 @@ The model never lets two different [[Currency]] values interact implicitly.
 |---|---|---|---|
 | M1 | `Money + Money` and `Money - Money` require equal currencies | `Money.kt:31` / `:41` | `MoneyTest.plus_differentCurrencies_exceptionThrown` |
 | T1 | `Account.deposit` / `withdraw` require the amount's currency to equal the account's | `Account.kt:38` / `:48` | `AccountTest.deposit_differentCurrency_exceptionThrown` |
-| T2 | `Expense.amount.currency == from.balance.currency` | `Expense.kt:20` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
-| T3 | `Income.amount.currency == to.balance.currency` | `Income.kt:20` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
-| T4 | `Transfer.amount.currency == from.balance.currency` | `Transfer.kt:40` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
-| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.balance.currency` | `Transfer.kt:65` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| T2 | `Expense.amount.currency == from.balance.currency` | `Expense.kt:29` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
+| T3 | `Income.amount.currency == to.balance.currency` | `Income.kt:29` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
+| T4 | `Transfer.amount.currency == from.balance.currency` | `Transfer.kt:57` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
+| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.balance.currency` | `Transfer.kt:62` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
 
-Violations throw `CurrencyMismatchException` (or `TransferException` for T5
-below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
+T2–T5 are checked by each subclass's `requireValid()`, at construction and
+on `commit()`, not in setters: a patch can change an amount and an account
+together (`*Test.commit_differentCurrency_*`). Violations throw
+`CurrencyMismatchException` (or `TransferException` for T5 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
 
 ## Transfer well-formedness
 
 | # | Rule | Test |
 |---|---|---|
 | T5 | Same-currency transfer must **not** carry `convertedAmount` | `TransactionTest.createTransfer_sameCurrenciesButWithConvertedAmount_exceptionThrown` |
-| T5 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown` |
+| T5 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown`, `TransferTest.commit_nullConvertedAmountOnCrossCurrency_*` |
 
 Owner: [[Multi-Currency Transfer]].
 
@@ -49,7 +51,7 @@ Owner: [[Multi-Currency Transfer]].
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | L3 | `reverse()` exactly undoes what the balances reflect (the committed version) | `Transaction.reverse()` + subclass `reverseImpl()` | `*Test.reverse_committed*`, `*Test.reverse_edited*` |
-| L5 | Editing then `commit()` shifts balances by exactly the difference; `id`, type and accounts are unchanged; an invalid value throws in the setter and changes nothing | setters + `snapshot` in `Transaction` | `*Test.commit_edited*`, `*Test.commit_backdated*`, `*Test.set*_exceptionThrownAndUnchanged` |
+| L5 | Editing then `commit()` shifts balances by exactly the difference, moving them off an old account and onto a new one if the account changed; `id` and type are unchanged; a non-positive amount throws in the setter, a cross-field violation throws in `commit()`, and neither moves any balance | setters + `snapshot` + `requireValid()` in `Transaction` | `*Test.commit_edited*`, `*Test.commit_moved*`, `*Test.commit_backdated*`, `*Test.commit_differentCurrency_*`, `*Test.set*_exceptionThrownAndUnchanged` |
 | L7 | `commit()` and `reverse()` are idempotent; a loaded transaction is committed | `committed` flag, `@PostLoad` | `*Test.commit_committed*`, `*Test.reverse_reversed*` |
 
 Owner: [[Transaction Lifecycle]].
@@ -59,7 +61,7 @@ Owner: [[Transaction Lifecycle]].
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | T7 | A [[Transaction]] `amount` must be **strictly `> 0`** (create and set) | `requirePositive` in `Transaction.kt` | `TransactionTest.create*_nonPositiveAmount_exceptionThrown`, `*Test.setAmount_nonPositiveAmount_*` |
-| T5 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
+| T5 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `requirePositive` in the `convertedAmount` setter and `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
 
 The rule is on **transaction amounts**, not on [[Money]]: balances can go
 negative (overdraft, see [[Account]]), so `Money` stays sign-agnostic. It
@@ -70,11 +72,15 @@ covered.
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE` on accounts (id order), then for update/delete the transaction row — `TransactionController`, `AccountRepository.lockByTransactionId` | `TransactionConcurrencyTest` |
+| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId` | `TransactionConcurrencyTest` |
 
-Accounts are locked in `id` order everywhere, so no lock cycle can form.
-Accounts load before the transaction row, so the transaction resolves to the
-locked, fresh instances. Every balance-changing mutation must lock — an
+Accounts are locked in `id` order everywhere, and only patch/delete lock a
+transaction row, always before any account, so no lock cycle can form. The
+row goes first because a patch can move it to another account: reading its
+accounts before locking it could miss the one a concurrent patch just moved
+it to (`patchExpense_concurrentAccountMoves_noLostUpdates` fails that way).
+The accounts are loaded (by the native query) before the transaction
+entity, so it resolves to the locked, fresh instances. Every balance-changing mutation must lock — an
 unlocked `withdraw` could overwrite a corrected balance. Pessimistic locks
 over `@Version`: no migration, no client retries, and contention is low with
 one user per tenant. The lock query is native SQL on `from_account_id` /

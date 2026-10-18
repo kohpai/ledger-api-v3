@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-05
+updated: 2026-10-18
 tags: [domain, transaction, expense]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Expense.kt
@@ -21,7 +21,7 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Attribute | Type | Notes |
 |---|---|---|
-| `from` | [[Account]] | The account debited. Column `from_account_id`. |
+| `from` | [[Account]] | The account debited. Column `from_account_id`. Settable. |
 
 ## Behavior
 
@@ -34,8 +34,9 @@ Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]]
 
 ## Invariants
 
-- **Construction currency check.** `amount.currency` must equal
-  `from.balance.currency`, else `CurrencyMismatchException` (`Expense.kt:20`).
+- **Currency check.** `amount.currency` must equal
+  `from.balance.currency`, else `CurrencyMismatchException`. Checked at
+  construction and on `commit()` (`Expense.kt:29`).
 - **No conversion.** DB constraint `chk_expense_no_conversion` forbids
   `converted_amount` / `converted_currency` on an `EXPENSE` row.
 - Withdrawing more than the balance is allowed — the account goes negative
@@ -48,8 +49,9 @@ Mutation `withdraw(fromAccountId, amount, categoryId, description)` →
 `Expense` (`TransactionController.kt:141`). Constructs the `Expense`,
 commits and persists it.
 
-Mutation `patchExpense(id, amount, categoryId, description)` → `Expense`
-(`TransactionController.kt:57`). See [[Transaction Lifecycle]].
+Mutation `patchExpense(id, fromAccountId, amount, categoryId, description,
+occurredAt)` → `Expense`
+(`TransactionController.kt:58`). See [[Transaction Lifecycle]].
 
 ## Relationships
 

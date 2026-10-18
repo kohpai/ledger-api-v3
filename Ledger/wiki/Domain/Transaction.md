@@ -73,11 +73,11 @@ The lifecycle is the heart of this entity — full detail in
 | Operation | Effect |
 |---|---|
 | constructor | Validate. Moves no money. |
-| setters | Validate the value; the first edit of a committed transaction snapshots it. |
-| `commit()` | Reverse the snapshot (if any), apply the movement. Idempotent. |
+| setters | Check what one value can (positive amounts); the first edit of a committed transaction snapshots it. |
+| `commit()` | `requireValid()`, reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
 | `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |
-| `requireValidAmount(amount)` *(protected, abstract)* | Subclass currency check (T2–T4); used by `init` and the `amount` setter. |
+| `requireValid()` *(protected, abstract)* | Subclass cross-field rules (T2–T5); used by `init` and `commit()`. |
 
 `TransactionException` is the base; `TransferException` extends it for
 [[Transfer]]-specific construction errors and `NonPositiveAmountException`
@@ -88,7 +88,7 @@ for rules T7/T5.
 - **Commit once.** `commit()` / `reverse()` are idempotent (L7); a loaded
   transaction is committed.
 - **Currency match.** `amount.currency` equals the relevant [[Account]]
-  currency, checked in `init` and the `amount` setter.
+  currency, checked in `init` and `commit()`.
 - **Positive amounts.** `amount > 0` on create and set (T7, T5).
 - See [[Invariants]] for the consolidated list.
 
@@ -96,7 +96,7 @@ for rules T7/T5.
 
 - [[App User]] `1 ──< owns >──* ` Transaction.
 - Transaction `* ──> 1` [[Category]].
-- Subclasses reference [[Account]] via `from` / `to`.
+- Subclasses reference [[Account]] via `from` / `to`, both settable.
 
 ## Open questions
 
