@@ -11,6 +11,7 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/domain/transaction/CategoryTest.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/CategoryControllerTest.kt
   - conversation 2026-10-18 (deleteCategory reassigns)
+  - conversation 2026-10-18 (patchCategory)
 ---
 
 # Category
@@ -30,7 +31,7 @@ Entity. Identity is the generated `id`. `name` is unique per user
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `name` | `String` | Unique per [[App User]] |
+| `name` | `String` | Unique per [[App User]]. Changed only by `rename` (`protected set`) |
 
 ## Default categories
 
@@ -60,10 +61,20 @@ seeded when a user calls `initializeUser`:
 | Operation | Effect |
 |---|---|
 | `requireDeletable()` | Throws `ProtectedCategoryException` for "None" (matched by name). |
+| `rename(name: String)` | Replaces the name. Throws `ProtectedCategoryException` for "None" (C2). |
 
 > [!warning] Model vs code
-> `requireDeletable()` and rule C1 are not in Transaction.drawio's
-> Category box. [[Model vs Code]] N16.
+> `requireDeletable()`, `rename()` and rules C1, C2 are not in
+> Transaction.drawio's Category box. [[Model vs Code]] N16.
+
+### Patching
+
+`patchCategory(id, name): Category!` renames the category; an omitted
+`name` leaves it unchanged. Renaming "None" is a `BAD_REQUEST` with code
+`CATEGORY_PROTECTED`; a name already in use is `NAME_TAKEN` (as on
+`createCategory`). Transactions reference the category by `id`, so they
+follow the rename. No lock: no balance is involved.
+`CategoryController.patchCategory`.
 
 ### Deletion
 
@@ -80,6 +91,7 @@ with code `CATEGORY_PROTECTED`. The move is one JPQL bulk update
 - `name` unique per user.
 - Deleting a category never deletes a transaction or changes a balance,
   and "None" can't be deleted (C1).
+- "None" can't be renamed (C2).
 
 ## Rationale
 
@@ -89,7 +101,9 @@ with code `CATEGORY_PROTECTED`. The move is one JPQL bulk update
   default for a transaction created without a category.
 - **"None" is protected in the domain**, not just hidden by the app:
   without it, creating an uncategorised transaction fails with
-  `CATEGORY_DEFAULTS_NOT_FOUND`.
+  `CATEGORY_DEFAULTS_NOT_FOUND`. Renaming it would do the same, since it
+  is found by name. Delete and rename share one error code,
+  `CATEGORY_PROTECTED`.
 
 ## Open questions
 

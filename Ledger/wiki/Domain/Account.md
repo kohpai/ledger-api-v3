@@ -10,6 +10,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountControllerTest.kt
   - conversation 2026-10-18 (deleteAccount with history)
+  - conversation 2026-10-18 (patchAccount)
 ---
 
 # Account
@@ -31,16 +32,16 @@ match (`Account.equals`, `Account.kt:61`).
 > `equals` is overridden (on `id` + `name` + `_balance`) but `hashCode` is
 > not, so the `equals`/`hashCode` contract is broken. For a JPA entity the
 > fix is *not* `Objects.hash(id, ...)` — `id` is null before persist and
-> changes on save. Entity pattern: `hashCode` from a stable natural key
-> (`name` is immutable and unique per user). Low real risk today — no
-> `Set<Account>` mappings exist. [[Model vs Code]] D2b.
+> changes on save, and `name` changes on rename, so no field is a stable
+> key. Low real risk today — no `Set<Account>` mappings exist.
+> [[Model vs Code]] D2b.
 
 ## State
 
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity, null until persisted |
-| `name` | `String` | Unique per user — `UNIQUE (name, user_id)` in `V1__init.sql` |
+| `name` | `String` | Unique per user — `UNIQUE (name, user_id)` in `V1__init.sql`. Changed only by `rename` (`protected set`) |
 | `balance` | [[Money]] | Exposed read-only; backed by private `_balance` |
 
 The `balance` column is `NUMERIC(19, 4)`; the currency is stored as text
@@ -55,9 +56,23 @@ trigger and enforced by RLS. See [[Tenant Isolation]].
 |---|---|
 | `deposit(amount: Money)` | Adds `amount` to the balance. Throws `CurrencyMismatchException` if `amount.currency` differs from the account's currency. |
 | `withdraw(amount: Money)` | Subtracts `amount`. Same currency check. **Does not** check for sufficient funds — the balance can go negative. |
+| `rename(name: String)` | Replaces the name. |
+| `correctBalance(balance: Money)` | Overwrites the balance, as a manual correction. Same currency check, so the currency still never changes. |
 
-Both operations mutate in place. Callers are the [[Transaction]] subclasses
-during `commit()` / `reverse()`, never GraphQL controllers directly.
+`deposit` / `withdraw` mutate in place. Callers are the [[Transaction]]
+subclasses during `commit()` / `reverse()`, never GraphQL controllers
+directly. `rename` / `correctBalance` are called by `patchAccount`.
+
+### Patching
+
+`patchAccount(id, name, balance): Account!` renames the account and/or
+corrects its balance; omitted arguments stay unchanged. It locks the
+account first (W1): Hibernate writes every column, so an unlocked rename
+would write back the balance it read, losing concurrent withdraws
+(`TransactionConcurrencyTest.patchAccount_renameConcurrentWithWithdraws_noLostUpdates`).
+A `balance` in another currency is `CURRENCY_MISMATCH`; a name already in
+use is `NAME_TAKEN` (as on `createAccount`). Either error leaves the account
+unchanged. `AccountController.patchAccount`.
 
 ### Deletion
 
@@ -81,8 +96,8 @@ while waiting (W1). `AccountController.deleteAccount`.
 
 ## Invariants
 
-- An account's currency never changes after creation. (No operation exposes
-  it; enforced by construction.)
+- An account's currency never changes after creation. (No operation sets
+  it; `correctBalance` refuses another currency.)
 - Every deposit/withdraw must match the account's currency. See
   [[Invariants#Currency consistency]].
 - Balance may be negative (overdraft). The ledger records reality even when
@@ -116,6 +131,11 @@ while waiting (W1). `AccountController.deleteAccount`.
 - **Leaving the transactions without an account was rejected.** The FKs and
   CHECK constraints need an account on every [[Expense]] / [[Income]], and
   such a row would belong to no balance.
+
+- **Balance corrections are allowed** (author's decision, 2026-10-18), so
+  a balance is the opening balance plus history only until the first
+  correction. A correction leaves no transaction behind; reports can't
+  tell it apart from history.
 
 ## Open questions
 

@@ -359,3 +359,11 @@ category is a possible future feature. Pages touched: [[Category]],
 
 One new gap, N16: the Category box lacks `requireDeletable()`. N10 now
 asks to number L8 and C1. Pages touched: [[Model vs Code]], [[Category]].
+
+## [2026-10-18] decision | patchAccount and patchCategory
+
+`patchAccount(id, name, balance)` renames an account and/or corrects its
+balance (same currency; locks the account, W1). `patchCategory(id, name)`
+renames; "None" can't be (C2). `CATEGORY_UNDELETABLE` became
+`CATEGORY_PROTECTED`; duplicate names are `NAME_TAKEN` on create and patch.
+Pages touched: [[Account]], [[Category]], [[Invariants]], [[Model vs Code]].

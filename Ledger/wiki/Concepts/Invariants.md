@@ -73,7 +73,7 @@ covered.
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId`; `deleteAccount` locks the rows touching the account (id order), the account, then the rows again — `TransactionRepository.lockByAccountId` | `TransactionConcurrencyTest` |
+| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId`; `deleteAccount` locks the rows touching the account (id order), the account, then the rows again — `TransactionRepository.lockByAccountId`; `patchAccount` locks the account — `AccountRepository.findLockedById` | `TransactionConcurrencyTest` |
 
 Accounts are locked in `id` order everywhere, and only patch/delete lock a
 transaction row, always before any account, so no lock cycle can form. The
@@ -111,6 +111,7 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `TransactionRepository.recategorize` | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryProtected` |
+| C2 | "None" can't be renamed | `Category.rename` | `CategoryTest.rename_none_exceptionThrown`, `CategoryControllerTest.patchCategory_none_returnsCategoryProtected` |
 
 Owner: [[Category]].
 
@@ -118,6 +119,12 @@ Owner: [[Category]].
 
 - `account (name, user_id)` unique.
 - `category (name, user_id)` unique.
+
+Breaking either on create or patch is a `BAD_REQUEST` with code
+`NAME_TAKEN`: `ControllerAdviser` maps any unique violation to it, since
+these names are the only unique keys a client sets. Tests:
+`*ControllerTest.createAccount_takenName_*`, `*.patchAccount_takenName_*`,
+`*.createCategory_takenName_*`, `*.patchCategory_takenName_*`.
 - `app_user.provider_user_id` unique.
 
 ## Structural (DB CHECK constraints, `V1__init.sql`)
