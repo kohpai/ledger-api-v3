@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -88,13 +88,14 @@ numbering.
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
 | N16 | The Category class box has no operations; the code adds `requireDeletable()` ("None" can't be deleted, C1) and `rename()` ("None" can't be renamed, C2). Add both to the box and number C2. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
+| N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
 
 ### Actions from this comparison
 
 1. Author: number N4, split T5 (N5), draw N11 as composition, add
    `requireValid()` to `commit()` (N14).
-2. Author: number L8 and C1 (N10); draw N15, N16 and N17.
+2. Author: number L8 and C1 (N10); draw N15, N16, N17 and N18.
 3. Author: add the unstated rules N6–N9, N12 if they are intended.
 4. Code: implement G2 (N1) and user deletion (G5).
 

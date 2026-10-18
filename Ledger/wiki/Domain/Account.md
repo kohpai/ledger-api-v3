@@ -103,6 +103,10 @@ while waiting (W1). The `AccountDeletion` domain service runs it; an
 unknown or foreign account is `AccountNotFoundException`
 (`RESOURCE_NOT_FOUND`).
 
+> [!warning] Model vs code
+> The `AccountDeletion` domain service is not in Transaction.drawio,
+> which draws no services. [[Model vs Code]] N18.
+
 ## Invariants
 
 - An account's currency never changes after creation. (No operation sets

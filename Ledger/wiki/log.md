@@ -390,3 +390,9 @@ they store. Account deletion moved from `TransactionRepository` into an
 module's dependency on `domain/` one-way. Pages touched:
 [[Domain Model Overview]], [[Account]], [[Invariants]],
 [[Transaction Lifecycle]].
+
+## [2026-10-19] compare | AccountDeletion vs Transaction.drawio
+
+One new gap, N18: the model draws no domain services, so
+`AccountDeletion` is missing. Pages touched: [[Model vs Code]],
+[[Account]].
