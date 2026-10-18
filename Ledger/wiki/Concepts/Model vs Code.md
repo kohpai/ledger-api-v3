@@ -30,7 +30,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 |---|---|---|---|
 | G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Confirmed 2026-09-02, impl pending** — invariant T6, add `require(from != to)` to `Transfer.init` + test. |
 | G3 | [[Multi-Currency Transfer]] | `convertedAmount` is not sanity-checked against `amount` (no rate bounds). | Open. |
-| G4 | [[Account]] / [[Category]] | `deleteCategory` does a bare `deleteById`; behavior when [[Transaction]]s still reference the row is untested (FK is `NO ACTION`). | **Account half resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]). Not in the drawio model yet. Category: open. |
+| G4 | [[Account]] / [[Category]] | Deleting an account / category still referenced by [[Transaction]]s. | **Resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]); `deleteCategory` moves its transactions to "None", and "None" can't be deleted (C1, [[Category#Deletion]]). Not in the drawio model yet (N10, N15). |
 | G5 | [[App User]] | No user-deletion / erasure path. | **Decided 2026-10-12:** deleting a user deletes all their data. Mechanism and implementation pending. |
 
 ## Impedance
@@ -82,7 +82,7 @@ numbering.
 | N7 | W1 — concurrent balance changes never lose an update. Belongs beside A1 as a system rule. | [[Invariants#Concurrency]] |
 | N8 | A transaction's accounts and category belong to the transaction's user. Holds only because RLS hides other rows; no constraint. | [[Tenant Isolation]] |
 | N9 | Every initialised user has the default categories, including "None". | [[Category]], I1 |
-| N10 | Deleting a referenced Account / Category (and "None"): forbid, cascade, or reassign? Account **decided 2026-10-18** (L8); Category deferred. | G4 |
+| N10 | Deleting a referenced Account / Category (and "None"): forbid, cascade, or reassign? **Decided 2026-10-18:** L8 for accounts, C1 for categories. Number them in the model. | G4 |
 | N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
 | N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
@@ -92,7 +92,7 @@ numbering.
 
 1. Author: number N4, split T5 (N5), draw N11 as composition, add
    `requireValid()` to `commit()` (N14).
-2. Author: decide N10's Category half when it comes up; draw N15.
+2. Author: number L8 and C1 (N10); draw N15.
 3. Author: add the unstated rules N6–N9, N12 if they are intended.
 4. Code: implement G2 (N1) and user deletion (G5).
 

@@ -346,3 +346,11 @@ another account is a possible future feature, not built. Pages touched:
 One new gap, N15: `withoutAccount` and rule L8 are missing from the
 model. N10's Account half is decided. Pages touched: [[Model vs Code]],
 [[Transaction]].
+
+## [2026-10-18] decision | deleting a category moves its transactions to None
+
+`deleteCategory` keeps its signature. It moves the category's
+transactions to "None" (nothing else about them changes) and refuses to
+delete "None" (`CATEGORY_UNDELETABLE`). New rule C1. Picking the target
+category is a possible future feature. Pages touched: [[Category]],
+[[Invariants]], [[Open Questions]], [[Model vs Code]].

@@ -15,9 +15,9 @@ enforced and to the page that owns it. TDD means most of these have a named
 test — cited where known.
 
 Numbers follow the author's model (`raw/domain-models/*.drawio`): `M` for
-[[Money]], `T` for the Transaction diagram, `A` for [[App User]]. `W1` and
-`L*` are wiki-only: the model states the lifecycle rules through its
-pseudo-code instead of numbering them.
+[[Money]], `T` for the Transaction diagram, `A` for [[App User]]. `W1`,
+`L*` and `C*` are wiki-only: the model states the lifecycle rules through
+its pseudo-code instead of numbering them.
 
 ## Currency consistency
 
@@ -105,6 +105,14 @@ set before every `@Transactional` method (`RlsAspect`).
 Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 `CategoryAccessControlTest`,
 `TransactionAccessControlTest`.
+
+## Categories
+
+| # | Rule | Enforced at | Test |
+|---|---|---|---|
+| C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `TransactionRepository.recategorize` | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryUndeletable` |
+
+Owner: [[Category]].
 
 ## Uniqueness (DB-level)
 

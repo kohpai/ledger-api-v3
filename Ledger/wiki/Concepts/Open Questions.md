@@ -60,9 +60,9 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 - Should overdraft be bounded (zero floor / per-account limit)? —
   [[Account]]
-- Deleting a [[Category]] still referenced by transactions is untested
-  (FK `NO ACTION`). Forbid, cascade or reassign: deferred (2026-10-12). —
-  [[Model vs Code]] G4
+- Deleting a [[Category]] could later let the user pick which category
+  its transactions move to, instead of always "None". Possible future
+  feature, not scheduled. — [[Category#Open questions]]
 - Deleting an [[Account]] could later offer to move its expenses and
   incomes to another account instead of deleting them. Possible future
   feature, not scheduled. — [[Account#Open questions]]
