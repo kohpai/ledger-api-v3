@@ -30,38 +30,69 @@ interface TransactionTypeRepository<T : Transaction> : JpaRepository<T, Long> {
 interface TransactionRepository :
     TransactionTypeRepository<Transaction>,
     QuerydslPredicateExecutor<Transaction>,
-    TransactionReplacer {
-    /** Locks the transactions that touch account [accountId], in ID order. */
-    @Query(
-        nativeQuery = true,
-        value = """
-            SELECT * FROM transaction
-            WHERE from_account_id = :accountId OR to_account_id = :accountId
-            ORDER BY id
-            FOR UPDATE
-        """,
-    )
-    fun lockByAccountId(accountId: Long): List<Transaction>
-
+    AccountDetacher {
     /** Moves every transaction in category [from] to [to]. */
     @Modifying
     @Query("UPDATE Transaction t SET t.category = :to WHERE t.category = :from")
     fun recategorize(from: Category, to: Category)
 }
 
-interface TransactionReplacer {
-    /** Rewrites [old]'s row as [replacement], keeping its ID. */
-    fun replace(old: Transaction, replacement: Transaction)
+interface AccountDetacher {
+    /**
+     * Locks account [accountId] and rewrites each of its transactions as
+     * what remains without it, so the account can be deleted.
+     */
+    fun detachAccount(accountId: Long): Account
 }
 
-/**
- * Hibernate can't change an entity's class, and the ID column is
- * `GENERATED ALWAYS`, so [replacement] is inserted as a row of its own and
- * copied onto [old]'s row, which is then reloaded on the next find.
- */
-class TransactionReplacerImpl(private val entityManager: EntityManager) :
-    TransactionReplacer {
-    override fun replace(old: Transaction, replacement: Transaction) {
+class AccountDetacherImpl(private val entityManager: EntityManager) :
+    AccountDetacher {
+    override fun detachAccount(accountId: Long): Account {
+        // Rows before the account, as patches lock them (W1). Rows created
+        // while waiting for the account lock are caught by the second pass.
+        lockTransactions(accountId)
+        val account = entityManager.find(
+            Account::class.java,
+            accountId,
+            LockModeType.PESSIMISTIC_WRITE,
+        ) ?: throw ResourceNotFoundException("Account $accountId not found")
+
+        lockTransactions(accountId).forEach { tx ->
+            val remaining = tx.withoutAccount(account)
+            if (remaining == null) {
+                entityManager.remove(tx)
+            } else if (remaining !== tx) {
+                replace(tx, remaining)
+            }
+        }
+        return account
+    }
+
+    /** Locks the transactions that touch account [accountId], in ID order. */
+    @Suppress("UNCHECKED_CAST")
+    private fun lockTransactions(accountId: Long): List<Transaction> =
+        entityManager
+            .createNativeQuery(
+                """
+                SELECT * FROM transaction
+                WHERE from_account_id = :accountId
+                   OR to_account_id = :accountId
+                ORDER BY id
+                FOR UPDATE
+                """,
+                Transaction::class.java,
+            )
+            .setParameter("accountId", accountId)
+            .resultList as List<Transaction>
+
+    /**
+     * Rewrites [old]'s row as [replacement], keeping its ID.
+     *
+     * Hibernate can't change an entity's class, and the ID column is
+     * `GENERATED ALWAYS`, so [replacement] is inserted as a row of its own
+     * and copied onto [old]'s row, which is then reloaded on the next find.
+     */
+    private fun replace(old: Transaction, replacement: Transaction) {
         entityManager.persist(replacement)
         entityManager.flush()
         entityManager

@@ -67,21 +67,7 @@ class AccountController(
     @MutationMapping
     @Transactional
     fun deleteAccount(@Argument id: Long): Long {
-        // Rows before the account, as patches lock them (W1). Rows created
-        // while waiting for the account lock are caught by the second pass.
-        transactionRepository.lockByAccountId(id)
-        val account = accountRepository.findLockedById(id).orElseThrow {
-            ResourceNotFoundException("Account $id not found")
-        }
-
-        transactionRepository.lockByAccountId(id).forEach { tx ->
-            val remaining = tx.withoutAccount(account)
-            if (remaining == null) {
-                transactionRepository.delete(tx)
-            } else if (remaining !== tx) {
-                transactionRepository.replace(tx, remaining)
-            }
-        }
+        val account = transactionRepository.detachAccount(id)
         accountRepository.delete(account)
         return id
     }
