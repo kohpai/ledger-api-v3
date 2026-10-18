@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Money
+import java.time.Instant
 
 @Entity
 @DiscriminatorValue("TRANSFER")
@@ -24,7 +25,8 @@ class Transfer(
     convertedAmount: Money? = null,
     category: Category = DefaultCategories.NONE,
     description: String? = null,
-) : Transaction(amount, category, description) {
+    occurredAt: Instant = Instant.now(),
+) : Transaction(amount, category, description, occurredAt) {
     @Embedded
     @AttributeOverrides(
         AttributeOverride(

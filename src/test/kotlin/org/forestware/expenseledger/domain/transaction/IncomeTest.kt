@@ -7,6 +7,7 @@ import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -20,6 +21,20 @@ class IncomeTest {
 
         assertEquals(Money(50, Currency.JPY), account.balance)
         assertNotNull(income.occurredAt)
+    }
+
+    @Test
+    fun create_backdatedIncome_occurredAtKept() {
+        val account = Account("Test Account", Money(50, Currency.JPY))
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+
+        val income = Income(
+            Money(100, Currency.JPY),
+            account,
+            occurredAt = occurredAt,
+        )
+
+        assertEquals(occurredAt, income.occurredAt)
     }
 
     @Test

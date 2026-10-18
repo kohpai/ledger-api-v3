@@ -7,6 +7,7 @@ import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -27,6 +28,22 @@ class TransferTest {
         assertEquals(Money(100.0, Currency.USD), fromAccount.balance)
         assertEquals(Money(0.0, Currency.USD), toAccount.balance)
         assertNotNull(transfer.occurredAt)
+    }
+
+    @Test
+    fun create_backdatedTransfer_occurredAtKept() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+
+        val transfer = Transfer(
+            Money(50.0, Currency.USD),
+            fromAccount,
+            toAccount,
+            occurredAt = occurredAt,
+        )
+
+        assertEquals(occurredAt, transfer.occurredAt)
     }
 
     @Test

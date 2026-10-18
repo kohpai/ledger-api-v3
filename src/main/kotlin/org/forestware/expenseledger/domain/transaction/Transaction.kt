@@ -31,6 +31,7 @@ abstract class Transaction(
     amount: Money,
     category: Category = DefaultCategories.NONE,
     description: String? = null,
+    occurredAt: Instant = Instant.now(),
 ) : Cloneable {
     /** Whether balances reflect this transaction. Loaded ones always do. */
     @Transient
@@ -73,7 +74,7 @@ abstract class Transaction(
     val dtype: String? = null
 
     @Column(name = "occurred_at")
-    val occurredAt: Instant = Instant.now()
+    val occurredAt: Instant = occurredAt
 
     @PostLoad
     private fun markCommitted() {
