@@ -85,6 +85,31 @@ class Transfer(
         }
     }
 
+    /**
+     * Becomes a one-sided transaction on the account it keeps, in that
+     * account's currency, so its balance still adds up.
+     */
+    override fun withoutAccount(account: Account): Transaction? {
+        val keepsFrom = from != account
+        val keepsTo = to != account
+        return when {
+            keepsFrom && keepsTo -> this
+            keepsFrom -> takeOver(
+                Expense(amount, from, category, description, occurredAt),
+            )
+            keepsTo -> takeOver(
+                Income(
+                    convertedAmount ?: amount,
+                    to,
+                    category,
+                    description,
+                    occurredAt,
+                ),
+            )
+            else -> null
+        }
+    }
+
     override fun commitImpl() {
         from.withdraw(amount)
         to.deposit(convertedAmount ?: amount)

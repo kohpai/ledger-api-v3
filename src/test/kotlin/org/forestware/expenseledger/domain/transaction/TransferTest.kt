@@ -10,7 +10,10 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class TransferTest {
     @Test
@@ -462,5 +465,117 @@ class TransferTest {
         assertEquals(Money(990, Currency.USD), fromAccount.balance)
         assertEquals(Money(350, Currency.THB), toAccount.balance)
         assertEquals(Money(350, Currency.THB), transfer.convertedAmount)
+    }
+
+    @Test
+    fun withoutAccount_toAccount_expenseOnFromAccountWithSameDetails() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Deleted", Money(0.0, Currency.THB))
+        val category = Category("Other")
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+        val transfer = Transfer(
+            Money(10.0, Currency.USD),
+            fromAccount,
+            toAccount,
+            Money(350.0, Currency.THB),
+            category,
+            "Moving out",
+            occurredAt,
+        )
+        transfer.commit()
+
+        val expense = assertIs<Expense>(transfer.withoutAccount(toAccount))
+
+        assertEquals(Money(10.0, Currency.USD), expense.amount)
+        assertSame(fromAccount, expense.from)
+        assertEquals(category, expense.category)
+        assertEquals("Moving out", expense.description)
+        assertEquals(occurredAt, expense.occurredAt)
+        assertEquals(Money(90.0, Currency.USD), fromAccount.balance)
+    }
+
+    @Test
+    fun withoutAccount_fromAccount_incomeOnToAccountWithConvertedAmount() {
+        val fromAccount = Account("Deleted", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.THB))
+        val category = Category("Other")
+        val occurredAt = Instant.parse("2026-01-02T03:04:05Z")
+        val transfer = Transfer(
+            Money(10.0, Currency.USD),
+            fromAccount,
+            toAccount,
+            Money(350.0, Currency.THB),
+            category,
+            "Moving in",
+            occurredAt,
+        )
+        transfer.commit()
+
+        val income = assertIs<Income>(transfer.withoutAccount(fromAccount))
+
+        assertEquals(Money(350.0, Currency.THB), income.amount)
+        assertSame(toAccount, income.to)
+        assertEquals(category, income.category)
+        assertEquals("Moving in", income.description)
+        assertEquals(occurredAt, income.occurredAt)
+        assertEquals(Money(350.0, Currency.THB), toAccount.balance)
+    }
+
+    @Test
+    fun reverse_withoutToAccount_fromAccountRestored() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Deleted", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(10.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        val expense = transfer.withoutAccount(toAccount)!!
+
+        expense.reverse()
+
+        assertEquals(Money(100.0, Currency.USD), fromAccount.balance)
+    }
+
+    @Test
+    fun reverse_withoutFromAccount_toAccountRestored() {
+        val fromAccount = Account("Deleted", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(10.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+        val income = transfer.withoutAccount(fromAccount)!!
+
+        income.reverse()
+
+        assertEquals(Money(0.0, Currency.USD), toAccount.balance)
+    }
+
+    @Test
+    fun withoutAccount_bothAccounts_returnsNull() {
+        val account = Account("Deleted", Money(100.0, Currency.USD))
+        val transfer = Transfer(Money(10.0, Currency.USD), account, account)
+        transfer.commit()
+
+        assertNull(transfer.withoutAccount(account))
+    }
+
+    @Test
+    fun withoutAccount_otherAccount_returnsItself() {
+        val fromAccount = Account("Source", Money(100.0, Currency.USD))
+        val toAccount = Account("Destination", Money(0.0, Currency.USD))
+        val deleted = Account("Deleted", Money(0.0, Currency.USD))
+        val transfer = Transfer(
+            Money(10.0, Currency.USD),
+            fromAccount,
+            toAccount,
+        )
+        transfer.commit()
+
+        assertSame(transfer, transfer.withoutAccount(deleted))
     }
 }

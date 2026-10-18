@@ -30,6 +30,9 @@ class Expense(
         requireCurrency(from.balance.currency, amount)
     }
 
+    override fun withoutAccount(account: Account): Transaction? =
+        if (from == account) null else this
+
     override fun commitImpl() {
         from.withdraw(amount)
     }

@@ -11,6 +11,8 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class ExpenseTest {
     @Test
@@ -225,5 +227,24 @@ class ExpenseTest {
 
         assertEquals(Money(900, Currency.JPY), account.balance)
         assertEquals(Money(100, Currency.JPY), expense.amount)
+    }
+
+    @Test
+    fun withoutAccount_itsAccount_returnsNull() {
+        val account = Account("Deleted", Money(1000, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.commit()
+
+        assertNull(expense.withoutAccount(account))
+    }
+
+    @Test
+    fun withoutAccount_otherAccount_returnsItself() {
+        val account = Account("Kept", Money(1000, Currency.JPY))
+        val deleted = Account("Deleted", Money(0, Currency.JPY))
+        val expense = Expense(Money(100, Currency.JPY), account)
+        expense.commit()
+
+        assertSame(expense, expense.withoutAccount(deleted))
     }
 }

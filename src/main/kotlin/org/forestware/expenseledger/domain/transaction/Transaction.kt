@@ -16,6 +16,7 @@ import jakarta.persistence.InheritanceType
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.PostLoad
 import jakarta.persistence.Transient
+import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.Money
@@ -118,6 +119,19 @@ abstract class Transaction(
             committed = false
         }
         assign()
+    }
+
+    /**
+     * What remains of this transaction once [account] is deleted: itself if
+     * it doesn't touch [account], null if nothing remains. The balances of
+     * the accounts it keeps already reflect the result.
+     */
+    abstract fun withoutAccount(account: Account): Transaction?
+
+    /** Hands this one's applied movement over to [replacement]. */
+    protected fun <T : Transaction> takeOver(replacement: T): T {
+        replacement.committed = committed
+        return replacement
     }
 
     /** Throws if the fields don't fit together, e.g. amount and accounts. */

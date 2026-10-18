@@ -30,6 +30,9 @@ class Income(
         requireCurrency(to.balance.currency, amount)
     }
 
+    override fun withoutAccount(account: Account): Transaction? =
+        if (to == account) null else this
+
     override fun commitImpl() {
         to.deposit(amount)
     }
