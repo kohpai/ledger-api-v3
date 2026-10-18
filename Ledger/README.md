@@ -19,11 +19,11 @@ code and our design conversations evolve.
 
 ## Layers
 
-| Layer | Where | Who owns it |
-|---|---|---|
-| **Raw sources** | `raw/` — human-authored source documents (design notes, diagrams) that have no home in the codebase. Plus the codebase, migrations, tests, git log, GraphQL schema, and our design conversations. Immutable from the vault's point of view. | The human / the repo |
-| **The wiki** | `wiki/` — every page here: domain pages, concept pages, `index.md`, `log.md`. | The LLM agent |
-| **The schema** | `_schema.md` (at the vault root) — conventions and workflows the agent follows. | Human + agent, co-evolved |
+| Layer           | Where                                                                                                                                                                                                                                       | Who owns it               |
+|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
+| **Raw sources** | `raw/` — human-authored source documents (design notes, diagrams) that have no home in the codebase. Plus the codebase, migrations, tests, git log, GraphQL schema, and our design conversations. Immutable from the vault's point of view. | The human / the repo      |
+| **The wiki**    | `wiki/` — every page here: domain pages, concept pages, `index.md`, `log.md`.                                                                                                                                                               | The LLM agent             |
+| **The schema**  | `_schema.md` (at the vault root) — conventions and workflows the agent follows.                                                                                                                                                             | Human + agent, co-evolved |
 
 ```
 Ledger/
