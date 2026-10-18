@@ -23,6 +23,7 @@ import kotlin.test.assertNotNull
 class AccountControllerTest(
     @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val accountService: AccountService,
+    @Autowired private val transactionService: TransactionService,
 ) : WithMockJwt(prototypeTester) {
     @MockitoBean
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
@@ -38,6 +39,7 @@ class AccountControllerTest(
     @AfterEach
     fun teardown() {
         SecurityContextHolder.getContext().authentication = authentication
+        transactionService.deleteAll()
         accountService.deleteAll()
     }
 
@@ -95,6 +97,126 @@ class AccountControllerTest(
                     errors.first().extensions["code"],
                 )
             }
+    }
+
+    @Test
+    fun deleteAccount_withExpense_expenseDeleted() {
+        val account = tester.createAccount(
+            Account("Deleted", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(account.id!!, 100.0, "USD")
+
+        tester.deleteAccount(account.id!!)
+
+        tester.assertTransactionNotExist(expense.id!!)
+    }
+
+    @Test
+    fun deleteAccount_withIncome_incomeDeleted() {
+        val account = tester.createAccount(
+            Account("Deleted", Money(1000, Currency.USD)),
+        )
+        val income = tester.deposit(account.id!!, 100.0, "USD")
+
+        tester.deleteAccount(account.id!!)
+
+        tester.assertTransactionNotExist(income.id!!)
+    }
+
+    @Test
+    fun deleteAccount_transferToIt_expenseOnOtherAccount() {
+        val other = tester.createAccount(
+            Account("Other", Money(100, Currency.USD)),
+        )
+        val deleted = tester.createAccount(
+            Account("Deleted", Money(0, Currency.THB)),
+        )
+        val transfer = tester.transfer(
+            other.id!!,
+            deleted.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+            description = "Moving out",
+            occurredAt = OCCURRED_AT,
+        )
+
+        tester.deleteAccount(deleted.id!!)
+
+        val tx = tester.getTransaction(transfer.id!!)
+        tx.path("transaction.__typename").entity<String>().isEqualTo("Expense")
+        tx.path("transaction.amount").entity<Money>()
+            .isEqualTo(Money(10, Currency.USD))
+        tx.path("transaction.from.id").entity<Long>().isEqualTo(other.id!!)
+        tx.path("transaction.description").entity<String>()
+            .isEqualTo("Moving out")
+        tx.path("transaction.occurredAt").entity<String>()
+            .isEqualTo(OCCURRED_AT)
+        assertEquals(
+            Money(90, Currency.USD),
+            tester.getAccount(other.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deleteAccount_transferFromIt_incomeOnOtherAccount() {
+        val deleted = tester.createAccount(
+            Account("Deleted", Money(100, Currency.USD)),
+        )
+        val other = tester.createAccount(
+            Account("Other", Money(0, Currency.THB)),
+        )
+        val transfer = tester.transfer(
+            deleted.id!!,
+            other.id!!,
+            10.0,
+            "USD",
+            350.0,
+            "THB",
+            description = "Moving in",
+            occurredAt = OCCURRED_AT,
+        )
+
+        tester.deleteAccount(deleted.id!!)
+
+        val tx = tester.getTransaction(transfer.id!!)
+        tx.path("transaction.__typename").entity<String>().isEqualTo("Income")
+        tx.path("transaction.amount").entity<Money>()
+            .isEqualTo(Money(350, Currency.THB))
+        tx.path("transaction.to.id").entity<Long>().isEqualTo(other.id!!)
+        tx.path("transaction.description").entity<String>()
+            .isEqualTo("Moving in")
+        tx.path("transaction.occurredAt").entity<String>()
+            .isEqualTo(OCCURRED_AT)
+        assertEquals(
+            Money(350, Currency.THB),
+            tester.getAccount(other.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deleteTransaction_rewrittenTransfer_otherAccountRestored() {
+        val other = tester.createAccount(
+            Account("Other", Money(100, Currency.USD)),
+        )
+        val deleted = tester.createAccount(
+            Account("Deleted", Money(0, Currency.USD)),
+        )
+        val transfer = tester.transfer(other.id!!, deleted.id!!, 10.0, "USD")
+        tester.deleteAccount(deleted.id!!)
+
+        tester.documentName("deleteTransaction")
+            .variable("id", transfer.id!!)
+            .execute()
+            .path("deleteTransaction")
+            .entity<Long>()
+            .isEqualTo(transfer.id!!)
+
+        assertEquals(
+            Money(100, Currency.USD),
+            tester.getAccount(other.id!!).balance,
+        )
     }
 
     @Test
@@ -220,5 +342,33 @@ class AccountControllerTest(
                     extensions["code"],
                 )
             }
+    }
+
+    private fun HttpGraphQlTester.deleteAccount(id: Long) =
+        this.documentName("deleteAccount")
+            .variable("id", id)
+            .execute()
+            .path("deleteAccount")
+            .entity<Long>()
+            .isEqualTo(id)
+
+    private fun HttpGraphQlTester.getTransaction(id: Long) =
+        this.documentName("getTransaction")
+            .variable("id", id)
+            .execute()
+
+    private fun HttpGraphQlTester.assertTransactionNotExist(id: Long) =
+        this.getTransaction(id)
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    errors.first().extensions["code"],
+                )
+            }
+
+    companion object {
+        private const val OCCURRED_AT = "2026-01-02T03:04:05Z"
     }
 }

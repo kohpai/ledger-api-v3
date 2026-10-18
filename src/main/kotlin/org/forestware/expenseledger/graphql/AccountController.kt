@@ -12,7 +12,10 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 
 @Controller
-class AccountController(private val accountRepository: AccountRepository) {
+class AccountController(
+    private val accountRepository: AccountRepository,
+    private val transactionRepository: TransactionRepository,
+) {
 
     @QueryMapping
     @Transactional(readOnly = true)
@@ -49,11 +52,22 @@ class AccountController(private val accountRepository: AccountRepository) {
     @MutationMapping
     @Transactional
     fun deleteAccount(@Argument id: Long): Long {
-        if (!accountRepository.existsById(id)) {
-            throw ResourceNotFoundException("Account $id not found")
+        // Rows before the account, as patches lock them (W1). Rows created
+        // while waiting for the account lock are caught by the second pass.
+        transactionRepository.lockByAccountId(id)
+        val account = accountRepository.findLockedById(id).orElseThrow {
+            ResourceNotFoundException("Account $id not found")
         }
 
-        accountRepository.deleteById(id)
+        transactionRepository.lockByAccountId(id).forEach { tx ->
+            val remaining = tx.withoutAccount(account)
+            if (remaining == null) {
+                transactionRepository.delete(tx)
+            } else if (remaining !== tx) {
+                transactionRepository.replace(tx, remaining)
+            }
+        }
+        accountRepository.delete(account)
         return id
     }
 }

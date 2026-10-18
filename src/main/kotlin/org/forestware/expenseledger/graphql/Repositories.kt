@@ -1,5 +1,6 @@
 package org.forestware.expenseledger.graphql
 
+import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.transaction.Category
@@ -27,7 +28,65 @@ interface TransactionTypeRepository<T : Transaction> : JpaRepository<T, Long> {
 
 interface TransactionRepository :
     TransactionTypeRepository<Transaction>,
-    QuerydslPredicateExecutor<Transaction>
+    QuerydslPredicateExecutor<Transaction>,
+    TransactionReplacer {
+    /** Locks the transactions that touch account [accountId], in ID order. */
+    @Query(
+        nativeQuery = true,
+        value = """
+            SELECT * FROM transaction
+            WHERE from_account_id = :accountId OR to_account_id = :accountId
+            ORDER BY id
+            FOR UPDATE
+        """,
+    )
+    fun lockByAccountId(accountId: Long): List<Transaction>
+}
+
+interface TransactionReplacer {
+    /** Rewrites [old]'s row as [replacement], keeping its ID. */
+    fun replace(old: Transaction, replacement: Transaction)
+}
+
+/**
+ * Hibernate can't change an entity's class, and the ID column is
+ * `GENERATED ALWAYS`, so [replacement] is inserted as a row of its own and
+ * copied onto [old]'s row, which is then reloaded on the next find.
+ */
+class TransactionReplacerImpl(private val entityManager: EntityManager) :
+    TransactionReplacer {
+    override fun replace(old: Transaction, replacement: Transaction) {
+        entityManager.persist(replacement)
+        entityManager.flush()
+        entityManager
+            .createNativeQuery(
+                """
+                UPDATE transaction t SET
+                  type = r.type,
+                  amount = r.amount,
+                  currency = r.currency,
+                  converted_amount = r.converted_amount,
+                  converted_currency = r.converted_currency,
+                  from_account_id = r.from_account_id,
+                  to_account_id = r.to_account_id,
+                  category_id = r.category_id,
+                  description = r.description,
+                  occurred_at = r.occurred_at
+                FROM transaction r
+                WHERE t.id = :id AND r.id = :replacementId
+                """,
+            )
+            .setParameter("id", old.id)
+            .setParameter("replacementId", replacement.id)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery("DELETE FROM transaction WHERE id = :id")
+            .setParameter("id", replacement.id)
+            .executeUpdate()
+        entityManager.detach(old)
+        entityManager.detach(replacement)
+    }
+}
 
 interface ExpenseRepository : TransactionTypeRepository<Expense>
 

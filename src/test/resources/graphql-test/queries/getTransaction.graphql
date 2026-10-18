@@ -1,5 +1,6 @@
 query getTransaction($id: ID!) {
     transaction(id: $id) {
+        __typename
         id
         amount { amount currency }
         description
