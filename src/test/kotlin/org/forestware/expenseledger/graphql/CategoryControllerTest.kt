@@ -1,7 +1,11 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
+import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.Transaction
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
@@ -21,6 +25,8 @@ import kotlin.test.assertNotNull
 class CategoryControllerTest(
     @Autowired prototypeTester: HttpGraphQlTester,
     @Autowired private val categoryService: CategoryService,
+    @Autowired private val accountService: AccountService,
+    @Autowired private val transactionService: TransactionService,
 ) : WithMockJwt(prototypeTester) {
     @MockitoBean
     override val jwtDecoder: JwtDecoder = Mockito.mock(JwtDecoder::class.java)
@@ -38,6 +44,8 @@ class CategoryControllerTest(
     @AfterEach
     fun teardown() {
         SecurityContextHolder.getContext().authentication = authentication
+        transactionService.deleteAll()
+        accountService.deleteAll()
         categoryService.deleteAll()
     }
 
@@ -68,6 +76,7 @@ class CategoryControllerTest(
 
     @Test
     fun deleteCategory_existingId_deletesCategory() {
+        tester.createCategory("None")
         val category = tester.createCategory("Bizarre")
         val categoryId = category.id!!
 
@@ -91,6 +100,118 @@ class CategoryControllerTest(
                     errors.first().extensions["code"],
                 )
             }
+    }
+
+    @Test
+    fun deleteCategory_withExpense_expenseMovedToNone() {
+        val none = tester.createCategory("None")
+        val category = tester.createCategory("Bizarre")
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val expense = tester.withdraw(
+            account.id!!,
+            100.0,
+            "USD",
+            category.id,
+            "Lunch",
+            occurredAt = OCCURRED_AT,
+        )
+
+        tester.deleteCategory(category.id!!)
+
+        tester.assertMovedToNone(expense, none, "Lunch")
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deleteCategory_withIncome_incomeMovedToNone() {
+        val none = tester.createCategory("None")
+        val category = tester.createCategory("Bizarre")
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        val income = tester.deposit(
+            account.id!!,
+            100.0,
+            "USD",
+            category.id,
+            "Salary",
+            occurredAt = OCCURRED_AT,
+        )
+
+        tester.deleteCategory(category.id!!)
+
+        tester.assertMovedToNone(income, none, "Salary")
+        assertEquals(
+            Money(1100, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deleteCategory_withTransfer_transferMovedToNone() {
+        val none = tester.createCategory("None")
+        val category = tester.createCategory("Bizarre")
+        val from = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val to = tester.createAccount(Account("To", Money(0, Currency.USD)))
+        val transfer = tester.transfer(
+            from.id!!,
+            to.id!!,
+            100.0,
+            "USD",
+            categoryId = category.id,
+            description = "Savings",
+            occurredAt = OCCURRED_AT,
+        )
+
+        tester.deleteCategory(category.id!!)
+
+        tester.assertMovedToNone(transfer, none, "Savings")
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(from.id!!).balance,
+        )
+        assertEquals(
+            Money(100, Currency.USD),
+            tester.getAccount(to.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deleteCategory_none_returnsCategoryUndeletable() {
+        val none = tester.createCategory("None")
+
+        tester
+            .documentName("deleteCategory")
+            .variable("id", none.id!!)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.CATEGORY_UNDELETABLE.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", none.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("None")
     }
 
     @Test
@@ -212,5 +333,36 @@ class CategoryControllerTest(
                     extensions["code"],
                 )
             }
+    }
+
+    private fun HttpGraphQlTester.deleteCategory(id: Long) =
+        this.documentName("deleteCategory")
+            .variable("id", id)
+            .execute()
+            .path("deleteCategory")
+            .entity<Long>()
+            .isEqualTo(id)
+
+    /** Asserts [tx] now has category [none] and its other fields kept. */
+    private fun HttpGraphQlTester.assertMovedToNone(
+        tx: Transaction,
+        none: Category,
+        description: String,
+    ) {
+        val response = this.documentName("getTransaction")
+            .variable("id", tx.id!!)
+            .execute()
+        response.path("transaction.category.id").entity<Long>()
+            .isEqualTo(none.id!!)
+        response.path("transaction.amount").entity<Money>()
+            .isEqualTo(tx.amount)
+        response.path("transaction.description").entity<String>()
+            .isEqualTo(description)
+        response.path("transaction.occurredAt").entity<String>()
+            .isEqualTo(OCCURRED_AT)
+    }
+
+    companion object {
+        private const val OCCURRED_AT = "2026-01-02T03:04:05Z"
     }
 }

@@ -12,6 +12,7 @@ enum class ErrorCode {
     NON_POSITIVE_AMOUNT,
     INVALID_TRANSACTION,
     INVALID_DATE_TIME,
+    CATEGORY_UNDELETABLE,
 }
 
 abstract class ExpenseLedgerException(

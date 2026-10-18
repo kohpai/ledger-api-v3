@@ -1,6 +1,7 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.springframework.data.domain.Slice
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -10,7 +11,10 @@ import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 
 @Controller
-class CategoryController(private val categoryRepository: CategoryRepository) {
+class CategoryController(
+    private val categoryRepository: CategoryRepository,
+    private val transactionRepository: TransactionRepository,
+) {
 
     @QueryMapping
     @Transactional(readOnly = true)
@@ -39,11 +43,19 @@ class CategoryController(private val categoryRepository: CategoryRepository) {
     @MutationMapping
     @Transactional
     fun deleteCategory(@Argument id: Long): Long {
-        if (!categoryRepository.existsById(id)) {
-            throw ResourceNotFoundException("Category $id not found")
+        val category = categoryRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Category $id not found")
         }
+        category.requireDeletable()
 
-        categoryRepository.deleteById(id)
+        val none = categoryRepository
+            .findCategoryByName(DefaultCategories.NONE.name).orElseThrow {
+                DefaultCategoryNotFoundException(
+                    "Default category None not found",
+                )
+            }
+        transactionRepository.recategorize(category, none)
+        categoryRepository.delete(category)
         return id
     }
 }

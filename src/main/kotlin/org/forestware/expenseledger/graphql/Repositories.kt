@@ -10,6 +10,7 @@ import org.forestware.expenseledger.domain.transaction.Transaction
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
 import org.springframework.data.repository.NoRepositoryBean
@@ -41,6 +42,11 @@ interface TransactionRepository :
         """,
     )
     fun lockByAccountId(accountId: Long): List<Transaction>
+
+    /** Moves every transaction in category [from] to [to]. */
+    @Modifying
+    @Query("UPDATE Transaction t SET t.category = :to WHERE t.category = :from")
+    fun recategorize(from: Category, to: Category)
 }
 
 interface TransactionReplacer {

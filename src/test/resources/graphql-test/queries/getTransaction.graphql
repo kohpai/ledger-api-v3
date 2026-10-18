@@ -3,6 +3,7 @@ query getTransaction($id: ID!) {
         __typename
         id
         amount { amount currency }
+        category { id name }
         description
         occurredAt
         ... on Expense {
