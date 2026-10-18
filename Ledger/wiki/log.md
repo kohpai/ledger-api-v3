@@ -354,3 +354,8 @@ transactions to "None" (nothing else about them changes) and refuses to
 delete "None" (`CATEGORY_UNDELETABLE`). New rule C1. Picking the target
 category is a possible future feature. Pages touched: [[Category]],
 [[Invariants]], [[Open Questions]], [[Model vs Code]].
+
+## [2026-10-18] compare | category deletion vs Transaction.drawio
+
+One new gap, N16: the Category box lacks `requireDeletable()`. N10 now
+asks to number L8 and C1. Pages touched: [[Model vs Code]], [[Category]].

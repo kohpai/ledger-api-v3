@@ -61,6 +61,10 @@ seeded when a user calls `initializeUser`:
 |---|---|
 | `requireDeletable()` | Throws `UndeletableCategoryException` for "None" (matched by name). |
 
+> [!warning] Model vs code
+> `requireDeletable()` and rule C1 are not in Transaction.drawio's
+> Category box. [[Model vs Code]] N16.
+
 ### Deletion
 
 `deleteCategory(id): ID!` moves every [[Transaction]] in the category to
