@@ -74,6 +74,10 @@ The lifecycle is the heart of this entity — full detail in
 > `withoutAccount(account)` and rule L8 (deleting an [[Account]]) are not
 > in Transaction.drawio. [[Model vs Code]] N15.
 
+> [!warning] Model vs code
+> The author's lifecycle treats a category change as an edit that takes
+> a snapshot; `recategorize()` doesn't. [[Model vs Code]] N19.
+
 | Operation | Effect |
 |---|---|
 | constructor | Validate. Moves no money. |

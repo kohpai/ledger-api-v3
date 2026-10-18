@@ -21,6 +21,7 @@ stateDiagram-v2
     Pending --> Pending : set …
     Pending --> Committed : commit()
     Committed --> Edited : set field (snapshot taken)
+    Committed --> Committed : recategorize()
     Edited --> Edited : set …
     Edited --> Committed : commit()
     Edited --> Pending : reverse()

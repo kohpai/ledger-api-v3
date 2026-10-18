@@ -70,6 +70,7 @@ numbering.
 | N1 | T6 `from != to` | Stated as an invariant | Not enforced (G2) | Code lags; rule is decided. Mark T6 as planned in the model, or implement G2. |
 | N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "None"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
+| N19 | Changing a category | `Committed → Edited : set amount / category / …`; editing category takes a snapshot (`raw/domain-models.md`) | `recategorize(category)` takes no snapshot and leaves a committed transaction committed: a category moves no money (2026-10-19) | Drop `category` from the edit transition, add a `Committed → Committed : recategorize()` self-loop, and add `recategorize(Category)` to the Transaction box. |
 | N14 | `commit()` validation | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 
 ### Gaps (not in the model)

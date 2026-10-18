@@ -404,3 +404,9 @@ takes no snapshot: a category moves no money. `deleteCategory` locks the
 category's rows and recategorizes each, replacing the JPQL bulk update
 `TransactionRepository.recategorize`. Pages touched: [[Transaction]],
 [[Transaction Lifecycle]], [[Category]], [[Invariants]].
+
+## [2026-10-19] compare | recategorize vs Transaction.drawio
+
+One new divergence, N19: the author's lifecycle treats a category change
+as an edit that takes a snapshot. Pages touched: [[Model vs Code]],
+[[Transaction]], [[Transaction Lifecycle]].
