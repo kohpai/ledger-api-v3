@@ -70,6 +70,94 @@ class AccountControllerTest(
     }
 
     @Test
+    fun patchAccount_name_renamesAccount() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch("patchAccount", account.id!!, "name" to "Renamed")
+            .path("patchAccount")
+            .entity<Account>()
+            .isEqualTo(
+                tester.getAccount(account.id!!).also {
+                    assertEquals("Renamed", it.name)
+                    assertEquals(Money(1000, Currency.USD), it.balance)
+                },
+            )
+    }
+
+    @Test
+    fun patchAccount_balance_correctsBalance() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch(
+                "patchAccount",
+                account.id!!,
+                "balance" to money(42, "USD"),
+            )
+            .path("patchAccount")
+            .entity<Account>()
+            .isEqualTo(
+                tester.getAccount(account.id!!).also {
+                    assertEquals("Account", it.name)
+                    assertEquals(Money(42, Currency.USD), it.balance)
+                },
+            )
+    }
+
+    @Test
+    fun patchAccount_balanceInOtherCurrency_returnsCurrencyMismatch() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch(
+                "patchAccount",
+                account.id!!,
+                "name" to "Renamed",
+                "balance" to money(42, "EUR"),
+            )
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.CURRENCY_MISMATCH.name,
+                    extensions["code"],
+                )
+            }
+        assertEquals(account, tester.getAccount(account.id!!))
+    }
+
+    @Test
+    fun patchAccount_nonExistingId_returnsResourceNotFound() {
+        tester
+            .patch("patchAccount", 9999L, "name" to "Renamed")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.NOT_FOUND.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.RESOURCE_NOT_FOUND.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
     fun deleteAccount_existingId_deletesAccount() {
         val account =
             tester.createAccount(

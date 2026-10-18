@@ -1,0 +1,10 @@
+mutation patchAccount($id: ID!, $name: String, $balance: MoneyInput) {
+    patchAccount(id: $id, name: $name, balance: $balance) {
+        id
+        name
+        balance {
+            amount
+            currency
+        }
+    }
+}

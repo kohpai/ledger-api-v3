@@ -51,6 +51,21 @@ class AccountController(
 
     @MutationMapping
     @Transactional
+    fun patchAccount(
+        @Argument id: Long,
+        @Argument name: String?,
+        @Argument balance: MoneyInput?,
+    ): Account {
+        val account = accountRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Account $id not found")
+        }
+        name?.let { account.rename(it) }
+        balance?.let { account.correctBalance(it.toMoney()) }
+        return account
+    }
+
+    @MutationMapping
+    @Transactional
     fun deleteAccount(@Argument id: Long): Long {
         // Rows before the account, as patches lock them (W1). Rows created
         // while waiting for the account lock are caught by the second pass.

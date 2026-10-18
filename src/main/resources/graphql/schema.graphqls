@@ -12,6 +12,7 @@ type Mutation {
     initializeUser: Boolean
     createAccount(name: String!, balance: MoneyInput!): Account!
     deleteAccount(id: ID!): ID!
+    patchAccount(id: ID!, name: String, balance: MoneyInput): Account!
     createCategory(name: String!): Category!
     deleteCategory(id: ID!): ID!
     withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Expense!
