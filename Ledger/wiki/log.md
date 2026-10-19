@@ -437,3 +437,10 @@ T6 lives in the domain only. Self-transfers saved before it can't be
 patched, and deleting their account no longer deletes them. If any
 database holds such rows, a migration removes them. Pages touched:
 [[Transfer]], [[Open Questions]].
+
+## [2026-10-19] decision | single-table inheritance was deliberate (M2)
+
+The author switched from three tables to one for the polymorphic
+`transactions` query, which would otherwise `UNION` across them. M2
+closed. Pages touched: [[Transaction]], [[Model vs Code]],
+[[Open Questions]].

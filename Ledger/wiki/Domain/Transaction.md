@@ -8,6 +8,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/TransactionException.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/transaction/TransactionTest.kt
   - src/main/resources/db/migration/V1__init.sql
+  - commit 272ca47 / conversation 2026-10-19
 ---
 
 # Transaction
@@ -29,19 +30,16 @@ Subclass-only columns (`from_account_id`, `to_account_id`,
 `converted_amount`, `converted_currency`) are nullable and guarded by
 per-type `chk_*` CHECK constraints.
 
-**Why single-table:** the subclasses share most state and are queried
-polymorphically (`transactions` returns a mixed list, filterable by `type`),
-so one table means no joins. The cost is columns that are meaningless for
-some rows, so integrity rests on the CHECKs. `AccountRepository
+**Why single-table:** the `transactions` query returns one mixed,
+paginated list, filterable by `type`. The first schema had three tables
+(`expense`, `income`, `transfer`, table-per-class) sharing one id
+sequence; that query then needs a `UNION` across them, so the author
+switched to one table. The cost is columns that are meaningless for some
+rows, so integrity rests on the CHECKs. `AccountRepository
 .lockByTransactionId` also relies on this layout. Joined inheritance
-(joins on every read) and table-per-class (awkward polymorphic queries)
-were not chosen. Dropping inheritance for a `kind` field would lose the
-per-type `commitImpl()` / `reverseImpl()` polymorphism.
-
-> [!warning] Differs from the original model (M2)
-> The author's ER diagram has three tables (`expense`, `income`,
-> `transfer`). Whether the switch was deliberate is unconfirmed. See
-> [[Model vs Code]].
+(joins on every read) was not chosen. Dropping inheritance for a `kind`
+field would lose the per-type `commitImpl()` / `reverseImpl()`
+polymorphism.
 
 ## State
 

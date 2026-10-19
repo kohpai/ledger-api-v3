@@ -15,9 +15,6 @@ reasoning into the owning page, then trimming it here and from that page's
 
 Full analysis in [[Model vs Code]]. Needing an author call:
 
-- **M2 — single-table vs 3 tables.** The original ER diagram had separate
-  `expense` / `income` / `transfer` tables; code uses single-table
-  inheritance. Deliberate switch, or drift? — [[Transaction]]
 - **M5 — currency set.** Original left `Currency` open-ended; code fixed it to
   `USD, THB, EUR, JPY`. Confirm that closed set is intended.
 - **O4 — banking-API auto-record.** Integration backlog; feeds the same

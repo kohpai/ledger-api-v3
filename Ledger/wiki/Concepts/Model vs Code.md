@@ -128,7 +128,7 @@ import) that was never built and is absent from this wiki.
 | # | Topic | Original model | Code / this wiki | Verdict |
 |---|---|---|---|---|
 | M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | In-memory `committed` flag (`@Transient`, set on load); `occurredAt: Instant` | Resolved — `committed` is in-memory only (see [[Transaction Lifecycle#Rationale]]). |
-| M2 | Transaction persistence | ER diagram shows **three separate tables** `expense`, `income`, `transfer`, each with its own columns | **Single `transaction` table** + `type` discriminator + CHECK constraints (`@Inheritance(SINGLE_TABLE)`) | Real architectural change. Reasoning on [[Transaction]] is inferred from code. Confirm this was deliberate, not drift. `AccountRepository.lockByTransactionId` relies on it. |
+| M2 | Transaction persistence | ER diagram shows **three separate tables** `expense`, `income`, `transfer`, each with its own columns | **Single `transaction` table** + `type` discriminator + CHECK constraints (`@Inheritance(SINGLE_TABLE)`) | Resolved — deliberate: the polymorphic `transactions` query (see [[Transaction#Classification]]). |
 | M3 | [[Category]] attribute | Class diagram: `value: String`. ER diagram: `name`. | `name` | Original is internally inconsistent; code picked `name`. Wiki follows code. Trivial — noting for completeness. |
 | M4 | Rolled-back transactions | Original implies the row **persists** (`isCommitted` flips to false); "Remove transaction" is a *separate* listed feature | `deleteTransaction` reverses balances **and deletes the row**; no "uncommit" | Resolved — intentional, see [[Transaction Lifecycle#Rationale]]. |
 | M5 | Currency set | Original: `currency: Currency`, no enumeration — open-ended | Closed enum `USD, THB, EUR, JPY` | Implementation narrowed it. See [[Currency]] open questions. Likely fine; confirm the four are the intended set. |
@@ -167,8 +167,6 @@ Implementation-layer additions the original diagrams did not anticipate:
 
 ### Actions from this comparison
 
-1. **M2** — get the author's call: was single-table a deliberate switch from
-   the ER diagram's three tables? Update [[Transaction]] accordingly.
-2. **O1/O2/O3** — [[Budgets]] and [[Reporting]] stubs created; flesh out when
+1. **O1/O2/O3** — [[Budgets]] and [[Reporting]] stubs created; flesh out when
    those features get designed. O3 is a real rule worth not losing.
-3. **M5** — confirm the four-currency set is intentional and closed.
+2. **M5** — confirm the four-currency set is intentional and closed.
