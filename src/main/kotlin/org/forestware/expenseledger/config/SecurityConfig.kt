@@ -1,6 +1,7 @@
 package org.forestware.expenseledger.config
 
 import org.forestware.expenseledger.application.CreateAppUserFilter
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -9,6 +10,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.intercept.AuthorizationFilter
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 class SecurityConfig(private val createAppUserFilter: CreateAppUserFilter) {
@@ -39,6 +43,11 @@ class SecurityConfig(private val createAppUserFilter: CreateAppUserFilter) {
             formLogin { disable() }
             httpBasic { disable() }
 
+            // Picks up corsConfigurationSource below; answers preflights
+            // before authentication, since browsers send them without a
+            // token.
+            cors { }
+
             authorizeHttpRequests {
                 authorize(anyRequest, authenticated)
             }
@@ -52,6 +61,23 @@ class SecurityConfig(private val createAppUserFilter: CreateAppUserFilter) {
             addFilterAfter<AuthorizationFilter>(createAppUserFilter)
         }
         return http.build()
+    }
+
+    // Browser origins allowed to call /graphql. Empty by default, so no
+    // cross-origin access unless an environment opts in.
+    @Bean
+    fun corsConfigurationSource(
+        @Value("\${ledger.cors.allowed-origins:}") allowedOrigins: List<String>,
+    ): CorsConfigurationSource {
+        val config =
+            CorsConfiguration().apply {
+                this.allowedOrigins = allowedOrigins
+                allowedMethods = listOf("POST", "OPTIONS")
+                allowedHeaders = listOf("Authorization", "Content-Type")
+            }
+        return UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration("/graphql", config)
+        }
     }
 
     // CreateAppUserFilter is a @Component OncePerRequestFilter, which Spring Boot
