@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-19
+updated: 2026-10-23
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -113,6 +113,7 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 |---|---|---|---|
 | C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `Transaction.recategorize` | `CategoryTest.requireDeletable_*`, `*Test.recategorize_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryProtected` |
 | C2 | "None" can't be renamed | `Category.rename` | `CategoryTest.rename_none_exceptionThrown`, `CategoryControllerTest.patchCategory_none_returnsCategoryProtected` |
+| C3 | "None" is always `ANY` | `Category.retype` | `CategoryTest.retype_none_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfNone_returnsCategoryProtected` |
 
 Owner: [[Category]].
 

@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-19
+updated: 2026-10-23
 tags: [domain, category]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Category.kt
@@ -12,6 +12,8 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/graphql/CategoryControllerTest.kt
   - conversation 2026-10-18 (deleteCategory reassigns)
   - conversation 2026-10-18 (patchCategory)
+  - src/main/resources/db/migration/V6__add_category_type.sql
+  - conversation 2026-10-23 (category type, ledger-app request)
 ---
 
 # Category
@@ -32,13 +34,16 @@ Entity. Identity is the generated `id`. `name` is unique per user
 |---|---|---|
 | `id` | `Long?` | DB identity |
 | `name` | `String` | Unique per [[App User]]. Changed only by `rename` (`protected set`) |
+| `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Changed only by `retype` (`protected set`) |
 
 ## Default categories
 
 `DefaultCategories` (an `object` in `Category.kt:20`) defines the starter set
 seeded when a user calls `initializeUser`:
 
-`Food`, `Transport`, `Groceries`, `Bills`, `Entertainment`, `Salary`, `None`.
+`Food`, `Transport`, `Groceries`, `Bills`, `Entertainment` (all `EXPENSE`),
+`Salary` (`INCOME`), `None` (`ANY`). Categories that existed before
+`V6__add_category_type.sql` are all `ANY`.
 
 - **`DefaultCategories.NONE`** is the sentinel used as the default `category`
   for every [[Transaction]] constructed without one.
@@ -62,17 +67,20 @@ seeded when a user calls `initializeUser`:
 |---|---|
 | `requireDeletable()` | Throws `ProtectedCategoryException` for "None" (matched by name). |
 | `rename(name: String)` | Replaces the name. Throws `ProtectedCategoryException` for "None" (C2). |
+| `retype(type: CategoryType)` | Replaces the type. Throws `ProtectedCategoryException` for "None" (C3). |
 
 > [!warning] Model vs code
-> `requireDeletable()`, `rename()` and rules C1, C2 are not in
-> Transaction.drawio's Category box. [[Model vs Code]] N16.
+> `requireDeletable()`, `rename()`, `retype()`, `type` and rules C1–C3
+> are not in Transaction.drawio's Category box. [[Model vs Code]] N16.
 
 ### Patching
 
-`patchCategory(id, name): Category!` renames the category; an omitted
-`name` leaves it unchanged. Renaming "None" is a `BAD_REQUEST` with code
-`CATEGORY_PROTECTED`; a name already in use is `NAME_TAKEN` (as on
-`createCategory`). Transactions reference the category by `id`, so they
+`patchCategory(id, name, type): Category!` renames and/or retypes the
+category; an omitted argument leaves that field unchanged. Renaming or
+retyping "None" is a `BAD_REQUEST` with code `CATEGORY_PROTECTED`; a name
+already in use is `NAME_TAKEN` (as on `createCategory`).
+`createCategory(name, type = ANY)` treats an explicit `null` type as
+`ANY`. Transactions reference the category by `id`, so they
 follow the rename. No lock: no balance is involved.
 `CategoryController.patchCategory`.
 
@@ -94,6 +102,7 @@ transactions in ID order
 - Deleting a category never deletes a transaction or changes a balance,
   and "None" can't be deleted (C1).
 - "None" can't be renamed (C2).
+- "None" is always `ANY` (C3).
 
 ## Rationale
 
@@ -106,6 +115,15 @@ transactions in ID order
   `CATEGORY_DEFAULTS_NOT_FOUND`. Renaming it would do the same, since it
   is found by name. Delete and rename share one error code,
   `CATEGORY_PROTECTED`.
+
+- **Type is a hint, not a rule** (author's decision, 2026-10-23). The
+  app uses it to offer only the categories that suit the transaction being
+  entered. The server never checks a transaction's type against its
+  category's type, so retyping a category never invalidates existing
+  transactions. Rejected: validating on create/patch, which would make
+  every retype a migration of the category's transactions.
+- **"None" stays `ANY`**: transactions of every type land in it (no
+  category given, or their category deleted).
 
 ## Open questions
 

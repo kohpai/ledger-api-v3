@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-10-05
+updated: 2026-10-23
 tags: [log]
 ---
 
@@ -444,3 +444,10 @@ The author switched from three tables to one for the polymorphic
 `transactions` query, which would otherwise `UNION` across them. M2
 closed. Pages touched: [[Transaction]], [[Model vs Code]],
 [[Open Questions]].
+
+## [2026-10-23] ingest | categories get a type
+
+`Category.type` (`ANY`/`EXPENSE`/`INCOME`/`TRANSFER`) is a picker hint
+for ledger-app, never validated against transactions. Set on
+`createCategory`, changed by `patchCategory`; "None" is always `ANY`
+(C3). Pages: [[Category]], [[Invariants]], [[Ubiquitous Language]].

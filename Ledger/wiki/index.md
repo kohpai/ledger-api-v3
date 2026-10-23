@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-10-18
+updated: 2026-10-23
 tags: [index]
 ---
 
@@ -32,7 +32,7 @@ documents live in `raw/` (not listed here).
 | [[Expense]] | entity | Money leaves one account (`withdraw`) | draft |
 | [[Income]] | entity | Money enters one account (`deposit`) | draft |
 | [[Transfer]] | entity | Money moves between accounts, converting if needed | draft |
-| [[Category]] | entity / aggregate root | Per-user label on a transaction; default set seeded on init | draft |
+| [[Category]] | entity / aggregate root | Per-user, typed label on a transaction; default set seeded on init | draft |
 | [[App User]] | entity / aggregate root | The tenant; owns all accounts, categories, transactions | draft |
 
 ## Concepts
