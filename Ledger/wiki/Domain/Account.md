@@ -62,7 +62,7 @@ trigger and enforced by RLS. See [[Tenant Isolation]].
 seeded when a user calls `initializeUser(currency)`: `Cash` and `Bank`,
 both with a zero balance in that currency (`THB` when omitted).
 
-Unlike the default [[Category]] "None", nothing depends on them: they are
+Unlike the default [[Category]] "Other", nothing depends on them: they are
 plain accounts the user can rename, correct or delete. Users initialized
 before 2026-10-24 have none (`initializeUser` is a no-op for them).
 

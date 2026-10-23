@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-19
+updated: 2026-10-24
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -47,7 +47,7 @@ polymorphism.
 |---|---|---|
 | `id` | `Long?` | DB identity |
 | `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
-| `category` | [[Category]] | Defaults to `DefaultCategories.NONE`. Changed by `recategorize()`. |
+| `category` | [[Category]] | Defaults to `DefaultCategories.OTHER`. Changed by `recategorize()`. |
 | `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable; moves no money, so no snapshot. |
 | `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
 | `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |

@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [domain, category]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Category.kt
@@ -14,6 +14,8 @@ sources:
   - conversation 2026-10-18 (patchCategory)
   - src/main/resources/db/migration/V6__add_category_type.sql
   - conversation 2026-10-23 (category type, ledger-app request)
+  - src/main/resources/db/migration/V7__rename_none_category_to_other.sql
+  - conversation 2026-10-24 (None renamed to Other)
 ---
 
 # Category
@@ -42,32 +44,32 @@ Entity. Identity is the generated `id`. `name` is unique per user
 seeded when a user calls `initializeUser`:
 
 `Food`, `Transport`, `Groceries`, `Bills`, `Entertainment` (all `EXPENSE`),
-`Salary` (`INCOME`), `None` (`ANY`). Categories that existed before
+`Salary` (`INCOME`), `Other` (`ANY`). Categories that existed before
 `V6__add_category_type.sql` are all `ANY`.
 
-- **`DefaultCategories.NONE`** is the sentinel used as the default `category`
+- **`DefaultCategories.OTHER`** is the sentinel used as the default `category`
   for every [[Transaction]] constructed without one.
 - `initializeUser` persists all seven rows for the user
   (`AppUserController.kt:26`).
 - When a transaction is created with no `categoryId`, the GraphQL layer looks
-  up the persisted `"None"` row **by name**; if the user was never
+  up the persisted `"Other"` row **by name**; if the user was never
   initialized, this throws `DefaultCategoryNotFoundException`
   (`INTERNAL_ERROR` / `CATEGORY_DEFAULTS_NOT_FOUND`) — see
   `UninitializedUserTest`.
 
 > [!warning] Model vs code
-> The domain default `DefaultCategories.NONE` is a transient `Category` with a
-> `null` id, but the runtime needs the *persisted* per-user "None" row. The
-> model and the persistence path meet only by string match on `"None"`.
+> The domain default `DefaultCategories.OTHER` is a transient `Category` with a
+> `null` id, but the runtime needs the *persisted* per-user "Other" row. The
+> model and the persistence path meet only by string match on `"Other"`.
 > Tracked in [[Model vs Code]].
 
 ## Behavior
 
 | Operation | Effect |
 |---|---|
-| `requireDeletable()` | Throws `ProtectedCategoryException` for "None" (matched by name). |
-| `rename(name: String)` | Replaces the name. Throws `ProtectedCategoryException` for "None" (C2). |
-| `retype(type: CategoryType)` | Replaces the type. Throws `ProtectedCategoryException` for "None" (C3). |
+| `requireDeletable()` | Throws `ProtectedCategoryException` for "Other" (matched by name). |
+| `rename(name: String)` | Replaces the name. Throws `ProtectedCategoryException` for "Other" (C2). |
+| `retype(type: CategoryType)` | Replaces the type. Throws `ProtectedCategoryException` for "Other" (C3). |
 
 > [!warning] Model vs code
 > `requireDeletable()`, `rename()`, `retype()`, `type` and rules C1–C3
@@ -77,7 +79,7 @@ seeded when a user calls `initializeUser`:
 
 `patchCategory(id, name, type): Category!` renames and/or retypes the
 category; an omitted argument leaves that field unchanged. Renaming or
-retyping "None" is a `BAD_REQUEST` with code `CATEGORY_PROTECTED`; a name
+retyping "Other" is a `BAD_REQUEST` with code `CATEGORY_PROTECTED`; a name
 already in use is `NAME_TAKEN` (as on `createCategory`).
 `createCategory(name, type = ANY)` treats an explicit `null` type as
 `ANY`. Transactions reference the category by `id`, so they
@@ -87,9 +89,9 @@ follow the rename. No lock: no balance is involved.
 ### Deletion
 
 `deleteCategory(id): ID!` moves every [[Transaction]] in the category to
-the user's "None" category, then deletes it, in one DB transaction. The
+the user's "Other" category, then deletes it, in one DB transaction. The
 transactions keep their `id`, amount, accounts, description and
-`occurredAt`; no balance moves (C1). Deleting "None" is a `BAD_REQUEST`
+`occurredAt`; no balance moves (C1). Deleting "Other" is a `BAD_REQUEST`
 with code `CATEGORY_PROTECTED`. The controller locks the category's
 transactions in ID order
 (`TransactionRepository.findLockedByCategoryOrderById`) and calls
@@ -97,20 +99,25 @@ transactions in ID order
 
 ## Invariants
 
-- One [[Transaction]] → exactly one Category (defaulting to "None").
+- One [[Transaction]] → exactly one Category (defaulting to "Other").
 - `name` unique per user.
 - Deleting a category never deletes a transaction or changes a balance,
-  and "None" can't be deleted (C1).
-- "None" can't be renamed (C2).
-- "None" is always `ANY` (C3).
+  and "Other" can't be deleted (C1).
+- "Other" can't be renamed (C2).
+- "Other" is always `ANY` (C3).
 
 ## Rationale
 
 - **Reassign only.** A category is a label and moves no money, so deleting
   one must not delete transactions (author's decision, 2026-10-18).
-- **Always to "None", signature unchanged.** "None" is already the
+- **Always to "Other", signature unchanged.** "Other" is already the
   default for a transaction created without a category.
-- **"None" is protected in the domain**, not just hidden by the app:
+- **Named "Other"** (author's decision, 2026-10-24), not "Others": a
+  catch-all category label, singular like the rest of the starter set.
+  `V7__rename_none_category_to_other.sql` renamed each
+  user's persisted row; a user's own "Other" meant the same, so its
+  transactions moved to the sentinel and the row was dropped.
+- **"Other" is protected in the domain**, not just hidden by the app:
   without it, creating an uncategorised transaction fails with
   `CATEGORY_DEFAULTS_NOT_FOUND`. Renaming it would do the same, since it
   is found by name. Delete and rename share one error code,
@@ -122,14 +129,14 @@ transactions in ID order
   category's type, so retyping a category never invalidates existing
   transactions. Rejected: validating on create/patch, which would make
   every retype a migration of the category's transactions.
-- **"None" stays `ANY`**: transactions of every type land in it (no
+- **"Other" stays `ANY`**: transactions of every type land in it (no
   category given, or their category deleted).
 
 ## Open questions
 
 - **Picking the target category** (possible future feature): an optional
   argument naming the category to move transactions to, defaulting to
-  "None". Not built (author's decision, 2026-10-18).
+  "Other". Not built (author's decision, 2026-10-18).
 
 ## Relationships
 

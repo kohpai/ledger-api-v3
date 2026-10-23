@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-19
+updated: 2026-10-24
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -59,7 +59,7 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 - Should overdraft be bounded (zero floor / per-account limit)? —
   [[Account]]
 - Deleting a [[Category]] could later let the user pick which category
-  its transactions move to, instead of always "None". Possible future
+  its transactions move to, instead of always "Other". Possible future
   feature, not scheduled. — [[Category#Open questions]]
 - Deleting an [[Account]] could later offer to move its expenses and
   incomes to another account instead of deleting them. Possible future

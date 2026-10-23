@@ -464,3 +464,10 @@ row: it already tracks the box's missing members. Pages: [[Model vs Code]].
 currency. Author's decision: a convenience, not protected like "None".
 Updated [[Account]] (Default accounts, Rationale), [[App User]]
 (Lifecycle), [[Ubiquitous Language]] (Initialize), [[index]].
+
+## [2026-10-24] decision | the sentinel category None is now Other
+
+"None" renamed to "Other" (`DefaultCategories.OTHER`); rules C1–C3 now
+name it. V7 renames each user's row and merges a user's own "Other" into
+it. Pages: [[Category]], [[Invariants]], [[Ubiquitous Language]],
+[[Model vs Code]], and pages that mentioned "None".

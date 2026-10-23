@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-19
+updated: 2026-10-24
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -104,7 +104,7 @@ The row is loaded through a per-type repository
 another type is `RESOURCE_NOT_FOUND`.
 
 Arguments: omitted = unchanged. Explicit `null` on `categoryId` resets to
-the "None" [[Category]]; on `description` it clears it. `null` on `amount` /
+the "Other" [[Category]]; on `description` it clears it. `null` on `amount` /
 `convertedAmount` / `occurredAt` / an account ID means unchanged — none can
 be cleared. Moving to an account of another currency needs a matching
 `amount` (or `convertedAmount` for a transfer's `to`) in the same patch.

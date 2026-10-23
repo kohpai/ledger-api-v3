@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-10-19
+updated: 2026-10-24
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -51,7 +51,7 @@ Transaction (abstract)
              ── to   ──> Account
              ── convertedAmount? : Money   (cross-currency only)
 
-Transaction ── category ──> Category   (defaults to "None")
+Transaction ── category ──> Category   (defaults to "Other")
 Account.balance : Money
 Transaction.amount : Money
 ```

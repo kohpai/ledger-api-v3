@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -30,14 +30,14 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 |---|---|---|---|
 | G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Resolved 2026-10-19:** `Transfer.requireValid()` rejects it with `TransferException`, on create and on patch (T6). |
 | G3 | [[Multi-Currency Transfer]] | `convertedAmount` is not sanity-checked against `amount` (no rate bounds). | Open. |
-| G4 | [[Account]] / [[Category]] | Deleting an account / category still referenced by [[Transaction]]s. | **Resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]); `deleteCategory` moves its transactions to "None", and "None" can't be deleted (C1, [[Category#Deletion]]). Not in the drawio model yet (N10, N15). |
+| G4 | [[Account]] / [[Category]] | Deleting an account / category still referenced by [[Transaction]]s. | **Resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]); `deleteCategory` moves its transactions to "Other", and "Other" can't be deleted (C1, [[Category#Deletion]]). Not in the drawio model yet (N10, N15). |
 | G5 | [[App User]] | No user-deletion / erasure path. | **Decided 2026-10-12:** deleting a user deletes all their data. Mechanism and implementation pending. |
 
 ## Impedance
 
 | # | Where | Note |
 |---|---|---|
-| I1 | [[Category]] | Domain default `DefaultCategories.NONE` is transient (null id); runtime resolves the persisted per-user "None" row **by name string**. Works, but the two representations only meet via `"None"`. |
+| I1 | [[Category]] | Domain default `DefaultCategories.OTHER` is transient (null id); runtime resolves the persisted per-user "Other" row **by name string**. Works, but the two representations only meet via `"Other"`. |
 | I2 | [[Transaction]] | `occurred_at` has DB default `CURRENT_TIMESTAMP`, but the domain always sets it on construction. The default is dead code on the domain path. |
 | I3 | [[Tenant Isolation]] | `RlsAspect` silently no-ops (`?: return`) if the `AppUser` is missing. **Recommendation (2026-09-02):** fail fast — `?: throw IllegalStateException(...)`. The RLS policies use `current_setting(...)` *without* `missing_ok`, so a skipped `SET LOCAL` makes the next query throw a raw Postgres error (500), not return empty. `CreateAppUserFilter` guarantees the user exists before any `@Transactional` method, so the branch is dead defensive code. Confirm no pre-provision transactional path, then change. |
 
@@ -68,7 +68,7 @@ numbering.
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
 | N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
-| N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "None"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
+| N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "Other"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
 | N19 | Changing a category or description | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | `recategorize(category)` and setting `description` take no snapshot and leave a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition, add a `Committed → Committed : recategorize() / set description, occurredAt` self-loop, and add `recategorize(Category)` to the Transaction box. |
 | N14 | `commit()` validation | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 
@@ -81,12 +81,12 @@ numbering.
 | N6 | `providerUserId` is unique. | [[App User]] |
 | N7 | W1 — concurrent balance changes never lose an update. Belongs beside A1 as a system rule. | [[Invariants#Concurrency]] |
 | N8 | A transaction's accounts and category belong to the transaction's user. Holds only because RLS hides other rows; no constraint. | [[Tenant Isolation]] |
-| N9 | Every initialised user has the default categories, including "None". | [[Category]], I1 |
-| N10 | Deleting a referenced Account / Category (and "None"): forbid, cascade, or reassign? **Decided 2026-10-18:** L8 for accounts, C1 for categories. Number them in the model. | G4 |
+| N9 | Every initialised user has the default categories, including "Other". | [[Category]], I1 |
+| N10 | Deleting a referenced Account / Category (and "Other"): forbid, cascade, or reassign? **Decided 2026-10-18:** L8 for accounts, C1 for categories. Number them in the model. | G4 |
 | N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
 | N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
-| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("None" can't be deleted, C1), `rename()` ("None" can't be renamed, C2) and `retype()` ("None" is always ANY, C3). Add them to the box and number C2, C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
+| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), `rename()` ("Other" can't be renamed, C2) and `retype()` ("Other" is always ANY, C3). Add them to the box and number C2, C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
@@ -159,7 +159,7 @@ Implementation-layer additions the original diagrams did not anticipate:
   ordinary `user_id` filtering, nothing about RLS policies, the `RlsAspect`,
   the insert trigger, or the non-superuser test role.
   (Reasoning: [[Tenant Isolation#Rationale]].)
-- **`DefaultCategories`** seed set + the **`None`** sentinel + the
+- **`DefaultCategories`** seed set + the **`Other`** sentinel + the
   `initializeUser` flow ([[Category]], [[App User]]).
 - The entire **GraphQL layer** — Relay-style connections, `TransactionFilter`,
   sorting, `ErrorCode` taxonomy.

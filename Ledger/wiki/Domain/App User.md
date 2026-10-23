@@ -50,7 +50,7 @@ the authenticated identity and the domain, more infrastructure than model.
    `currency` ([[Account#Default accounts]]), and flips `isInitialized` to
    true. Idempotent — returns `true` immediately if already initialized,
    ignoring `currency` (`AppUserController.kt`).
-3. Until initialized, transactions that need the default "None" category fail
+3. Until initialized, transactions that need the default "Other" category fail
    with `CATEGORY_DEFAULTS_NOT_FOUND` (see [[Category]]).
 
 ## Behavior in requests

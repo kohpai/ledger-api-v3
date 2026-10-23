@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -111,9 +111,9 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| C1 | Deleting a [[Category]] moves its transactions to "None" and changes nothing else about them (no balance moves); "None" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `Transaction.recategorize` | `CategoryTest.requireDeletable_*`, `*Test.recategorize_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToNone`, `CategoryControllerTest.deleteCategory_none_returnsCategoryProtected` |
-| C2 | "None" can't be renamed | `Category.rename` | `CategoryTest.rename_none_exceptionThrown`, `CategoryControllerTest.patchCategory_none_returnsCategoryProtected` |
-| C3 | "None" is always `ANY` | `Category.retype` | `CategoryTest.retype_none_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfNone_returnsCategoryProtected` |
+| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `Transaction.recategorize` | `CategoryTest.requireDeletable_*`, `*Test.recategorize_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
+| C2 | "Other" can't be renamed | `Category.rename` | `CategoryTest.rename_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
+| C3 | "Other" is always `ANY` | `Category.retype` | `CategoryTest.retype_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
 
 Owner: [[Category]].
 

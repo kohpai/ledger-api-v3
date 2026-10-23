@@ -29,7 +29,7 @@ pages should match this list. If a synonym creeps in, resolve it here.
 | **Occurred at** | When the money moved. [[Transaction]] | Entry time (differs when back-dated) |
 | **Category** | A per-user label on a transaction. [[Category]] | Account type (does not exist) |
 | **Category type** | Which transaction types a [[Category]] suits: `ANY`, `EXPENSE`, `INCOME`, `TRANSFER`. A picker hint, never validated. | [[Transaction]] type (what a transaction *is*) |
-| **None** | The sentinel default [[Category]] for uncategorised transactions. | `null` — the model uses the "None" row, not null |
+| **Other** | The sentinel default [[Category]] for uncategorised transactions. | `null` — the model uses the "Other" row, not null |
 | **App User** | The tenant; owns all data. [[App User]] | The OIDC identity provider's user (that is `providerUserId`) |
 | **Initialize (a user)** | Seed the default categories and accounts, flip `isInitialized`. [[App User]] | Auto-provisioning the `AppUser` row (happens earlier, in a filter) |
 | **Overdraft** | A negative [[Account]] balance. Allowed. | An error condition — it is not one here |
