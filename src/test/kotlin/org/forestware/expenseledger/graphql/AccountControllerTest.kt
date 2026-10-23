@@ -105,6 +105,69 @@ class AccountControllerTest(
     }
 
     @Test
+    fun createAccount_nameDifferingInCase_returnsNameTaken() {
+        tester.createAccount(Account("Wallet", Money(1000, Currency.USD)))
+
+        tester
+            .documentName("createAccount")
+            .variable("name", "wALLET")
+            .variable("amount", 0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchAccount_nameDifferingInCase_returnsNameTaken() {
+        tester.createAccount(Account("Taken", Money(1000, Currency.USD)))
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch("patchAccount", account.id!!, "name" to "TAKEN")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+        assertEquals("Account", tester.getAccount(account.id!!).name)
+    }
+
+    @Test
+    fun patchAccount_ownNameRecased_renamesAccount() {
+        val account = tester.createAccount(
+            Account("wallet", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch("patchAccount", account.id!!, "name" to "Wallet")
+            .path("patchAccount.name")
+            .entity<String>()
+            .isEqualTo("Wallet")
+    }
+
+    @Test
     fun account_existingId_returnsAccount() {
         val expected =
             tester.createAccount(Account("Account B", Money(150, Currency.THB)))

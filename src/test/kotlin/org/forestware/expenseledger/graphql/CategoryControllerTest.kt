@@ -128,6 +128,70 @@ class CategoryControllerTest(
     }
 
     @Test
+    fun createCategory_nameDifferingInCase_returnsNameTaken() {
+        tester.createCategory("Food")
+
+        tester
+            .documentName("createCategory")
+            .variable("name", "fOOD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchCategory_nameDifferingInCase_returnsNameTaken() {
+        tester.createCategory("Taken")
+        val category = tester.createCategory("Bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "TAKEN")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", category.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("Bizarre")
+    }
+
+    @Test
+    fun patchCategory_ownNameRecased_renamesCategory() {
+        val category = tester.createCategory("bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "Bizarre")
+            .path("patchCategory.name")
+            .entity<String>()
+            .isEqualTo("Bizarre")
+    }
+
+    @Test
     fun category_existingId_returnsCategory() {
         val expected = tester.createCategory("Bizarre")
 
