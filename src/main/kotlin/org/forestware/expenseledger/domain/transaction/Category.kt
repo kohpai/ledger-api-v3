@@ -66,18 +66,18 @@ object DefaultCategories : Iterable<Category> {
 
     val NONE = Category(NONE_NAME)
 
-    private val names = listOf(
-        "Food",
-        "Transport",
-        "Groceries",
-        "Bills",
-        "Entertainment",
-        "Salary",
-        NONE_NAME,
+    private val types = listOf(
+        "Food" to CategoryType.EXPENSE,
+        "Transport" to CategoryType.EXPENSE,
+        "Groceries" to CategoryType.EXPENSE,
+        "Bills" to CategoryType.EXPENSE,
+        "Entertainment" to CategoryType.EXPENSE,
+        "Salary" to CategoryType.INCOME,
+        NONE_NAME to CategoryType.ANY,
     )
 
-    val size get() = names.size
+    val size get() = types.size
 
     override fun iterator(): Iterator<Category> =
-        names.map { Category(it) }.iterator()
+        types.map { (name, type) -> Category(name, type) }.iterator()
 }

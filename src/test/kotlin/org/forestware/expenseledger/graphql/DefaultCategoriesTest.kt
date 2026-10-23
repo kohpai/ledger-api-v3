@@ -55,6 +55,7 @@ class DefaultCategoriesTest(
             .zip(DefaultCategories)
             .forEach { (category, default) ->
                 assertEquals(default.name, category.name)
+                assertEquals(default.type, category.type)
             }
         assertEquals(categories.last().name, name)
         assertEquals(categories.size, DefaultCategories.size + 1)

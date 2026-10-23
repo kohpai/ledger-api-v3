@@ -5,6 +5,7 @@ query getCategories($first: Int!, $after: String, $sort: [OrderInput!]) {
             node {
                 id
                 name
+                type
             }
         }
         pageInfo {

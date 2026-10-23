@@ -56,4 +56,20 @@ class CategoryTest {
         category.retype(CategoryType.EXPENSE)
         assertEquals(CategoryType.EXPENSE, category.type)
     }
+
+    @Test
+    fun defaultCategories_iterated_typedByUse() {
+        assertEquals(
+            mapOf(
+                "Food" to CategoryType.EXPENSE,
+                "Transport" to CategoryType.EXPENSE,
+                "Groceries" to CategoryType.EXPENSE,
+                "Bills" to CategoryType.EXPENSE,
+                "Entertainment" to CategoryType.EXPENSE,
+                "Salary" to CategoryType.INCOME,
+                "None" to CategoryType.ANY,
+            ),
+            DefaultCategories.associate { it.name to it.type },
+        )
+    }
 }
