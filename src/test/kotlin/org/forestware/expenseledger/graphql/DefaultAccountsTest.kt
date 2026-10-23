@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.graphql.test.tester.entity
 import org.springframework.graphql.test.tester.entityList
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.JwtDecoder
@@ -59,6 +60,20 @@ class DefaultAccountsTest(
     @Test
     fun initializeUser_noCurrency_createsDefaultAccountsInThb() {
         tester.initializeUser()
+
+        assertEquals(
+            DefaultAccounts.of(Currency.THB).map { it.name to it.balance },
+            getAccounts().map { it.name to it.balance },
+        )
+    }
+
+    @Test
+    fun initializeUser_twice_defaultAccountsCreatedOnce() {
+        tester.initializeUser()
+        tester.initializeUser(Currency.EUR)
+            .path("initializeUser")
+            .entity<Boolean>()
+            .isEqualTo(true)
 
         assertEquals(
             DefaultAccounts.of(Currency.THB).map { it.name to it.balance },
