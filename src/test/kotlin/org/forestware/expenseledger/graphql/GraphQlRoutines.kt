@@ -2,6 +2,7 @@ package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.CategoryType
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.Income
 import org.forestware.expenseledger.domain.transaction.Transfer
@@ -33,10 +34,14 @@ fun HttpGraphQlTester.getAccount(id: Long): Account =
         .entity<Account>()
         .get()
 
-fun HttpGraphQlTester.createCategory(name: String) =
+fun HttpGraphQlTester.createCategory(
+    name: String,
+    type: CategoryType? = null,
+) =
     this
         .documentName("createCategory")
         .variable("name", name)
+        .variable("type", type)
         .execute()
         .path("createCategory")
         .entity<Category>()

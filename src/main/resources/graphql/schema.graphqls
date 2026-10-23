@@ -13,7 +13,7 @@ type Mutation {
     createAccount(name: String!, balance: MoneyInput!): Account!
     deleteAccount(id: ID!): ID!
     patchAccount(id: ID!, name: String, balance: MoneyInput): Account!
-    createCategory(name: String!): Category!
+    createCategory(name: String!, type: CategoryType = ANY): Category!
     deleteCategory(id: ID!): ID!
     patchCategory(id: ID!, name: String): Category!
     withdraw(fromAccountId: ID!, amount: MoneyInput!, categoryId: ID, description: String, occurredAt: String): Expense!
@@ -43,9 +43,17 @@ type Account {
     balance: Money!
 }
 
+enum CategoryType {
+    ANY
+    EXPENSE
+    INCOME
+    TRANSFER
+}
+
 type Category {
     id: ID!
     name: String!
+    type: CategoryType!
 }
 
 interface Transaction {

@@ -2,6 +2,7 @@ package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryRepository
+import org.forestware.expenseledger.domain.transaction.CategoryType
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
@@ -39,8 +40,11 @@ class CategoryController(
 
     @MutationMapping
     @Transactional
-    fun createCategory(@Argument name: String): Category =
-        categoryRepository.save(Category(name))
+    fun createCategory(
+        @Argument name: String,
+        @Argument type: CategoryType?,
+    ): Category =
+        categoryRepository.save(Category(name, type ?: CategoryType.ANY))
 
     @MutationMapping
     @Transactional

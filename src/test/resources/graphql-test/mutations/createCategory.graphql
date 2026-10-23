@@ -1,6 +1,7 @@
-mutation createCategory($name: String!) {
-    createCategory(name: $name) {
+mutation createCategory($name: String!, $type: CategoryType) {
+    createCategory(name: $name, type: $type) {
         id
         name
+        type
     }
 }

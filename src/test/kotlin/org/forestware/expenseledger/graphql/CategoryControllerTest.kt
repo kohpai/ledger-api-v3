@@ -5,6 +5,7 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.CategoryType
 import org.forestware.expenseledger.domain.transaction.Transaction
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -56,6 +57,21 @@ class CategoryControllerTest(
 
         assertNotNull(createdCategory.id)
         assertEquals(name, createdCategory.name)
+        assertEquals(CategoryType.ANY, createdCategory.type)
+    }
+
+    @Test
+    fun createCategory_type_createsCategoryWithType() {
+        val created = tester.createCategory("Food", CategoryType.EXPENSE)
+
+        assertEquals(CategoryType.EXPENSE, created.type)
+        tester
+            .documentName("getCategory")
+            .variable("id", created.id!!)
+            .execute()
+            .path("category.type")
+            .entity<CategoryType>()
+            .isEqualTo(CategoryType.EXPENSE)
     }
 
     @Test
