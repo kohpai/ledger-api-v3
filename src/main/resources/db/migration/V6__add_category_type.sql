@@ -1,0 +1,3 @@
+ALTER TABLE category
+    ADD COLUMN type TEXT NOT NULL DEFAULT 'ANY'
+        CHECK (type IN ('ANY', 'EXPENSE', 'INCOME', 'TRANSFER'));

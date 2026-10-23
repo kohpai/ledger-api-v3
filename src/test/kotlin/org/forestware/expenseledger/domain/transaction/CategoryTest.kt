@@ -33,4 +33,27 @@ class CategoryTest {
         category.rename("Meals")
         assertEquals("Meals", category.name)
     }
+
+    @Test
+    fun constructor_noType_typeAny() {
+        assertEquals(CategoryType.ANY, Category("Food").type)
+    }
+
+    @Test
+    fun retype_none_exceptionThrown() {
+        val none = Category("None")
+
+        assertThrows<ProtectedCategoryException> {
+            none.retype(CategoryType.EXPENSE)
+        }
+        assertEquals(CategoryType.ANY, none.type)
+    }
+
+    @Test
+    fun retype_otherCategory_typeChanged() {
+        val category = Category("Food")
+
+        category.retype(CategoryType.EXPENSE)
+        assertEquals(CategoryType.EXPENSE, category.type)
+    }
 }
