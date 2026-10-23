@@ -76,7 +76,7 @@ numbering.
 
 | # | Missing rule / clarification | Related |
 |---|---|---|
-| N4 | Account / Category name uniqueness has no number. | [[Invariants#Uniqueness (DB-level)]] |
+| N4 | Account / Category name uniqueness has no number, and AppUser.drawio doesn't say it ignores case (the code does since 2026-10-24). Number it and add "ignoring case". | [[Invariants#Uniqueness (DB-level)]] |
 | N5 | T4's second sentence repeats part of T5; T5 holds three rules. Split so each is citable. | T4, T5 |
 | N6 | `providerUserId` is unique. | [[App User]] |
 | N7 | W1 — concurrent balance changes never lose an update. Belongs beside A1 as a system rule. | [[Invariants#Concurrency]] |
@@ -89,6 +89,7 @@ numbering.
 | N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), `rename()` ("Other" can't be renamed, C2) and `retype()` ("Other" is always ANY, C3). Add them to the box and number C2, C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
+| N20 | Money.drawio's Currency enum has no `minorUnits` (JPY 0, others 2) and its invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add the attribute to the enum and M2 beside M1. | [[Money]], [[Currency]] |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
 
 ### Actions from this comparison

@@ -496,3 +496,9 @@ testing. Pages: [[Account]], [[Category]], [[Invariants]],
 answer `null` for an unknown or foreign ID; mutations keep
 `RESOURCE_NOT_FOUND`. `transfer` now returns `Transfer!`. Found by
 ledger-app testing. Pages: [[Tenant Isolation]].
+
+## [2026-10-24] compare | minor units and case-insensitive names vs drawio
+
+Money.drawio lacks `Currency.minorUnits` and M2: new gap N20. AppUser.drawio
+says names are unique per user but not "ignoring case": widened N4.
+Pages: [[Model vs Code]], [[Money]].
