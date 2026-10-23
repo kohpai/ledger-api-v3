@@ -480,3 +480,12 @@ call: reject, never round, and enforce on `Money` itself. V8 rounded
 stored amounts half-even. Found by ledger-app testing. Pages: [[Money]],
 [[Currency]], [[Invariants]], [[Transaction Lifecycle]],
 [[Open Questions]], [[index]].
+
+## [2026-10-24] decision | names are unique ignoring case
+
+Account and category names clash regardless of case (`NAME_TAKEN`).
+V9 replaced the `UNIQUE (name, user_id)` constraints with indexes on
+`lower(name)`, first merging clashing categories into "Other" or the
+oldest and suffixing clashing accounts with ` (n)`. Found by ledger-app
+testing. Pages: [[Account]], [[Category]], [[Invariants]],
+[[Model vs Code]].

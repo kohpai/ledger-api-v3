@@ -17,6 +17,8 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/graphql/AppUserController.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/DefaultAccountsTest.kt
   - conversation 2026-10-24 (default accounts)
+  - src/main/resources/db/migration/V9__case_insensitive_names.sql
+  - conversation 2026-10-24 (case-insensitive names)
 ---
 
 # Account
@@ -47,7 +49,7 @@ match (`Account.equals`, `Account.kt:61`).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity, null until persisted |
-| `name` | `String` | Unique per user — `UNIQUE (name, user_id)` in `V1__init.sql`. Changed only by `rename` (`protected set`) |
+| `name` | `String` | Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Changed only by `rename` (`protected set`) |
 | `balance` | [[Money]] | Exposed read-only; backed by private `_balance` |
 
 The `balance` column is `NUMERIC(19, 4)`; the currency is stored as text
@@ -147,7 +149,12 @@ unknown or foreign account is `AccountNotFoundException`
   working. It is `Currency!` with a default, so an explicit `null` is a
   validation error rather than a server error.
 - **Hard delete, no archived flag.** An archived account would still hold
-  its `UNIQUE (name, user_id)` slot.
+  its name, blocking a new account of the same name.
+- **Names are unique ignoring case** (author's decision, 2026-10-24):
+  "cash" next to "Cash" is almost always a typo, not a second account.
+  Recasing an account's own name is allowed. V9 renamed accounts that
+  already clashed — the oldest keeps its name, the rest get a ` (n)`
+  suffix — because accounts hold balances and can't be merged.
 - **Transfers are rewritten, not cascaded.** Deleting a transfer would
   either change R's balance (reverse) or leave R's history not adding up
   to its balance (no reverse). One-sided on R keeps both: the money really

@@ -123,14 +123,18 @@ Owner: [[Category]].
 
 ## Uniqueness (DB-level)
 
-- `account (name, user_id)` unique.
-- `category (name, user_id)` unique.
+- `account (lower(name), user_id)` unique: names are unique per user
+  ignoring case.
+- `category (lower(name), user_id)` unique, likewise.
+
+Both are unique indexes from `V9__case_insensitive_names.sql`.
 
 Breaking either on create or patch is a `BAD_REQUEST` with code
 `NAME_TAKEN`: `ControllerAdviser` maps any unique violation to it, since
 these names are the only unique keys a client sets. Tests:
 `*ControllerTest.createAccount_takenName_*`, `*.patchAccount_takenName_*`,
-`*.createCategory_takenName_*`, `*.patchCategory_takenName_*`.
+`*.createCategory_takenName_*`, `*.patchCategory_takenName_*`,
+`*ControllerTest.*_nameDifferingInCase_returnsNameTaken`.
 - `app_user.provider_user_id` unique.
 
 ## Structural (DB CHECK constraints, `V1__init.sql`)

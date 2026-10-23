@@ -16,6 +16,8 @@ sources:
   - conversation 2026-10-23 (category type, ledger-app request)
   - src/main/resources/db/migration/V7__rename_none_category_to_other.sql
   - conversation 2026-10-24 (None renamed to Other)
+  - src/main/resources/db/migration/V9__case_insensitive_names.sql
+  - conversation 2026-10-24 (case-insensitive names)
 ---
 
 # Category
@@ -27,15 +29,15 @@ reporting ("Food", "Transport", ...). Every [[Transaction]] has exactly one.
 
 ## Classification
 
-Entity. Identity is the generated `id`. `name` is unique per user
-(`UNIQUE (name, user_id)` in `V1__init.sql`).
+Entity. Identity is the generated `id`. `name` is unique per user,
+ignoring case (unique index on `(lower(name), user_id)`, V9).
 
 ## State
 
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `name` | `String` | Unique per [[App User]]. Changed only by `rename` (`protected set`) |
+| `name` | `String` | Unique per [[App User]], ignoring case. Changed only by `rename` (`protected set`) |
 | `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Changed only by `retype` (`protected set`) |
 
 ## Default categories
@@ -100,7 +102,7 @@ transactions in ID order
 ## Invariants
 
 - One [[Transaction]] → exactly one Category (defaulting to "Other").
-- `name` unique per user.
+- `name` unique per user, ignoring case.
 - Deleting a category never deletes a transaction or changes a balance,
   and "Other" can't be deleted (C1).
 - "Other" can't be renamed (C2).
@@ -129,6 +131,11 @@ transactions in ID order
   category's type, so retyping a category never invalidates existing
   transactions. Rejected: validating on create/patch, which would make
   every retype a migration of the category's transactions.
+- **Names are unique ignoring case** (author's decision, 2026-10-24),
+  as for [[Account]]. V9 merged categories that already clashed into one
+  row — "Other" if it was in the group, else the oldest — moving their
+  transactions, as V7 did; a category is a label, so merging loses
+  nothing.
 - **"Other" stays `ANY`**: transactions of every type land in it (no
   category given, or their category deleted).
 

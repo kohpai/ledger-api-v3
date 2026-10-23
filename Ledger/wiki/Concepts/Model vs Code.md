@@ -60,7 +60,7 @@ numbering.
 | M1, T1–T8 | Same numbers in [[Invariants]] |
 | `reverse()` pseudo-code with `snapshot` | `Transaction.kt` `reverse` |
 | Lifecycle text + commit/reverse table | [[Transaction Lifecycle]]. L3/L5/L7 are deliberately not numbered in the model: the pseudo-code states them. |
-| Account / Category names unique per user | DB `UNIQUE (name, user_id)` |
+| Account / Category names unique per user | DB unique index on `(lower(name), user_id)`; the model leaves case unstated |
 | A1 "a user sees and changes only their own data" | [[Tenant Isolation]] |
 
 ### Divergences (model vs code)
