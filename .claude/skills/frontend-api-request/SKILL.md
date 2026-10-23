@@ -41,6 +41,7 @@ user.
 
 ## 5. Confirm the final API
 
-When the agent says it has adopted the change, confirm the API as built:
+Only after step 4, once `write-code` is done. If the agent adopted the
+change earlier, wait until then. Confirm the API as built:
 the commit, the final SDL, the behaviour it relies on, and whether it's
 pushed or deployed. Say no reply is needed.
