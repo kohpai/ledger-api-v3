@@ -48,11 +48,16 @@ class CategoryController(
 
     @MutationMapping
     @Transactional
-    fun patchCategory(@Argument id: Long, @Argument name: String?): Category {
+    fun patchCategory(
+        @Argument id: Long,
+        @Argument name: String?,
+        @Argument type: CategoryType?,
+    ): Category {
         val category = categoryRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Category $id not found")
         }
         name?.let { category.rename(it) }
+        type?.let { category.retype(it) }
         return category
     }
 

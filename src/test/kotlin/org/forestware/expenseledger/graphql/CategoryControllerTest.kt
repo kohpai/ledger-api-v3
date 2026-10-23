@@ -192,6 +192,68 @@ class CategoryControllerTest(
     }
 
     @Test
+    fun patchCategory_type_retypesCategory() {
+        val category = tester.createCategory("Bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "type" to "INCOME")
+            .path("patchCategory")
+            .entity<Category>()
+            .satisfies { actual ->
+                assertEquals("Bizarre", actual.name)
+                assertEquals(CategoryType.INCOME, actual.type)
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", category.id!!)
+            .execute()
+            .path("category.type")
+            .entity<CategoryType>()
+            .isEqualTo(CategoryType.INCOME)
+    }
+
+    @Test
+    fun patchCategory_name_typeKept() {
+        val category = tester.createCategory("Bizarre", CategoryType.EXPENSE)
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "Odd")
+            .path("patchCategory.type")
+            .entity<CategoryType>()
+            .isEqualTo(CategoryType.EXPENSE)
+    }
+
+    @Test
+    fun patchCategory_typeOfNone_returnsCategoryProtected() {
+        val none = tester.createCategory("None")
+
+        tester
+            .patch("patchCategory", none.id!!, "type" to "EXPENSE")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.CATEGORY_PROTECTED.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", none.id!!)
+            .execute()
+            .path("category.type")
+            .entity<CategoryType>()
+            .isEqualTo(CategoryType.ANY)
+    }
+
+    @Test
     fun patchCategory_nonExistingId_returnsResourceNotFound() {
         tester
             .patch("patchCategory", 9999L, "name" to "Odd")

@@ -1,6 +1,7 @@
-mutation patchCategory($id: ID!, $name: String) {
-    patchCategory(id: $id, name: $name) {
+mutation patchCategory($id: ID!, $name: String, $type: CategoryType) {
+    patchCategory(id: $id, name: $name, type: $type) {
         id
         name
+        type
     }
 }
