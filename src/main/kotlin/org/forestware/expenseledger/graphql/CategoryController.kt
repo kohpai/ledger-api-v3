@@ -6,6 +6,7 @@ import org.forestware.expenseledger.domain.transaction.CategoryType
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -33,10 +34,8 @@ class CategoryController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun category(@Argument id: Long): Category =
-        categoryRepository.findById(id).orElseThrow {
-            ResourceNotFoundException("Category $id not found")
-        }
+    fun category(@Argument id: Long): Category? =
+        categoryRepository.findByIdOrNull(id)
 
     @MutationMapping
     @Transactional

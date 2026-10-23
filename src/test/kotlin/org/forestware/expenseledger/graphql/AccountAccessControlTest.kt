@@ -75,19 +75,8 @@ class AccountAccessControlTest(
             .documentName("getAccount")
             .variable("id", account2.id)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                val extensions = errors.first().extensions
-                assertEquals(
-                    ErrorType.NOT_FOUND.name,
-                    extensions["classification"],
-                )
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    extensions["code"],
-                )
-            }
+            .path("account")
+            .valueIsNull()
     }
 
     @Test

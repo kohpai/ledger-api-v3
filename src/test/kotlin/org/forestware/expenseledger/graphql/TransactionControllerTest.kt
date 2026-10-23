@@ -742,23 +742,12 @@ class TransactionControllerTest(
     }
 
     @Test
-    fun transaction_nonExistingId_returnsError() {
+    fun transaction_nonExistingId_returnsNull() {
         tester.documentName("getTransaction")
             .variable("id", 999999)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                val extensions = errors.first().extensions
-                assertEquals(
-                    ErrorType.NOT_FOUND.name,
-                    extensions["classification"],
-                )
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    extensions["code"],
-                )
-            }
+            .path("transaction")
+            .valueIsNull()
     }
 
     @Test
@@ -1553,18 +1542,7 @@ class TransactionControllerTest(
         this.documentName("getTransaction")
             .variable("id", id)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                val extensions = errors.first().extensions
-                assertEquals(
-                    ErrorType.NOT_FOUND.name,
-                    extensions["classification"],
-                )
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    extensions["code"],
-                )
-            }
+            .path("transaction")
+            .valueIsNull()
     }
 }

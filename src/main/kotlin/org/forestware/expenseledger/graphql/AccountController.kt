@@ -4,6 +4,7 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.transaction.AccountDeletion
 import org.springframework.data.domain.Slice
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -31,10 +32,8 @@ class AccountController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun account(@Argument id: Long): Account =
-        accountRepository.findById(id).orElseThrow {
-            ResourceNotFoundException("Account $id not found")
-        }
+    fun account(@Argument id: Long): Account? =
+        accountRepository.findByIdOrNull(id)
 
     @MutationMapping
     @Transactional

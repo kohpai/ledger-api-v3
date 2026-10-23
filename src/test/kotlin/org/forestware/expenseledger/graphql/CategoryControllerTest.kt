@@ -354,14 +354,8 @@ class CategoryControllerTest(
             .documentName("getCategory")
             .variable("id", categoryId)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    errors.first().extensions["code"],
-                )
-            }
+            .path("category")
+            .valueIsNull()
     }
 
     @Test
@@ -575,26 +569,15 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun category_nonExistingId_throwsException() {
+    fun category_nonExistingId_returnsNull() {
         val nonExistingId = 9999L
 
         tester
             .documentName("getCategory")
             .variable("id", nonExistingId)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                val extensions = errors.first().extensions
-                assertEquals(
-                    ErrorType.NOT_FOUND.name,
-                    extensions["classification"],
-                )
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    extensions["code"],
-                )
-            }
+            .path("category")
+            .valueIsNull()
     }
 
     private fun HttpGraphQlTester.deleteCategory(id: Long) =

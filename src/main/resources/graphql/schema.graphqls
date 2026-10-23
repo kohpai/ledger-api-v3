@@ -1,11 +1,11 @@
 # noinspection GraphQLUnresolvedReference
 type Query {
     accounts(first: Int!, after: String, sort: [OrderInput!]): AccountConnection!
-    account(id: ID!): Account!
+    account(id: ID!): Account
     categories(first: Int!, after: String, sort: [OrderInput!]): CategoryConnection!
     category(id: ID!): Category
     transactions(first: Int!, after: String, sort: [OrderInput!], filter: TransactionFilter): TransactionConnection!
-    transaction(id: ID!): Transaction!
+    transaction(id: ID!): Transaction
 }
 
 type Mutation {

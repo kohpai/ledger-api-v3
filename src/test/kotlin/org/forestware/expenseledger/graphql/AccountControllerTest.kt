@@ -342,14 +342,8 @@ class AccountControllerTest(
             .documentName("getAccount")
             .variable("id", accountId)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    errors.first().extensions["code"],
-                )
-            }
+            .path("account")
+            .valueIsNull()
     }
 
     @Test
@@ -577,26 +571,15 @@ class AccountControllerTest(
     }
 
     @Test
-    fun account_nonExistingId_throwsException() {
+    fun account_nonExistingId_returnsNull() {
         val nonExistingId = 9999L
 
         tester
             .documentName("getAccount")
             .variable("id", nonExistingId)
             .execute()
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                val extensions = errors.first().extensions
-                assertEquals(
-                    ErrorType.NOT_FOUND.name,
-                    extensions["classification"],
-                )
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    extensions["code"],
-                )
-            }
+            .path("account")
+            .valueIsNull()
     }
 
     private fun HttpGraphQlTester.deleteAccount(id: Long) =
@@ -614,14 +597,8 @@ class AccountControllerTest(
 
     private fun HttpGraphQlTester.assertTransactionNotExist(id: Long) =
         this.getTransaction(id)
-            .errors()
-            .satisfy { errors ->
-                assertEquals(1, errors.size)
-                assertEquals(
-                    ErrorCode.RESOURCE_NOT_FOUND.name,
-                    errors.first().extensions["code"],
-                )
-            }
+            .path("transaction")
+            .valueIsNull()
 
     companion object {
         private const val OCCURRED_AT = "2026-01-02T03:04:05Z"

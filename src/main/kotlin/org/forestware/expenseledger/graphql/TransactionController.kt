@@ -21,6 +21,7 @@ import org.forestware.expenseledger.domain.transaction.TransactionTypeRepository
 import org.forestware.expenseledger.domain.transaction.Transfer
 import org.forestware.expenseledger.domain.transaction.TransferRepository
 import org.springframework.data.domain.Slice
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.graphql.data.ArgumentValue
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -149,10 +150,8 @@ class TransactionController(
 
     @QueryMapping
     @Transactional(readOnly = true)
-    fun transaction(@Argument id: Long): Transaction =
-        transactionRepository.findById(id).orElseThrow {
-            ResourceNotFoundException("Transaction $id not found")
-        }
+    fun transaction(@Argument id: Long): Transaction? =
+        transactionRepository.findByIdOrNull(id)
 
     @QueryMapping
     @Transactional(readOnly = true)
