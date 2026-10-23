@@ -90,6 +90,7 @@ numbering.
 | N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
 | N20 | Money.drawio's Currency enum has no `minorUnits` (JPY 0, others 2) and its invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add the attribute to the enum and M2 beside M1. | [[Money]], [[Currency]] |
+| N21 | Account and Category names are trimmed and never blank (2026-10-24); neither diagram says so. Add it beside the uniqueness note and number it. | [[Invariants#Names]], N4 |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
 
 ### Actions from this comparison

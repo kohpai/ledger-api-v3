@@ -136,6 +136,10 @@ unknown or foreign account is `AccountNotFoundException`
   Reporting must handle negative balances. Locked in by
   `AccountTest.withdraw_insufficientBalance_negativeBalance`.
 
+> [!warning] Model vs code
+> The drawio models don't say a name is trimmed and never blank.
+> [[Model vs Code]] N21.
+
 ## Relationships
 
 - [[App User]] `1 ──< owns >──* ` Account.

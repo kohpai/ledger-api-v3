@@ -509,3 +509,8 @@ Fixes a ledger-app finding: whitespace-only names were accepted and
 " Food " sat beside "Food". `String.toName()` trims and throws
 `BlankNameException` (`BLANK_NAME`) for Account and Category. V10 cleaned
 stored names. Pages: [[Account]], [[Category]], [[Invariants]].
+
+## [2026-10-24] compare | trimmed, non-blank names vs drawio
+
+Neither AppUser.drawio nor Transaction.drawio states the name rule: new
+gap N21. Pages: [[Model vs Code]], [[Account]].
