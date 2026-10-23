@@ -489,3 +489,10 @@ V9 replaced the `UNIQUE (name, user_id)` constraints with indexes on
 oldest and suffixing clashing accounts with ` (n)`. Found by ledger-app
 testing. Pages: [[Account]], [[Category]], [[Invariants]],
 [[Model vs Code]].
+
+## [2026-10-24] decision | single-row queries return null when missing
+
+`account(id)`, `category(id)` and `transaction(id)` are nullable and
+answer `null` for an unknown or foreign ID; mutations keep
+`RESOURCE_NOT_FOUND`. `transfer` now returns `Transfer!`. Found by
+ledger-app testing. Pages: [[Tenant Isolation]].

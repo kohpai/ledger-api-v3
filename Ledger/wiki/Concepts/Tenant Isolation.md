@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-18
+updated: 2026-10-24
 tags: [concept, security, multi-tenancy, rls]
 sources:
   - src/main/resources/db/migration/V2__enable_rls.sql
@@ -10,6 +10,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/application/CreateAppUserFilter.kt
   - src/main/kotlin/org/forestware/expenseledger/config/SecurityConfig.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountAccessControlTest.kt
+  - conversation 2026-10-24 (nullable single-row queries)
 ---
 
 # Tenant Isolation
@@ -47,8 +48,9 @@ Security**, not by application query filters. No repository method has a
 - The domain classes ([[Account]], [[Transaction]], [[Category]]) have **no
   `user_id` field** and no owner navigation. Ownership is a DB concern.
 - "Not found" and "belongs to another user" are **indistinguishable** to the
-  application — a cross-user `getAccount(id)` returns zero rows and surfaces
-  as `RESOURCE_NOT_FOUND` (asserted in `AccountAccessControlTest`).
+  application. A cross-user `account(id)`, `category(id)` or
+  `transaction(id)` query returns `null`, like an unknown ID (asserted in
+  `*AccessControlTest`). A mutation on such an ID is `RESOURCE_NOT_FOUND`.
 - Anything bypassing a `@Transactional` boundary would run without
   `app.current_user_id` set and RLS would reject (or `current_setting` would
   error). All controller methods are `@Transactional`.
@@ -62,6 +64,12 @@ With RLS the database refuses instead. Application-level filtering
 schema- or DB-per-tenant is overkill for a personal ledger. The cost is a
 hard dependency on Postgres and on every DB path going through a
 `@Transactional` boundary.
+
+**Queries answer `null`, mutations error** (author's decision,
+2026-10-24). Looking up an ID that isn't there is a normal answer to a
+question, so the single-row queries are nullable. A mutation can't do
+what was asked, so it fails with `RESOURCE_NOT_FOUND`. Mutations that
+create always return their result (`Transfer!` like `Expense!`).
 
 ## Test infrastructure
 
