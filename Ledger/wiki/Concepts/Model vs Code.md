@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-19
+updated: 2026-10-23
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -86,7 +86,7 @@ numbering.
 | N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
 | N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
-| N16 | The Category class box has no operations; the code adds `requireDeletable()` ("None" can't be deleted, C1) and `rename()` ("None" can't be renamed, C2). Add both to the box and number C2. | [[Category#Deletion]], [[Category#Patching]], N10 |
+| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("None" can't be deleted, C1), `rename()` ("None" can't be renamed, C2) and `retype()` ("None" is always ANY, C3). Add them to the box and number C2, C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
 | N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |

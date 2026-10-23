@@ -451,3 +451,8 @@ closed. Pages touched: [[Transaction]], [[Model vs Code]],
 for ledger-app, never validated against transactions. Set on
 `createCategory`, changed by `patchCategory`; "None" is always `ANY`
 (C3). Pages: [[Category]], [[Invariants]], [[Ubiquitous Language]].
+
+## [2026-10-23] compare | category type vs Transaction.drawio
+
+The drawio Category box has no type. Widened N16 rather than adding a
+row: it already tracks the box's missing members. Pages: [[Model vs Code]].
