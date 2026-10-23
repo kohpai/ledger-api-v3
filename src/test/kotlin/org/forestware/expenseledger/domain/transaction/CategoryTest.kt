@@ -7,27 +7,27 @@ import kotlin.test.assertEquals
 
 class CategoryTest {
     @Test
-    fun requireDeletable_none_exceptionThrown() {
+    fun requireDeletable_other_exceptionThrown() {
         assertThrows<ProtectedCategoryException> {
-            Category("None").requireDeletable()
+            Category("Other").requireDeletable()
         }
     }
 
     @Test
-    fun requireDeletable_otherCategory_noException() {
+    fun requireDeletable_customCategory_noException() {
         assertDoesNotThrow { Category("Food").requireDeletable() }
     }
 
     @Test
-    fun rename_none_exceptionThrown() {
-        val none = Category("None")
+    fun rename_other_exceptionThrown() {
+        val other = Category("Other")
 
-        assertThrows<ProtectedCategoryException> { none.rename("Other") }
-        assertEquals("None", none.name)
+        assertThrows<ProtectedCategoryException> { other.rename("Misc") }
+        assertEquals("Other", other.name)
     }
 
     @Test
-    fun rename_otherCategory_nameChanged() {
+    fun rename_customCategory_nameChanged() {
         val category = Category("Food")
 
         category.rename("Meals")
@@ -40,17 +40,17 @@ class CategoryTest {
     }
 
     @Test
-    fun retype_none_exceptionThrown() {
-        val none = Category("None")
+    fun retype_other_exceptionThrown() {
+        val other = Category("Other")
 
         assertThrows<ProtectedCategoryException> {
-            none.retype(CategoryType.EXPENSE)
+            other.retype(CategoryType.EXPENSE)
         }
-        assertEquals(CategoryType.ANY, none.type)
+        assertEquals(CategoryType.ANY, other.type)
     }
 
     @Test
-    fun retype_otherCategory_typeChanged() {
+    fun retype_customCategory_typeChanged() {
         val category = Category("Food")
 
         category.retype(CategoryType.EXPENSE)
@@ -67,7 +67,7 @@ class CategoryTest {
                 "Bills" to CategoryType.EXPENSE,
                 "Entertainment" to CategoryType.EXPENSE,
                 "Salary" to CategoryType.INCOME,
-                "None" to CategoryType.ANY,
+                "Other" to CategoryType.ANY,
             ),
             DefaultCategories.associate { it.name to it.type },
         )

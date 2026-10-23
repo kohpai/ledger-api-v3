@@ -97,8 +97,8 @@ class CategoryAccessControlTest(
 
     @Test
     fun deleteCategory_2Users_usersDeleteOnlyOwnCategory() {
-        // Deleting moves transactions to "None", so it must exist
-        tester1.createCategory("None")
+        // Deleting moves transactions to "Other", so it must exist
+        tester1.createCategory("Other")
         val category1 = tester1.createCategory("Category User 1")
         tester2.createCategory("Category User 2")
 
@@ -131,7 +131,7 @@ class CategoryAccessControlTest(
             .entity<Long>()
             .isEqualTo(category1.id!!)
 
-        // User 1 should have only "None" now
+        // User 1 should have only "Other" now
         assertEquals(1, tester1.listCategories().size)
         // User 2 should still have their category
         assertEquals(1, tester2.listCategories().size)

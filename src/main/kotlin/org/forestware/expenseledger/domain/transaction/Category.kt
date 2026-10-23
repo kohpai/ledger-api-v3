@@ -28,28 +28,28 @@ class Category(name: String, type: CategoryType = CategoryType.ANY) {
     var type: CategoryType = type
         protected set
 
-    /** Renames this category. "None" can't be: it is found by name. */
+    /** Renames this category. "Other" can't be: it is found by name. */
     fun rename(name: String) {
-        requireNotNone("renamed")
+        requireNotOther("renamed")
         this.name = name
     }
 
-    /** Retypes this category. "None" can't be: it suits every type. */
+    /** Retypes this category. "Other" can't be: it suits every type. */
     fun retype(type: CategoryType) {
-        requireNotNone("retyped")
+        requireNotOther("retyped")
         this.type = type
     }
 
     /**
-     * Throws if this category can't be deleted. "None" can't: it is where
+     * Throws if this category can't be deleted. "Other" can't: it is where
      * uncategorised transactions, and those of deleted categories, go.
      */
     fun requireDeletable() {
-        requireNotNone("deleted")
+        requireNotOther("deleted")
     }
 
-    private fun requireNotNone(action: String) {
-        if (name == DefaultCategories.NONE.name) {
+    private fun requireNotOther(action: String) {
+        if (name == DefaultCategories.OTHER.name) {
             throw ProtectedCategoryException(name, action)
         }
     }
@@ -62,9 +62,9 @@ class ProtectedCategoryException(name: String, action: String) :
     RuntimeException("Category $name can't be $action")
 
 object DefaultCategories : Iterable<Category> {
-    private const val NONE_NAME = "None"
+    private const val OTHER_NAME = "Other"
 
-    val NONE = Category(NONE_NAME)
+    val OTHER = Category(OTHER_NAME)
 
     private val types = listOf(
         "Food" to CategoryType.EXPENSE,
@@ -73,7 +73,7 @@ object DefaultCategories : Iterable<Category> {
         "Bills" to CategoryType.EXPENSE,
         "Entertainment" to CategoryType.EXPENSE,
         "Salary" to CategoryType.INCOME,
-        NONE_NAME to CategoryType.ANY,
+        OTHER_NAME to CategoryType.ANY,
     )
 
     val size get() = types.size

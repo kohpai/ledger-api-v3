@@ -13,7 +13,7 @@ import java.time.Instant
 class Income(
     amount: Money,
     to: Account,
-    category: Category = DefaultCategories.NONE,
+    category: Category = DefaultCategories.OTHER,
     description: String? = null,
     occurredAt: Instant = Instant.now(),
 ) : Transaction(amount, category, description, occurredAt) {

@@ -1229,7 +1229,7 @@ class TransactionControllerTest(
 
         assertNull(updated["description"])
         assertEquals(
-            DefaultCategories.NONE.name,
+            DefaultCategories.OTHER.name,
             (updated["category"] as Map<*, *>)["name"],
         )
     }

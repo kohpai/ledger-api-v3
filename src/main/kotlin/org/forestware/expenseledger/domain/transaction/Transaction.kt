@@ -30,7 +30,7 @@ import java.time.Instant
 )
 abstract class Transaction(
     amount: Money,
-    category: Category = DefaultCategories.NONE,
+    category: Category = DefaultCategories.OTHER,
     description: String? = null,
     occurredAt: Instant = Instant.now(),
 ) : Cloneable {

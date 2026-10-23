@@ -70,9 +70,9 @@ class CategoryController(
         category.requireDeletable()
 
         val none = categoryRepository
-            .findCategoryByName(DefaultCategories.NONE.name).orElseThrow {
+            .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
                 DefaultCategoryNotFoundException(
-                    "Default category None not found",
+                    "Default category Other not found",
                 )
             }
         transactionRepository.findLockedByCategoryOrderById(category)

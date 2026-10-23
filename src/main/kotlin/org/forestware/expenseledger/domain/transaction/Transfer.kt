@@ -19,7 +19,7 @@ class Transfer(
     from: Account,
     to: Account,
     convertedAmount: Money? = null,
-    category: Category = DefaultCategories.NONE,
+    category: Category = DefaultCategories.OTHER,
     description: String? = null,
     occurredAt: Instant = Instant.now(),
 ) : Transaction(amount, category, description, occurredAt) {

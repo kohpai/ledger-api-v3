@@ -293,9 +293,9 @@ class TransactionController(
     private fun getCategory(categoryId: Long?): Category {
         if (categoryId == null) {
             return categoryRepository
-                .findCategoryByName(DefaultCategories.NONE.name).orElseThrow {
+                .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
                     DefaultCategoryNotFoundException(
-                        "Default category None not found",
+                        "Default category Other not found",
                     )
                 }
         }

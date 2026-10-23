@@ -163,11 +163,11 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun patchCategory_none_returnsCategoryProtected() {
-        val none = tester.createCategory("None")
+    fun patchCategory_other_returnsCategoryProtected() {
+        val other = tester.createCategory("Other")
 
         tester
-            .patch("patchCategory", none.id!!, "name" to "Other")
+            .patch("patchCategory", other.id!!, "name" to "Misc")
             .errors()
             .satisfy { errors ->
                 assertEquals(1, errors.size)
@@ -184,11 +184,11 @@ class CategoryControllerTest(
 
         tester
             .documentName("getCategory")
-            .variable("id", none.id!!)
+            .variable("id", other.id!!)
             .execute()
             .path("category.name")
             .entity<String>()
-            .isEqualTo("None")
+            .isEqualTo("Other")
     }
 
     @Test
@@ -225,11 +225,11 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun patchCategory_typeOfNone_returnsCategoryProtected() {
-        val none = tester.createCategory("None")
+    fun patchCategory_typeOfOther_returnsCategoryProtected() {
+        val other = tester.createCategory("Other")
 
         tester
-            .patch("patchCategory", none.id!!, "type" to "EXPENSE")
+            .patch("patchCategory", other.id!!, "type" to "EXPENSE")
             .errors()
             .satisfy { errors ->
                 assertEquals(1, errors.size)
@@ -246,7 +246,7 @@ class CategoryControllerTest(
 
         tester
             .documentName("getCategory")
-            .variable("id", none.id!!)
+            .variable("id", other.id!!)
             .execute()
             .path("category.type")
             .entity<CategoryType>()
@@ -274,7 +274,7 @@ class CategoryControllerTest(
 
     @Test
     fun deleteCategory_existingId_deletesCategory() {
-        tester.createCategory("None")
+        tester.createCategory("Other")
         val category = tester.createCategory("Bizarre")
         val categoryId = category.id!!
 
@@ -301,8 +301,8 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun deleteCategory_withExpense_expenseMovedToNone() {
-        val none = tester.createCategory("None")
+    fun deleteCategory_withExpense_expenseMovedToOther() {
+        val other = tester.createCategory("Other")
         val category = tester.createCategory("Bizarre")
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
@@ -318,7 +318,7 @@ class CategoryControllerTest(
 
         tester.deleteCategory(category.id!!)
 
-        tester.assertMovedToNone(expense, none, "Lunch")
+        tester.assertMovedToOther(expense, other, "Lunch")
         assertEquals(
             Money(900, Currency.USD),
             tester.getAccount(account.id!!).balance,
@@ -326,8 +326,8 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun deleteCategory_withIncome_incomeMovedToNone() {
-        val none = tester.createCategory("None")
+    fun deleteCategory_withIncome_incomeMovedToOther() {
+        val other = tester.createCategory("Other")
         val category = tester.createCategory("Bizarre")
         val account = tester.createAccount(
             Account("Account", Money(1000, Currency.USD)),
@@ -343,7 +343,7 @@ class CategoryControllerTest(
 
         tester.deleteCategory(category.id!!)
 
-        tester.assertMovedToNone(income, none, "Salary")
+        tester.assertMovedToOther(income, other, "Salary")
         assertEquals(
             Money(1100, Currency.USD),
             tester.getAccount(account.id!!).balance,
@@ -351,8 +351,8 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun deleteCategory_withTransfer_transferMovedToNone() {
-        val none = tester.createCategory("None")
+    fun deleteCategory_withTransfer_transferMovedToOther() {
+        val other = tester.createCategory("Other")
         val category = tester.createCategory("Bizarre")
         val from = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
@@ -370,7 +370,7 @@ class CategoryControllerTest(
 
         tester.deleteCategory(category.id!!)
 
-        tester.assertMovedToNone(transfer, none, "Savings")
+        tester.assertMovedToOther(transfer, other, "Savings")
         assertEquals(
             Money(900, Currency.USD),
             tester.getAccount(from.id!!).balance,
@@ -382,12 +382,12 @@ class CategoryControllerTest(
     }
 
     @Test
-    fun deleteCategory_none_returnsCategoryProtected() {
-        val none = tester.createCategory("None")
+    fun deleteCategory_other_returnsCategoryProtected() {
+        val other = tester.createCategory("Other")
 
         tester
             .documentName("deleteCategory")
-            .variable("id", none.id!!)
+            .variable("id", other.id!!)
             .execute()
             .errors()
             .satisfy { errors ->
@@ -405,11 +405,11 @@ class CategoryControllerTest(
 
         tester
             .documentName("getCategory")
-            .variable("id", none.id!!)
+            .variable("id", other.id!!)
             .execute()
             .path("category.name")
             .entity<String>()
-            .isEqualTo("None")
+            .isEqualTo("Other")
     }
 
     @Test
@@ -541,17 +541,17 @@ class CategoryControllerTest(
             .entity<Long>()
             .isEqualTo(id)
 
-    /** Asserts [tx] now has category [none] and its other fields kept. */
-    private fun HttpGraphQlTester.assertMovedToNone(
+    /** Asserts [tx] now has category [other] and its other fields kept. */
+    private fun HttpGraphQlTester.assertMovedToOther(
         tx: Transaction,
-        none: Category,
+        other: Category,
         description: String,
     ) {
         val response = this.documentName("getTransaction")
             .variable("id", tx.id!!)
             .execute()
         response.path("transaction.category.id").entity<Long>()
-            .isEqualTo(none.id!!)
+            .isEqualTo(other.id!!)
         response.path("transaction.amount").entity<Money>()
             .isEqualTo(tx.amount)
         response.path("transaction.description").entity<String>()
