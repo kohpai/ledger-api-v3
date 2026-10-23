@@ -33,15 +33,9 @@ Reply to the message's `from` with `SendMessage`. Include:
 Follow `write-code`. If the schema has to change while you build it, tell
 the frontend agent at once.
 
-## 4. Report back
+## 4. Confirm the final API
 
-When the last commit is in, message the agent again: done and committed,
-any deviation from step 2, and that pushing and deploying are up to the
-user.
-
-## 5. Confirm the final API
-
-Only after step 4, once `write-code` is done. If the agent adopted the
-change earlier, wait until then. Confirm the API as built:
-the commit, the final SDL, the behaviour it relies on, and whether it's
-pushed or deployed. Say no reply is needed.
+As soon as `write-code` is done, without waiting for the agent to adopt
+the change, confirm the API as built: the commit, the final SDL, the
+behaviour it relies on, any deviation from step 2, and that pushing and
+deploying are up to the user. Say no reply is needed.
