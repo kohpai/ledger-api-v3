@@ -3,6 +3,7 @@ package org.forestware.expenseledger.graphql
 import org.forestware.expenseledger.config.ControllerTest
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -368,7 +369,7 @@ class AccountControllerTest(
             .execute()
             .path("accounts.edges[*].node")
             .entityList<Account>()
-            .hasSize(2)
+            .hasSize(DefaultAccounts.size + 2)
     }
 
     @Test
@@ -377,15 +378,15 @@ class AccountControllerTest(
         tester.createAccount(Account("Account 2", Money(200, Currency.USD)))
         tester.createAccount(Account("Account 3", Money(300, Currency.USD)))
 
-        // First page
+        // First page: the defaults, then Account 1 and 2
         val firstPage = tester
             .documentName("getAccounts")
-            .variable("first", 2)
+            .variable("first", DefaultAccounts.size + 2)
             .execute()
 
         firstPage.path("accounts.edges[*].node")
             .entityList<Account>()
-            .hasSize(2)
+            .hasSize(DefaultAccounts.size + 2)
 
         firstPage.path("accounts.pageInfo.hasNextPage")
             .entity<Boolean>()
@@ -415,9 +416,10 @@ class AccountControllerTest(
 
     @Test
     fun accounts_sorting_returnsSortedResults() {
-        tester.createAccount(Account("C Account", Money(100, Currency.USD)))
-        tester.createAccount(Account("A Account", Money(200, Currency.USD)))
-        tester.createAccount(Account("B Account", Money(300, Currency.USD)))
+        // Named to sort after the default accounts
+        tester.createAccount(Account("Z Account", Money(100, Currency.USD)))
+        tester.createAccount(Account("X Account", Money(200, Currency.USD)))
+        tester.createAccount(Account("Y Account", Money(300, Currency.USD)))
 
         val accounts = tester
             .documentName("getAccounts")
@@ -430,10 +432,11 @@ class AccountControllerTest(
             .path("accounts.edges[*].node")
             .entityList<Account>()
             .get()
+            .takeLast(3)
 
-        assertEquals("A Account", accounts[0].name)
-        assertEquals("B Account", accounts[1].name)
-        assertEquals("C Account", accounts[2].name)
+        assertEquals("X Account", accounts[0].name)
+        assertEquals("Y Account", accounts[1].name)
+        assertEquals("Z Account", accounts[2].name)
     }
 
     @Test

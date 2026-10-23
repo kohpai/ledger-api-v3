@@ -3,6 +3,7 @@ package org.forestware.expenseledger.graphql
 import org.forestware.expenseledger.config.ControllerTest
 import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -105,9 +106,9 @@ class AccountAccessControlTest(
         )
 
         val user2Accounts = tester2.listAccounts()
-        assertEquals(1, user2Accounts.size)
-        assertEquals(account2.id, user2Accounts[0].id)
-        assertEquals("Account User 2", user2Accounts[0].name)
+        assertEquals(DefaultAccounts.size + 1, user2Accounts.size)
+        assertEquals(account2.id, user2Accounts.last().id)
+        assertEquals("Account User 2", user2Accounts.last().name)
     }
 
     @Test
@@ -143,7 +144,7 @@ class AccountAccessControlTest(
                 )
             }
 
-        assertEquals(1, tester1.listAccounts().size)
+        assertEquals(DefaultAccounts.size + 1, tester1.listAccounts().size)
 
         // User 1 deletes their own account
         tester1
@@ -154,10 +155,10 @@ class AccountAccessControlTest(
             .entity<Long>()
             .isEqualTo(account1.id!!)
 
-        // User 1 should have no accounts now
-        assertEquals(0, tester1.listAccounts().size)
+        // User 1 should have only the defaults now
+        assertEquals(DefaultAccounts.size, tester1.listAccounts().size)
         // User 2 should still have their account
-        assertEquals(1, tester2.listAccounts().size)
+        assertEquals(DefaultAccounts.size + 1, tester2.listAccounts().size)
     }
 
     private fun HttpGraphQlTester.listAccounts(): List<Account> =

@@ -9,7 +9,7 @@ type Query {
 }
 
 type Mutation {
-    initializeUser: Boolean
+    initializeUser(currency: Currency! = THB): Boolean
     createAccount(name: String!, balance: MoneyInput!): Account!
     deleteAccount(id: ID!): ID!
     patchAccount(id: ID!, name: String, balance: MoneyInput): Account!

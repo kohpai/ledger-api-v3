@@ -79,3 +79,13 @@ class Account(
             _balance == other._balance
     }
 }
+
+/** The starter accounts seeded when a user is initialized. */
+object DefaultAccounts {
+    private val names = listOf("Cash", "Bank")
+
+    val size get() = names.size
+
+    fun of(currency: Currency): List<Account> =
+        names.map { Account(it, Money(0, currency)) }
+}

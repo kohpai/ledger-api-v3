@@ -1,6 +1,7 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryType
 import org.forestware.expenseledger.domain.transaction.Expense
@@ -10,9 +11,10 @@ import org.springframework.graphql.test.tester.GraphQlTester
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
 
-fun HttpGraphQlTester.initializeUser() =
+fun HttpGraphQlTester.initializeUser(currency: Currency? = null) =
     this
         .documentName("initializeUser")
+        .apply { currency?.let { variable("currency", it) } }
         .execute()
 
 fun HttpGraphQlTester.createAccount(account: Account) =
