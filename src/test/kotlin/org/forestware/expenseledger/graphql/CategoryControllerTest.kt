@@ -194,6 +194,90 @@ class CategoryControllerTest(
     }
 
     @Test
+    fun createCategory_paddedName_createsTrimmed() {
+        tester
+            .documentName("createCategory")
+            .variable("name", "  Bizarre ")
+            .execute()
+            .path("createCategory.name")
+            .entity<String>()
+            .isEqualTo("Bizarre")
+    }
+
+    @Test
+    fun createCategory_paddedTakenName_returnsNameTaken() {
+        tester.createCategory("Bizarre")
+
+        tester
+            .documentName("createCategory")
+            .variable("name", " Bizarre ")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun createCategory_blankName_returnsBlankName() {
+        tester
+            .documentName("createCategory")
+            .variable("name", "   ")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.BLANK_NAME.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchCategory_blankName_returnsBlankName() {
+        val category = tester.createCategory("Bizarre")
+
+        tester
+            .patch("patchCategory", category.id!!, "name" to "  ")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.BLANK_NAME.name,
+                    extensions["code"],
+                )
+            }
+
+        tester
+            .documentName("getCategory")
+            .variable("id", category.id!!)
+            .execute()
+            .path("category.name")
+            .entity<String>()
+            .isEqualTo("Bizarre")
+    }
+
+    @Test
     fun category_existingId_returnsCategory() {
         val expected = tester.createCategory("Bizarre")
 

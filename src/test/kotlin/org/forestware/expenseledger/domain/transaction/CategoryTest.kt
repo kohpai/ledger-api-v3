@@ -1,5 +1,6 @@
 package org.forestware.expenseledger.domain.transaction
 
+import org.forestware.expenseledger.domain.BlankNameException
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
@@ -32,6 +33,32 @@ class CategoryTest {
 
         category.rename("Meals")
         assertEquals("Meals", category.name)
+    }
+
+    @Test
+    fun constructor_paddedName_nameTrimmed() {
+        assertEquals("Food", Category("  Food ").name)
+    }
+
+    @Test
+    fun constructor_blankName_exceptionThrown() {
+        assertThrows<BlankNameException> { Category(" \t ") }
+    }
+
+    @Test
+    fun rename_paddedName_nameChangedTrimmed() {
+        val category = Category("Food")
+
+        category.rename(" Meals  ")
+        assertEquals("Meals", category.name)
+    }
+
+    @Test
+    fun rename_blankName_exceptionThrown() {
+        val category = Category("Food")
+
+        assertThrows<BlankNameException> { category.rename("  ") }
+        assertEquals("Food", category.name)
     }
 
     @Test

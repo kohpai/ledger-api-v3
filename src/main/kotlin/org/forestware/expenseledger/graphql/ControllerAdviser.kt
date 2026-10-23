@@ -3,6 +3,7 @@ package org.forestware.expenseledger.graphql
 import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import org.forestware.expenseledger.domain.AccountNotFoundException
+import org.forestware.expenseledger.domain.BlankNameException
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.SubMinorUnitAmountException
 import org.forestware.expenseledger.domain.transaction.NonPositiveAmountException
@@ -48,6 +49,13 @@ class ControllerAdviser {
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
         badRequest(builder, ErrorCode.NON_POSITIVE_AMOUNT, ex)
+
+    @GraphQlExceptionHandler
+    fun handle(
+        ex: BlankNameException,
+        builder: GraphqlErrorBuilder<*>,
+    ): GraphQLError =
+        badRequest(builder, ErrorCode.BLANK_NAME, ex)
 
     @GraphQlExceptionHandler
     fun handle(

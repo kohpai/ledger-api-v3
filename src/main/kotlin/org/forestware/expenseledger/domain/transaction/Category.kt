@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import org.forestware.expenseledger.domain.toName
 
 /**
  * The transaction types a category suits. ANY suits every type. Only a
@@ -21,7 +22,7 @@ class Category(name: String, type: CategoryType = CategoryType.ANY) {
     @JsonProperty("id")
     val id: Long? = null
 
-    var name: String = name
+    var name: String = name.toName()
         protected set
 
     @Enumerated(EnumType.STRING)
@@ -31,7 +32,7 @@ class Category(name: String, type: CategoryType = CategoryType.ANY) {
     /** Renames this category. "Other" can't be: it is found by name. */
     fun rename(name: String) {
         requireNotOther("renamed")
-        this.name = name
+        this.name = name.toName()
     }
 
     /** Retypes this category. "Other" can't be: it suits every type. */

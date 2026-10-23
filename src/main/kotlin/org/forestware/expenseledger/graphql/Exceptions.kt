@@ -16,6 +16,7 @@ enum class ErrorCode {
     CATEGORY_PROTECTED,
     NAME_TAKEN,
     SUB_MINOR_UNIT_AMOUNT,
+    BLANK_NAME,
 }
 
 abstract class ExpenseLedgerException(

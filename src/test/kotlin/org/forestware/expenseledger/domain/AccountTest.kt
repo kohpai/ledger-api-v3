@@ -61,6 +61,36 @@ class AccountTest {
     }
 
     @Test
+    fun constructor_paddedName_nameTrimmed() {
+        val account = Account("  Wallet ", Money(100, Currency.USD))
+
+        assertEquals("Wallet", account.name)
+    }
+
+    @Test
+    fun constructor_blankName_exceptionThrown() {
+        assertThrows(BlankNameException::class.java) {
+            Account(" \t ", Money(100, Currency.USD))
+        }
+    }
+
+    @Test
+    fun rename_paddedName_nameTrimmed() {
+        val account = Account("Test Account", Money(100, Currency.USD))
+
+        account.rename(" Renamed  ")
+        assertEquals("Renamed", account.name)
+    }
+
+    @Test
+    fun rename_blankName_exceptionThrown() {
+        val account = Account("Test Account", Money(100, Currency.USD))
+
+        assertThrows(BlankNameException::class.java) { account.rename("  ") }
+        assertEquals("Test Account", account.name)
+    }
+
+    @Test
     fun correctBalance_matchingCurrency_balanceReplaced() {
         val account = Account("Test Account", Money(100, Currency.USD))
 

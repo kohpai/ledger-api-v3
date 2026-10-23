@@ -170,6 +170,91 @@ class AccountControllerTest(
     }
 
     @Test
+    fun createAccount_paddedName_createsTrimmed() {
+        tester
+            .documentName("createAccount")
+            .variable("name", "  Wallet ")
+            .variable("amount", 0)
+            .variable("currency", "USD")
+            .execute()
+            .path("createAccount.name")
+            .entity<String>()
+            .isEqualTo("Wallet")
+    }
+
+    @Test
+    fun createAccount_paddedTakenName_returnsNameTaken() {
+        tester.createAccount(Account("Wallet", Money(1000, Currency.USD)))
+
+        tester
+            .documentName("createAccount")
+            .variable("name", " Wallet ")
+            .variable("amount", 0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.NAME_TAKEN.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun createAccount_blankName_returnsBlankName() {
+        tester
+            .documentName("createAccount")
+            .variable("name", "   ")
+            .variable("amount", 0)
+            .variable("currency", "USD")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.BLANK_NAME.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchAccount_blankName_returnsBlankName() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .patch("patchAccount", account.id!!, "name" to "  ")
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.BLANK_NAME.name,
+                    extensions["code"],
+                )
+            }
+        assertEquals("Account", tester.getAccount(account.id!!).name)
+    }
+
+    @Test
     fun account_existingId_returnsAccount() {
         val expected =
             tester.createAccount(Account("Account B", Money(150, Currency.THB)))

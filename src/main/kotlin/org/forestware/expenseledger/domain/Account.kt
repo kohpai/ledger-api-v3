@@ -32,14 +32,14 @@ class Account(
     @JsonProperty("id")
     val id: Long? = null
 
-    var name: String = name
+    var name: String = name.toName()
         protected set
 
     val balance: Money
         get() = _balance
 
     fun rename(name: String) {
-        this.name = name
+        this.name = name.toName()
     }
 
     /** Overwrites the balance, as a manual correction. */
