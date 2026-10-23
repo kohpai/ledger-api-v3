@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [index]
 ---
 
@@ -25,7 +25,7 @@ documents live in `raw/` (not listed here).
 
 | Page | Kind | One-liner | Status |
 |---|---|---|---|
-| [[Account]] | entity / aggregate root | A named pot of money in one currency, owned by a user | draft |
+| [[Account]] | entity / aggregate root | A named pot of money in one currency, owned by a user; Cash and Bank seeded on init | draft |
 | [[Money]] | value object | Amount + currency; arithmetic refuses to mix currencies | draft |
 | [[Currency]] | value object (enum) | The four supported currencies: USD, THB, EUR, JPY | draft |
 | [[Transaction]] | abstract entity | A recorded, reversible money movement | draft |

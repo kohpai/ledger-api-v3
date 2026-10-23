@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [concept, glossary, ubiquitous-language]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -31,7 +31,7 @@ pages should match this list. If a synonym creeps in, resolve it here.
 | **Category type** | Which transaction types a [[Category]] suits: `ANY`, `EXPENSE`, `INCOME`, `TRANSFER`. A picker hint, never validated. | [[Transaction]] type (what a transaction *is*) |
 | **None** | The sentinel default [[Category]] for uncategorised transactions. | `null` — the model uses the "None" row, not null |
 | **App User** | The tenant; owns all data. [[App User]] | The OIDC identity provider's user (that is `providerUserId`) |
-| **Initialize (a user)** | Seed the default categories, flip `isInitialized`. [[App User]] | Auto-provisioning the `AppUser` row (happens earlier, in a filter) |
+| **Initialize (a user)** | Seed the default categories and accounts, flip `isInitialized`. [[App User]] | Auto-provisioning the `AppUser` row (happens earlier, in a filter) |
 | **Overdraft** | A negative [[Account]] balance. Allowed. | An error condition — it is not one here |
 
 ## Name clash: "transaction"

@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-19
+updated: 2026-10-24
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -14,6 +14,9 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/graphql/AccountControllerTest.kt
   - conversation 2026-10-18 (deleteAccount with history)
   - conversation 2026-10-18 (patchAccount)
+  - src/main/kotlin/org/forestware/expenseledger/graphql/AppUserController.kt
+  - src/test/kotlin/org/forestware/expenseledger/graphql/DefaultAccountsTest.kt
+  - conversation 2026-10-24 (default accounts)
 ---
 
 # Account
@@ -52,6 +55,16 @@ alongside it (embedded [[Money]]).
 
 `user_id` exists in the table but not on the Kotlin class — it is set by a DB
 trigger and enforced by RLS. See [[Tenant Isolation]].
+
+## Default accounts
+
+`DefaultAccounts` (an `object` in `Account.kt`) defines the starter set
+seeded when a user calls `initializeUser(currency)`: `Cash` and `Bank`,
+both with a zero balance in that currency (`THB` when omitted).
+
+Unlike the default [[Category]] "None", nothing depends on them: they are
+plain accounts the user can rename, correct or delete. Users initialized
+before 2026-10-24 have none (`initializeUser` is a no-op for them).
 
 ## Behavior
 
@@ -127,6 +140,12 @@ unknown or foreign account is `AccountNotFoundException`
 
 ## Rationale
 
+- **Default accounts are a convenience** (author's decision, 2026-10-24):
+  a new user can record a transaction without first creating an account.
+  The currency is an argument, not fixed, because an account's currency
+  never changes; `THB` is the default so callers that don't pass one keep
+  working. It is `Currency!` with a default, so an explicit `null` is a
+  validation error rather than a server error.
 - **Hard delete, no archived flag.** An archived account would still hold
   its `UNIQUE (name, user_id)` slot.
 - **Transfers are rewritten, not cascaded.** Deleting a transfer would

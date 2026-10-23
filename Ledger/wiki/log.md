@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [log]
 ---
 
@@ -456,3 +456,11 @@ for ledger-app, never validated against transactions. Set on
 
 The drawio Category box has no type. Widened N16 rather than adding a
 row: it already tracks the box's missing members. Pages: [[Model vs Code]].
+
+## [2026-10-24] ingest | Default accounts seeded on initializeUser
+
+`initializeUser(currency: Currency! = THB)` now also seeds zero-balance
+`Cash` and `Bank` accounts (`DefaultAccounts`, `Account.kt`) in the given
+currency. Author's decision: a convenience, not protected like "None".
+Updated [[Account]] (Default accounts, Rationale), [[App User]]
+(Lifecycle), [[Ubiquitous Language]] (Initialize), [[index]].

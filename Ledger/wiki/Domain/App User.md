@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-18
+updated: 2026-10-24
 tags: [domain, tenant, app-user]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/application/AppUser.kt
@@ -10,6 +10,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/application/RlsAspect.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/AppUserController.kt
   - src/main/resources/db/migration/V2__enable_rls.sql
+  - src/test/kotlin/org/forestware/expenseledger/graphql/DefaultAccountsTest.kt
 ---
 
 # App User
@@ -33,7 +34,7 @@ the authenticated identity and the domain, more infrastructure than model.
 |---|---|---|
 | `id` | `Long?` | DB identity. Used as `app.current_user_id` in RLS. |
 | `providerUserId` | `String` | The OIDC `sub` claim. Unique. |
-| `isInitialized` | `Boolean` | False until `initializeUser` seeds the default [[Category]] set. |
+| `isInitialized` | `Boolean` | False until `initializeUser` seeds the default [[Category]] and [[Account]] sets. |
 
 ## Lifecycle
 
@@ -44,9 +45,11 @@ the authenticated identity and the domain, more infrastructure than model.
    is skipped (`shouldNotFilter`), and the kubelet liveness/readiness probes
    hit a separate `permitAll` chain that omits the filter entirely
    (`SecurityConfig.kt`).
-2. **Initialize.** The `initializeUser` mutation seeds the seven default
-   categories and flips `isInitialized` to true. Idempotent — returns `true`
-   immediately if already initialized (`AppUserController.kt:22`).
+2. **Initialize.** `initializeUser(currency: Currency! = THB)` seeds the
+   seven default categories and the default `Cash` and `Bank` accounts in
+   `currency` ([[Account#Default accounts]]), and flips `isInitialized` to
+   true. Idempotent — returns `true` immediately if already initialized,
+   ignoring `currency` (`AppUserController.kt`).
 3. Until initialized, transactions that need the default "None" category fail
    with `CATEGORY_DEFAULTS_NOT_FOUND` (see [[Category]]).
 
