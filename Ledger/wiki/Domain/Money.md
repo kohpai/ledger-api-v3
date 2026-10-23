@@ -1,11 +1,13 @@
 ---
 type: value-object
 status: draft
-updated: 2026-10-12
+updated: 2026-10-24
 tags: [domain, money, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/MoneyTest.kt
+  - src/main/resources/db/migration/V8__round_sub_minor_unit_amounts.sql
+  - conversation 2026-10-24 (reject sub-minor-unit amounts)
 ---
 
 # Money
@@ -32,7 +34,7 @@ closed four-currency set needs.
 
 | Field | Type | Notes |
 |---|---|---|
-| `amount` | `BigDecimal` | Exact decimal. Convenience constructors accept `Int` and `Double`. |
+| `amount` | `BigDecimal` | Exact decimal, at most [[Currency]]`.minorUnits` places (M2). Convenience constructors accept `Int` and `Double`; a `Double` converts via `BigDecimal.valueOf`, keeping its decimal form. |
 | `currency` | [[Currency]] | Stored as `EnumType.STRING`. |
 
 ## Behavior
@@ -48,6 +50,12 @@ closed four-currency set needs.
 - **Arithmetic never crosses currencies.** `plus` / `minus` on mismatched
   currencies throw `CurrencyMismatchException`. This is the single most
   repeated rule in the model — see [[Invariants#Currency consistency]].
+- **No amount finer than the currency's minor unit** (M2). The constructor
+  throws `SubMinorUnitAmountException` (`BAD_REQUEST` /
+  `SUB_MINOR_UNIT_AMOUNT`) when `amount`, trailing zeros stripped, has
+  more places than `currency.minorUnits`: `0.005 THB` and `0.5 JPY` are
+  rejected, `1.0000 JPY` is fine. Sums and differences of valid values
+  stay valid. See [[Invariants#Amounts]].
 - Equality is **scale-insensitive**: `equals` compares `amount` with
   `BigDecimal.compareTo`, so `Money(1.0, USD) == Money(1.00, USD)`.
 
@@ -63,12 +71,27 @@ closed four-currency set needs.
 
 ## Notes
 
-- No rounding policy and no minor-unit awareness. `NUMERIC(19, 4)` in the DB
-  gives 4 decimal places of storage precision; the model itself imposes
-  nothing.
+- No rounding: an amount past the minor unit is rejected, never rounded.
+  `NUMERIC(19, 4)` in the DB is wider than any minor unit.
+- Hibernate loads a stored `Money` through the JPA no-arg constructor,
+  which skips the check. `V8__round_sub_minor_unit_amounts.sql` rounded
+  the amounts stored before M2 (half-even; a transaction amount that
+  would round to zero keeps one minor unit), so every row loads valid.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
   negative balances are representable. Transaction amounts are checked
   separately (T7/T5 in [[Invariants#Amounts]]).
+
+## Rationale
+
+- **Reject, don't round** (author's decision, 2026-10-24). Silently
+  rounding would record an amount the user never entered. The client
+  rounds; the server refuses what it can't store faithfully.
+- **On `Money`, not at the API boundary.** The invariant belongs to the
+  value object, so every caller is covered. Rejected: validating only
+  `MoneyInput`, which would have left stored sub-minor data untouched
+  at the cost of a `Money` that could hold an impossible amount.
+- **Stored rows were rounded** rather than left: otherwise the next
+  `plus` / `minus` on a legacy balance like `29989.995 THB` would throw.
 
 ## Relationships
 

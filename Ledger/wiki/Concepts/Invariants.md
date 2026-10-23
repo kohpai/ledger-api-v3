@@ -62,10 +62,14 @@ Owner: [[Transaction Lifecycle]].
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
+| M2 | A [[Money]] amount has at most its [[Currency]]'s `minorUnits` decimal places (trailing zeros ignored) | `Money` init | `MoneyTest.init_subMinorUnitAmount_exceptionThrown`, `MoneyTest.init_fractionalJpy_exceptionThrown`, `TransactionControllerTest.*_subMinorUnit*`, `AccountControllerTest.*_subMinorUnitBalance_*` |
 | T7 | A [[Transaction]] `amount` must be **strictly `> 0`** (create and set) | `requirePositive` in `Transaction.kt` | `TransactionTest.create*_nonPositiveAmount_exceptionThrown`, `*Test.setAmount_nonPositiveAmount_*` |
 | T5 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `requirePositive` in the `convertedAmount` setter and `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
 
-The rule is on **transaction amounts**, not on [[Money]]: balances can go
+M2 covers every [[Money]]: balances, amounts, converted amounts. It is
+`BAD_REQUEST` / `SUB_MINOR_UNIT_AMOUNT`.
+
+T7 and T5 are on **transaction amounts**, not on [[Money]]: balances can go
 negative (overdraft, see [[Account]]), so `Money` stays sign-agnostic. It
 lives in the domain rather than the GraphQL controllers so every caller is
 covered.

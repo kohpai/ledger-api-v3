@@ -68,8 +68,6 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Currency
 
-- No per-currency precision (JPY stored `NUMERIC(19,4)` like the rest). —
-  [[Currency]]
 - If the model ever computed conversions itself, where would rates come from?
 
 ## Users

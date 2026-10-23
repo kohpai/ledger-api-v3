@@ -110,7 +110,7 @@ be cleared. Moving to an account of another currency needs a matching
 `amount` (or `convertedAmount` for a transfer's `to`) in the same patch.
 
 Domain exceptions map to `BAD_REQUEST` codes: `CURRENCY_MISMATCH`,
-`NON_POSITIVE_AMOUNT`, `INVALID_TRANSACTION` (other
+`NON_POSITIVE_AMOUNT`, `SUB_MINOR_UNIT_AMOUNT`, `INVALID_TRANSACTION` (other
 `TransactionException`s). A malformed `occurredAt` (or filter date) is
 `BAD_REQUEST` / `INVALID_DATE_TIME`, raised while parsing, before any
 change. Not found / not owned is `RESOURCE_NOT_FOUND` (RLS hides other

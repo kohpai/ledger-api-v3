@@ -26,8 +26,8 @@ documents live in `raw/` (not listed here).
 | Page | Kind | One-liner | Status |
 |---|---|---|---|
 | [[Account]] | entity / aggregate root | A named pot of money in one currency, owned by a user; Cash and Bank seeded on init | draft |
-| [[Money]] | value object | Amount + currency; arithmetic refuses to mix currencies | draft |
-| [[Currency]] | value object (enum) | The four supported currencies: USD, THB, EUR, JPY | draft |
+| [[Money]] | value object | Amount + currency; refuses to mix currencies or go past the minor unit | draft |
+| [[Currency]] | value object (enum) | The four supported currencies and their minor units | draft |
 | [[Transaction]] | abstract entity | A recorded, reversible money movement | draft |
 | [[Expense]] | entity | Money leaves one account (`withdraw`) | draft |
 | [[Income]] | entity | Money enters one account (`deposit`) | draft |

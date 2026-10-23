@@ -1,11 +1,12 @@
 ---
 type: value-object
 status: draft
-updated: 2026-09-02
+updated: 2026-10-24
 tags: [domain, currency, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
   - src/main/resources/graphql/schema.graphqls
+  - conversation 2026-10-24 (reject sub-minor-unit amounts)
 ---
 
 # Currency
@@ -20,6 +21,11 @@ supports exactly four currencies.
 `USD`, `THB`, `EUR`, `JPY` (declared in `Money.kt:8`, mirrored verbatim in the
 GraphQL schema and the `Currency` enum type).
 
+Each carries `minorUnits`, the places after the decimal point in its
+smallest unit: `JPY` 0, the others 2. [[Money]] rejects an amount finer
+than that (M2). `V8__round_sub_minor_unit_amounts.sql` mirrors the table
+in SQL.
+
 ## Classification
 
 Value object, modelled as a Kotlin `enum class`. Stored as `EnumType.STRING`
@@ -32,10 +38,9 @@ in every table that holds money (`currency`, `converted_currency`).
 - No exchange-rate data lives in the model. Currency conversion on a
   [[Transfer]] is supplied by the caller as an explicit `convertedAmount`;
   the model never looks up a rate. See [[Multi-Currency Transfer]].
+- Adding a currency also means giving it `minorUnits`.
 
 ## Open questions
 
-- `JPY` has no minor unit in reality, but the model stores all amounts as
-  `NUMERIC(19, 4)` regardless. No per-currency precision rules. Acceptable?
 - Where would rates come from if the model ever computed conversions itself
   (external feed, user input, stored table)? Undecided.

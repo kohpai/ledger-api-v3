@@ -471,3 +471,12 @@ Updated [[Account]] (Default accounts, Rationale), [[App User]]
 name it. V7 renames each user's row and merges a user's own "Other" into
 it. Pages: [[Category]], [[Invariants]], [[Ubiquitous Language]],
 [[Model vs Code]], and pages that mentioned "None".
+
+## [2026-10-24] decision | Money rejects amounts past the minor unit
+
+`Currency.minorUnits` (JPY 0, others 2); `Money` throws
+`SubMinorUnitAmountException` → `SUB_MINOR_UNIT_AMOUNT` (M2). Author's
+call: reject, never round, and enforce on `Money` itself. V8 rounded
+stored amounts half-even. Found by ledger-app testing. Pages: [[Money]],
+[[Currency]], [[Invariants]], [[Transaction Lifecycle]],
+[[Open Questions]], [[index]].
