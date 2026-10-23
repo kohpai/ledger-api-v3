@@ -6,6 +6,8 @@ import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.graphql.execution.ErrorType
@@ -214,6 +216,28 @@ class TransactionControllerFilterTest(
                 assertEquals(
                     ErrorType.BAD_REQUEST.name,
                     error.extensions["classification"],
+                )
+            }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -1])
+    fun transactions_requestTooFew_returnsError(first: Int) {
+        tester
+            .documentName("getTransactions")
+            .variable("first", first)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.TOO_FEW_ROWS.name,
+                    extensions["code"],
                 )
             }
     }

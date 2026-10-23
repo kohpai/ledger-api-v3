@@ -22,10 +22,12 @@ class AccountController(
     @Transactional(readOnly = true)
     fun accounts(
         subrange: ScrollSubrange,
+        @Argument first: Int,
         @Argument sort: List<OrderInput>?,
     ): Slice<Account> =
         accountRepository.findAll(
             subrange.toPageable(
+                first,
                 sort?.toSort() ?: defaultSort,
             ),
         )

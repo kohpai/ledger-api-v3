@@ -7,6 +7,8 @@ import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.graphql.execution.ErrorType
@@ -478,6 +480,28 @@ class AccountControllerTest(
             .path("accounts.edges[*].node")
             .entityList<Account>()
             .hasSize(DefaultAccounts.size + 2)
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -1])
+    fun accounts_requestTooFew_returnsError(first: Int) {
+        tester
+            .documentName("getAccounts")
+            .variable("first", first)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.TOO_FEW_ROWS.name,
+                    extensions["code"],
+                )
+            }
     }
 
     @Test

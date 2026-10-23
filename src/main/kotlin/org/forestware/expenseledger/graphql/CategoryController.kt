@@ -24,10 +24,12 @@ class CategoryController(
     @Transactional(readOnly = true)
     fun categories(
         subrange: ScrollSubrange,
+        @Argument first: Int,
         @Argument sort: List<OrderInput>?,
     ): Slice<Category> =
         categoryRepository.findAll(
             subrange.toPageable(
+                first,
                 sort?.toSort() ?: defaultSort,
             ),
         )
