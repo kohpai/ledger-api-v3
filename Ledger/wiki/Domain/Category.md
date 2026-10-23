@@ -18,6 +18,9 @@ sources:
   - conversation 2026-10-24 (None renamed to Other)
   - src/main/resources/db/migration/V9__case_insensitive_names.sql
   - conversation 2026-10-24 (case-insensitive names)
+  - src/main/kotlin/org/forestware/expenseledger/domain/Name.kt
+  - src/main/resources/db/migration/V10__trim_names.sql
+  - conversation 2026-10-24 (trimmed, non-blank names)
 ---
 
 # Category
@@ -37,7 +40,7 @@ ignoring case (unique index on `(lower(name), user_id)`, V9).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `name` | `String` | Unique per [[App User]], ignoring case. Changed only by `rename` (`protected set`) |
+| `name` | `String` | Trimmed and never blank, as for [[Account]]. Unique per [[App User]], ignoring case. Changed only by `rename` (`protected set`) |
 | `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Changed only by `retype` (`protected set`) |
 
 ## Default categories
@@ -102,7 +105,7 @@ transactions in ID order
 ## Invariants
 
 - One [[Transaction]] → exactly one Category (defaulting to "Other").
-- `name` unique per user, ignoring case.
+- `name` trimmed, never blank, and unique per user ignoring case.
 - Deleting a category never deletes a transaction or changes a balance,
   and "Other" can't be deleted (C1).
 - "Other" can't be renamed (C2).

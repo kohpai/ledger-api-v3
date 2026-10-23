@@ -502,3 +502,10 @@ ledger-app testing. Pages: [[Tenant Isolation]].
 Money.drawio lacks `Currency.minorUnits` and M2: new gap N20. AppUser.drawio
 says names are unique per user but not "ignoring case": widened N4.
 Pages: [[Model vs Code]], [[Money]].
+
+## [2026-10-24] ingest | names are trimmed and never blank
+
+Fixes a ledger-app finding: whitespace-only names were accepted and
+" Food " sat beside "Food". `String.toName()` trims and throws
+`BlankNameException` (`BLANK_NAME`) for Account and Category. V10 cleaned
+stored names. Pages: [[Account]], [[Category]], [[Invariants]].

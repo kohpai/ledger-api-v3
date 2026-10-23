@@ -19,6 +19,9 @@ sources:
   - conversation 2026-10-24 (default accounts)
   - src/main/resources/db/migration/V9__case_insensitive_names.sql
   - conversation 2026-10-24 (case-insensitive names)
+  - src/main/kotlin/org/forestware/expenseledger/domain/Name.kt
+  - src/main/resources/db/migration/V10__trim_names.sql
+  - conversation 2026-10-24 (trimmed, non-blank names)
 ---
 
 # Account
@@ -49,7 +52,7 @@ match (`Account.equals`, `Account.kt:61`).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity, null until persisted |
-| `name` | `String` | Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Changed only by `rename` (`protected set`) |
+| `name` | `String` | Trimmed and never blank (`String.toName()`, `Name.kt`). Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Changed only by `rename` (`protected set`) |
 | `balance` | [[Money]] | Exposed read-only; backed by private `_balance` |
 
 The `balance` column is `NUMERIC(19, 4)`; the currency is stored as text
@@ -155,6 +158,12 @@ unknown or foreign account is `AccountNotFoundException`
   Recasing an account's own name is allowed. V9 renamed accounts that
   already clashed — the oldest keeps its name, the rest get a ` (n)`
   suffix — because accounts hold balances and can't be merged.
+- **Names are trimmed and never blank** (bug found by ledger-app,
+  2026-10-24). Surrounding whitespace is invisible in the app, so
+  " Wallet " next to "Wallet" looked like a duplicate. The rule is shared
+  with [[Category]] and runs on construction and `rename`; a blank name
+  is `BAD_REQUEST` / `BLANK_NAME`. V10 trimmed stored names, renamed
+  blank ones to "Unnamed" and resolved the clashes as V9 does.
 - **Transfers are rewritten, not cascaded.** Deleting a transfer would
   either change R's balance (reverse) or leave R's history not adding up
   to its balance (no reverse). One-sided on R keeps both: the money really
