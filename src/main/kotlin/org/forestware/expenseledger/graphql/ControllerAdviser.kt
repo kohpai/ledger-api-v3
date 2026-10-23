@@ -4,6 +4,7 @@ import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import org.forestware.expenseledger.domain.AccountNotFoundException
 import org.forestware.expenseledger.domain.CurrencyMismatchException
+import org.forestware.expenseledger.domain.SubMinorUnitAmountException
 import org.forestware.expenseledger.domain.transaction.NonPositiveAmountException
 import org.forestware.expenseledger.domain.transaction.ProtectedCategoryException
 import org.forestware.expenseledger.domain.transaction.TransactionException
@@ -47,6 +48,13 @@ class ControllerAdviser {
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
         badRequest(builder, ErrorCode.NON_POSITIVE_AMOUNT, ex)
+
+    @GraphQlExceptionHandler
+    fun handle(
+        ex: SubMinorUnitAmountException,
+        builder: GraphqlErrorBuilder<*>,
+    ): GraphQLError =
+        badRequest(builder, ErrorCode.SUB_MINOR_UNIT_AMOUNT, ex)
 
     @GraphQlExceptionHandler
     fun handle(

@@ -6,5 +6,5 @@ import java.math.BigDecimal
 
 data class MoneyInput(val amount: Double, val currency: Currency) {
     fun toMoney() =
-        Money(BigDecimal(amount), currency)
+        Money(BigDecimal.valueOf(amount), currency)
 }

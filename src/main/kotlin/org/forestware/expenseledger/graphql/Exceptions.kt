@@ -14,6 +14,7 @@ enum class ErrorCode {
     INVALID_DATE_TIME,
     CATEGORY_PROTECTED,
     NAME_TAKEN,
+    SUB_MINOR_UNIT_AMOUNT,
 }
 
 abstract class ExpenseLedgerException(

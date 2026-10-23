@@ -190,6 +190,57 @@ class AccountControllerTest(
     }
 
     @Test
+    fun createAccount_subMinorUnitBalance_returnsError() {
+        tester
+            .documentName("createAccount")
+            .variable("name", "Account")
+            .variable("amount", 0.005)
+            .variable("currency", "THB")
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.SUB_MINOR_UNIT_AMOUNT.name,
+                    extensions["code"],
+                )
+            }
+    }
+
+    @Test
+    fun patchAccount_subMinorUnitBalance_returnsErrorAndUnchanged() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.JPY)),
+        )
+
+        tester
+            .patch(
+                "patchAccount",
+                account.id!!,
+                "balance" to money(0.5, "JPY"),
+            )
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                val extensions = errors.first().extensions
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    extensions["classification"],
+                )
+                assertEquals(
+                    ErrorCode.SUB_MINOR_UNIT_AMOUNT.name,
+                    extensions["code"],
+                )
+            }
+        assertEquals(account, tester.getAccount(account.id!!))
+    }
+
+    @Test
     fun patchAccount_nonExistingId_returnsResourceNotFound() {
         tester
             .patch("patchAccount", 9999L, "name" to "Renamed")

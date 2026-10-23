@@ -148,6 +148,25 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_subMinorUnitAmount_returnsErrorAndBalanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.THB)),
+        )
+
+        tester.documentName("withdraw")
+            .variable("fromAccountId", account.id!!)
+            .variable("amount", 0.005)
+            .variable("currency", "THB")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.SUB_MINOR_UNIT_AMOUNT)
+
+        assertEquals(
+            Money(1000, Currency.THB),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun withdraw_withNonExistingCategoryId_returnsError() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -285,6 +304,25 @@ class TransactionControllerTest(
 
         assertEquals(
             Money(500, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deposit_subMinorUnitAmount_returnsErrorAndBalanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Destination", Money(500, Currency.THB)),
+        )
+
+        tester.documentName("deposit")
+            .variable("toAccountId", account.id!!)
+            .variable("amount", 0.005)
+            .variable("currency", "THB")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.SUB_MINOR_UNIT_AMOUNT)
+
+        assertEquals(
+            Money(500, Currency.THB),
             tester.getAccount(account.id!!).balance,
         )
     }
@@ -491,6 +529,61 @@ class TransactionControllerTest(
         assertEquals(
             Money(1000, Currency.USD),
             tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun transfer_subMinorUnitAmount_returnsErrorAndBalancesUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.THB)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.THB)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", fromAccount.id!!)
+            .variable("toAccountID", toAccount.id!!)
+            .variable("amount", 0.005)
+            .variable("currency", "THB")
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.SUB_MINOR_UNIT_AMOUNT)
+
+        assertEquals(
+            Money(1000, Currency.THB),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(500, Currency.THB),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun transfer_subMinorUnitConvertedAmount_returnsErrorAndUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.JPY)),
+        )
+
+        tester.documentName("transfer")
+            .variable("fromAccountId", fromAccount.id!!)
+            .variable("toAccountID", toAccount.id!!)
+            .variable("amount", 10.0)
+            .variable("currency", "USD")
+            .variable("convertedAmount", money(1500.5, "JPY"))
+            .execute()
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.SUB_MINOR_UNIT_AMOUNT)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(0, Currency.JPY),
+            tester.getAccount(toAccount.id!!).balance,
         )
     }
 
@@ -1278,6 +1371,20 @@ class TransactionControllerTest(
         tester
             .patch(type.mutation, tx.id!!, "amount" to money(50, "JPY"))
             .assertError(ErrorType.BAD_REQUEST, ErrorCode.CURRENCY_MISMATCH)
+
+        assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionType::class)
+    fun patch_subMinorUnitAmount_returnsErrorAndUnchanged(
+        type: TransactionType,
+    ) {
+        val (tx) = createTransaction(type)
+
+        tester
+            .patch(type.mutation, tx.id!!, "amount" to money(0.005, "USD"))
+            .assertError(ErrorType.BAD_REQUEST, ErrorCode.SUB_MINOR_UNIT_AMOUNT)
 
         assertEquals(Money(100, Currency.USD), tester.getTransactionAmount(tx))
     }

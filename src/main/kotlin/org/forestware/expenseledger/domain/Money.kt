@@ -5,11 +5,12 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import java.math.BigDecimal
 
-enum class Currency {
-    USD,
-    THB,
-    EUR,
-    JPY,
+/** [minorUnits]: digits after the decimal point in its smallest unit. */
+enum class Currency(val minorUnits: Int) {
+    USD(2),
+    THB(2),
+    EUR(2),
+    JPY(0),
 }
 
 @Embeddable
@@ -18,10 +19,16 @@ data class Money(
     @Enumerated(EnumType.STRING)
     val currency: Currency,
 ) {
+    init {
+        if (amount.stripTrailingZeros().scale() > currency.minorUnits) {
+            throw SubMinorUnitAmountException(amount, currency)
+        }
+    }
+
     constructor(
         amount: Double,
         currency: Currency,
-    ) : this(BigDecimal(amount), currency)
+    ) : this(BigDecimal.valueOf(amount), currency)
 
     constructor(
         amount: Int,
