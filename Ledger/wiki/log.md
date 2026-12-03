@@ -553,3 +553,11 @@ Commit / reverse, snapshots, T1, L3/L5/L7 and W1 are gone. New page
 [[Expense]], [[Income]], [[Transfer]], [[Invariants]], [[Open Questions]],
 [[Domain Model Overview]], [[Ubiquitous Language]], [[Money]], [[Category]],
 [[Multi-Currency Transfer]], [[Tenant Isolation]], [[Model vs Code]] (D2b).
+
+## [2026-12-04] compare | derived balances vs drawio
+
+Three new rows. N22: both diagrams' Account keeps a stored balance with
+deposit / withdraw and T1. N23: no Balance Check or B1–B4. N24: commit /
+reverse, their pseudo-code and the snapshot lifecycle are gone; it
+supersedes N2, N14, N19, and N22/N23 supersede N17. N7 (W1) resolved.
+Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]].

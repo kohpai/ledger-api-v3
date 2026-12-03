@@ -93,9 +93,9 @@ balance.
 ### Patching
 
 > [!warning] Model vs code
-> Transaction.drawio's Account box still holds a stored balance with
-> `correctBalance()`; the code derives the balance from balance checks.
-> [[Model vs Code]] N17.
+> Both diagrams' Account box still holds a stored `balance` with
+> `deposit` / `withdraw`, and T1; the code derives the balance from
+> balance checks. [[Model vs Code]] N22.
 
 `patchAccount(id, name, balance): Account!` renames the account and/or
 records a [[Balance Check]]; omitted arguments stay unchanged. A

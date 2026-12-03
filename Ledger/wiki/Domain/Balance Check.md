@@ -29,6 +29,9 @@ An account's first check is its **opening balance**; a later one is a
 An account's balance is not stored. It is its latest check plus the
 transactions after it — see [[#Balance]].
 
+> [!warning] Model vs code
+> Neither diagram has a Balance Check or B1–B4. [[Model vs Code]] N23.
+
 ## Classification
 
 Entity (`BalanceCheck`), identity the generated `id`. It belongs to one

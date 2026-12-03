@@ -77,7 +77,7 @@ The lifecycle is the heart of this entity — full detail in
 > [!warning] Model vs code
 > The author's lifecycle commits, reverses and snapshots a transaction;
 > the code has none of these, since balances are derived.
-> [[Model vs Code]] N14, N19.
+> [[Model vs Code]] N24.
 
 | Operation | Effect |
 |---|---|
