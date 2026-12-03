@@ -66,6 +66,20 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_moreThanBalance_balanceNegative() {
+        val account = tester.createAccount(
+            Account("Source", Money(100, Currency.USD)),
+        )
+
+        tester.withdraw(account.id!!, 150.0, "USD")
+
+        assertEquals(
+            Money(-50, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun withdraw_withCategoryId_createsExpenseWithCategory() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -459,6 +473,27 @@ class TransactionControllerTest(
         val updatedTo = tester.getAccount(toAccount.id!!)
         assertEquals(Money(700, Currency.USD), updatedFrom.balance)
         assertEquals(Money(800, Currency.USD), updatedTo.balance)
+    }
+
+    @Test
+    fun transfer_moreThanBalance_fromBalanceNegative() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(100, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.USD)),
+        )
+
+        tester.transfer(fromAccount.id!!, toAccount.id!!, 150.0, "USD")
+
+        assertEquals(
+            Money(-50, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(150, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
     }
 
     @Test
