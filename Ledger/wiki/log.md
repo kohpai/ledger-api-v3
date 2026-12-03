@@ -534,3 +534,9 @@ commit / reverse and W1's locking. Adjustments are computed on read, so a
 backdated transaction is absorbed by the check after it. `note` and
 `deleteBalanceCheck` recorded as future improvements.
 Pages: [[Open Questions]].
+
+## [2026-12-04] decide | balance-check details for implementation
+
+Recorded the rest of the design so a new session can build it: balance
+flow per type, the tie rule, `expected`, the GraphQL shape, the migration,
+the indexes and the build order. Pages: [[Open Questions]].
