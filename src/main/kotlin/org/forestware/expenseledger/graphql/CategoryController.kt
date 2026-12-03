@@ -57,8 +57,8 @@ class CategoryController(
         val category = categoryRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Category $id not found")
         }
-        name?.let { category.rename(it) }
-        type?.let { category.retype(it) }
+        name?.let { category.name = it }
+        type?.let { category.type = it }
         return category
     }
 
