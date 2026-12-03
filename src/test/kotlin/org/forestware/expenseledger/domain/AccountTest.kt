@@ -53,10 +53,10 @@ class AccountTest {
     }
 
     @Test
-    fun rename_newName_nameChanged() {
+    fun setName_newName_nameChanged() {
         val account = Account("Test Account", Money(100, Currency.USD))
 
-        account.rename("Renamed")
+        account.name = "Renamed"
         assertEquals("Renamed", account.name)
     }
 
@@ -75,18 +75,18 @@ class AccountTest {
     }
 
     @Test
-    fun rename_paddedName_nameTrimmed() {
+    fun setName_paddedName_nameTrimmed() {
         val account = Account("Test Account", Money(100, Currency.USD))
 
-        account.rename(" Renamed  ")
+        account.name = " Renamed  "
         assertEquals("Renamed", account.name)
     }
 
     @Test
-    fun rename_blankName_exceptionThrown() {
+    fun setName_blankName_exceptionThrown() {
         val account = Account("Test Account", Money(100, Currency.USD))
 
-        assertThrows(BlankNameException::class.java) { account.rename("  ") }
+        assertThrows(BlankNameException::class.java) { account.name = "  " }
         assertEquals("Test Account", account.name)
     }
 

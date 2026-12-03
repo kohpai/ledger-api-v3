@@ -55,7 +55,7 @@ class AccountController(
         val account = accountRepository.findLockedById(id).orElseThrow {
             ResourceNotFoundException("Account $id not found")
         }
-        name?.let { account.rename(it) }
+        name?.let { account.name = it }
         balance?.let { account.correctBalance(it.toMoney()) }
         return account
     }

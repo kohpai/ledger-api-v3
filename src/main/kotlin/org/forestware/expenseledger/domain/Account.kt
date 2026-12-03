@@ -32,15 +32,14 @@ class Account(
     @JsonProperty("id")
     val id: Long? = null
 
+    /** Trimmed, never blank. */
     var name: String = name.toName()
-        protected set
+        set(value) {
+            field = value.toName()
+        }
 
     val balance: Money
         get() = _balance
-
-    fun rename(name: String) {
-        this.name = name.toName()
-    }
 
     /** Overwrites the balance, as a manual correction. */
     fun correctBalance(balance: Money) {
