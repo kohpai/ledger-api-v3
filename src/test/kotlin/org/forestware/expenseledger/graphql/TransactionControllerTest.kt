@@ -142,6 +142,24 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_atBalanceCheck_alreadyInTheCheck() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+        val check = tester.checkBalance(account.id!!, money(900, "USD"))
+
+        tester.withdraw(account.id!!, 100.0, "USD", occurredAt = check.at)
+
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(account.id!!).first()
+        assertEquals(Money(900, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
+    }
+
+    @Test
     fun withdraw_invalidOccurredAt_returnsErrorAndBalanceUnchanged() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -314,6 +332,24 @@ class TransactionControllerTest(
             Money(1000, Currency.USD),
             tester.getAccount(account.id!!).balance,
         )
+    }
+
+    @Test
+    fun deposit_atBalanceCheck_alreadyInTheCheck() {
+        val account = tester.createAccount(
+            Account("Target", Money(1000, Currency.USD)),
+        )
+        val check = tester.checkBalance(account.id!!, money(1100, "USD"))
+
+        tester.deposit(account.id!!, 100.0, "USD", occurredAt = check.at)
+
+        assertEquals(
+            Money(1100, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(account.id!!).first()
+        assertEquals(Money(1100, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
     }
 
     @Test
@@ -537,6 +573,37 @@ class TransactionControllerTest(
             Money(500, Currency.USD),
             tester.getAccount(toAccount.id!!).balance,
         )
+    }
+
+    @Test
+    fun transfer_atBalanceCheck_alreadyInTheCheck() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val check = tester.checkBalance(fromAccount.id!!, money(700, "USD"))
+
+        tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            occurredAt = check.at,
+        )
+
+        assertEquals(
+            Money(700, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(800, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(fromAccount.id!!).first()
+        assertEquals(Money(700, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
     }
 
     @Test

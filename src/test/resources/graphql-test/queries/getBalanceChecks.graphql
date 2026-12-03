@@ -1,0 +1,22 @@
+query getBalanceChecks($id: ID!, $first: Int!, $after: String) {
+    account(id: $id) {
+        balanceChecks(first: $first, after: $after) {
+            edges {
+                cursor
+                node {
+                    id
+                    at
+                    balance { amount currency }
+                    expected { amount currency }
+                    adjustment { amount currency }
+                }
+            }
+            pageInfo {
+                hasNextPage
+                hasPreviousPage
+                startCursor
+                endCursor
+            }
+        }
+    }
+}

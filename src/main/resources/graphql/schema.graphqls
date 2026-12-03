@@ -40,7 +40,24 @@ type Money {
 type Account {
     id: ID!
     name: String!
+    "The latest balance check plus the transactions after it."
     balance: Money!
+    "Counted balances, newest first."
+    balanceChecks(first: Int!, after: String): BalanceCheckConnection!
+}
+
+"""
+A counted balance: the balance after everything up to and including `at`.
+An account's first check is its opening balance.
+"""
+type BalanceCheck {
+    id: ID!
+    at: String!
+    balance: Money!
+    "The previous check plus the transactions since; null for the opening check."
+    expected: Money
+    "balance − expected; null for the opening check."
+    adjustment: Money
 }
 
 enum CategoryType {
