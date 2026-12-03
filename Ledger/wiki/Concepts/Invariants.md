@@ -15,7 +15,7 @@ enforced and to the page that owns it. TDD means most of these have a named
 test — cited where known.
 
 Numbers follow the author's model (`raw/domain-models/*.drawio`): `M` for
-[[Money]], `T` for the Transaction diagram, `A` for [[App User]]. `W1`,
+[[Money]], `T` for the Transaction diagram, `A` for [[App User]]. `B*`,
 `L*` and `C*` are wiki-only: the model states the lifecycle rules through
 its pseudo-code instead of numbering them.
 
@@ -26,15 +26,18 @@ The model never lets two different [[Currency]] values interact implicitly.
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | M1 | `Money + Money` and `Money - Money` require equal currencies | `Money.kt:31` / `:41` | `MoneyTest.plus_differentCurrencies_exceptionThrown` |
-| T1 | `Account.deposit` / `withdraw` require the amount's currency to equal the account's | `Account.kt:38` / `:48` | `AccountTest.deposit_differentCurrency_exceptionThrown` |
-| T2 | `Expense.amount.currency == from.balance.currency` | `Expense.kt:29` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
-| T3 | `Income.amount.currency == to.balance.currency` | `Income.kt:29` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
-| T4 | `Transfer.amount.currency == from.balance.currency` | `Transfer.kt:59` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
-| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.balance.currency` | `Transfer.kt:94` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| T2 | `Expense.amount.currency == from.currency` | `Expense.kt:29` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
+| T3 | `Income.amount.currency == to.currency` | `Income.kt:29` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
+| T4 | `Transfer.amount.currency == from.currency` | `Transfer.kt:54` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
+| T4 | Cross-currency `Transfer`: `convertedAmount.currency == to.currency` | `Transfer.kt:69` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| B1 | A [[Balance Check]]'s `balance` is in its account's currency | `BalanceCheck.kt:42` | `BalanceCheckTest.create_differentCurrency_exceptionThrown`, `AccountControllerTest.patchAccount_balanceInOtherCurrency_returnsCurrencyMismatch` |
+
+T1 (`Account.deposit` / `withdraw` matched the account's currency) is gone
+with stored balances; nothing adds money to an account any more.
 
 T2–T6 are checked by each subclass's `requireValid()`, at construction and
-on `commit()`, not in setters: a patch can change an amount and an account
-together (`*Test.commit_differentCurrency_*`). Violations throw
+at the end of every patch, not in setters: a patch can change an amount
+and an account together (`*Test.requireValid_*`). Violations throw
 `CurrencyMismatchException` (or `TransferException` for T5 and T6 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
 
 ## Transfer well-formedness
@@ -42,21 +45,28 @@ together (`*Test.commit_differentCurrency_*`). Violations throw
 | # | Rule | Test |
 |---|---|---|
 | T5 | Same-currency transfer must **not** carry `convertedAmount` | `TransactionTest.createTransfer_sameCurrenciesButWithConvertedAmount_exceptionThrown` |
-| T5 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown`, `TransferTest.commit_nullConvertedAmountOnCrossCurrency_*` |
-| T6 | `from != to`: no self-transfer, on create or patch | `TransactionTest.createTransfer_sameAccount_exceptionThrown`, `TransferTest.commit_toSameAccountAsFrom_*`, `TransactionControllerTest.transfer_sameAccount_*`, `TransactionControllerTest.patchTransfer_toAccountIdSameAsFrom_*` |
+| T5 | Cross-currency transfer **must** carry `convertedAmount` | `TransactionTest.createTransfer_differentCurrenciesNoConvertedAmount_exceptionThrown`, `TransferTest.requireValid_nullConvertedAmountOnCrossCurrency_*` |
+| T6 | `from != to`: no self-transfer, on create or patch | `TransactionTest.createTransfer_sameAccount_exceptionThrown`, `TransferTest.requireValid_toSameAccountAsFrom_*`, `TransactionControllerTest.transfer_sameAccount_*`, `TransactionControllerTest.patchTransfer_toAccountIdSameAsFrom_*` |
 
 Owner: [[Multi-Currency Transfer]].
 
-## Transaction lifecycle
+## Balances
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| L3 | `reverse()` exactly undoes what the balances reflect (the committed version) | `Transaction.reverse()` + subclass `reverseImpl()` | `*Test.reverse_committed*`, `*Test.reverse_edited*` |
-| L5 | Editing then `commit()` shifts balances by exactly the difference, moving them off an old account and onto a new one if the account changed; `id` and type are unchanged; a non-positive amount throws in the setter, a cross-field violation throws in `commit()`, and neither moves any balance | setters + `snapshot` + `requireValid()` in `Transaction` | `*Test.commit_edited*`, `*Test.commit_moved*`, `*Test.commit_backdated*`, `*Test.commit_differentCurrency_*`, `*Test.set*_exceptionThrownAndUnchanged` |
-| L7 | `commit()` and `reverse()` are idempotent; a loaded transaction is committed | `committed` flag, `@PostLoad` | `*Test.commit_committed*`, `*Test.reverse_reversed*` |
-| L8 | Deleting an [[Account]] leaves every other account's balance unchanged and still the sum of its history: a transfer becomes one-sided on the account it keeps, in that account's currency, and reversing it restores that account | `withoutAccount` + `handOverTo`, `AccountDeletion` | `*Test.withoutAccount_*`, `TransferTest.reverse_without*`, `AccountControllerTest.deleteAccount_*`, `AccountControllerTest.deleteTransaction_rewrittenTransfer_otherAccountRestored` |
+| B2 | Every [[Account]] has a [[Balance Check]]: its opening balance | `createAccount`, `initializeUser`, V12 for accounts that existed | `AccountControllerTest.balanceChecks_newAccount_openingCheckOnly`, `DefaultAccountsTest`, `OpenBalanceChecksMigrationTest` |
+| B3 | `Account.balance` = the latest check + the flow of the transactions after it; a transaction at a check's time is in the check | `BalanceCheckRepository.findBalances` | `TransactionControllerTest.*_beforeOpeningBalance*`, `*_atBalanceCheck_alreadyInTheCheck` |
+| B4 | A check's `expected` = the previous check + the flow after it up to and including its `at`; `adjustment` = `balance − expected`; both null for the opening check and computed on read | `BalanceCheckRepository.findReconciled`, `ReconciledBalanceCheck` | `ReconciledBalanceCheckTest`, `AccountControllerTest.balanceChecks_*` |
+| L8 | Deleting an [[Account]] leaves every other account's balance unchanged: a transfer becomes one-sided on the account it keeps, in that account's currency, and still counts there | `withoutAccount`, `AccountDeletion` | `*Test.withoutAccount_*`, `AccountControllerTest.deleteAccount_*`, `AccountControllerTest.deleteTransaction_rewrittenTransfer_otherAccountRestored` |
 
-Owner: [[Transaction Lifecycle]].
+The flow: an [[Expense]] subtracts `amount` from `from`, an [[Income]] adds
+`amount` to `to`, a [[Transfer]] does both, adding `convertedAmount ?:
+amount` to `to`. Owner: [[Balance Check]]. B1 is under
+[[#Currency consistency]].
+
+L3, L5 and L7 (commit / reverse moved balances exactly once, and edits
+by the difference) went with stored balances: no operation moves a
+balance, so there is nothing to apply twice or undo.
 
 ## Amounts
 
@@ -76,26 +86,12 @@ covered.
 
 ## Concurrency
 
-| # | Rule | Enforced at | Test |
-|---|---|---|---|
-| W1 | Concurrent balance-changing mutations never lose an update | `SELECT … FOR UPDATE`: create locks its accounts (id order); patch/delete lock the transaction row, then its accounts and any it moves to (id order) — `TransactionController`, `AccountRepository.lockByTransactionId`; `deleteAccount` locks the rows touching the account (id order), the account, then the rows again — `AccountDeletion`, `TransactionRepository.lockByAccountId`; `patchAccount` locks the account — `AccountRepository.findLockedById` | `TransactionConcurrencyTest` |
-
-Accounts are locked in `id` order everywhere, and only patch/delete lock a
-transaction row, always before any account, so no lock cycle can form. The
-row goes first because a patch can move it to another account: reading its
-accounts before locking it could miss the one a concurrent patch just moved
-it to (`patchExpense_concurrentAccountMoves_noLostUpdates` fails that way).
-The accounts are loaded (by the native query) before the transaction
-entity, so it resolves to the locked, fresh instances. Every balance-changing mutation must lock — an
-unlocked `withdraw` could overwrite a corrected balance. Pessimistic locks
-over `@Version`: no migration, no client retries, and contention is low with
-one user per tenant. The lock query is native SQL on `from_account_id` /
-`to_account_id`, so it depends on single-table inheritance; in exchange the
-domain carries no persistence-only "which accounts" method.
-
-Locking is explicit: each controller mutation calls the lock queries itself,
-so W1 holds only as long as every mutation remembers to. Making it implicit
-is on [[Open Questions]].
+No rule needed. Concurrent mutations can't lose an update because none
+writes a balance: each writes only its own row (a transaction, a
+[[Balance Check]], an account's name), and balances are summed on read.
+`TransactionConcurrencyTest` still checks this under parallel withdraws
+and patches. The old W1 (lock accounts in id order on every
+balance-changing mutation) went with stored balances on 2026-12-04.
 
 ## Tenant isolation
 
@@ -115,7 +111,7 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, the `Transaction.category` setter | `CategoryTest.requireDeletable_*`, `*Test.setCategory_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
+| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, the `Transaction.category` setter | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
 | C2 | "Other" can't be renamed | the `Category.name` setter | `CategoryTest.setName_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
 | C3 | "Other" is always `ANY` | the `Category.type` setter | `CategoryTest.setType_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
 
@@ -156,7 +152,7 @@ these names are the only unique keys a client sets. Tests:
 ## Rules that are *deliberately absent*
 
 - **T8 — no sufficient-funds check.** Overdraft is allowed — see [[Account]].
-  Test: `AccountTest.withdraw_insufficientBalance_negativeBalance`.
+  Tests: `TransactionControllerTest.*_moreThanBalance_*`.
 
 ## Planned — decided, not yet enforced
 

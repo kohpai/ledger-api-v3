@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -13,18 +13,20 @@ sources:
 
 A personal, multi-currency expense ledger. A user keeps money in named
 **accounts** and records money movements as **transactions**. Each transaction
-is one of three kinds — [[Expense]], [[Income]], [[Transfer]] — applied to
-balances when recorded and reversed when deleted. Transactions carry a
-[[Category]] for later reporting. Every user sees only their own data.
+is one of three kinds — [[Expense]], [[Income]], [[Transfer]]. An account's
+balance is derived: its latest [[Balance Check]] (a counted balance) plus
+the transactions after it. Transactions carry a [[Category]] for later
+reporting. Every user sees only their own data.
 
 ## The concepts
 
 | Concept | Kind | One-line role |
 |---|---|---|
-| [[Account]] | Entity (aggregate root) | Holds a balance in one [[Currency]]; money enters and leaves it |
+| [[Account]] | Entity (aggregate root) | Holds money in one [[Currency]]; money enters and leaves it |
+| [[Balance Check]] | Entity | A counted balance of an account at a time; the first is the opening balance |
 | [[Money]] | Value object | An amount + a currency; arithmetic refuses to mix currencies |
 | [[Currency]] | Value object (enum) | The four supported currencies: USD, THB, EUR, JPY |
-| [[Transaction]] | Entity (abstract aggregate root) | A recorded, reversible money movement |
+| [[Transaction]] | Entity (abstract aggregate root) | A recorded money movement at a time |
 | [[Expense]] | Entity | Money leaves one account |
 | [[Income]] | Entity | Money enters one account |
 | [[Transfer]] | Entity | Money leaves one account and enters another, possibly converting currency |
@@ -44,6 +46,8 @@ App User 1 ──< owns >── Account        (0..*)
           ──< owns >── Category        (0..*)
           ──< owns >── Transaction     (0..*)
 
+Account 1 ──< has >── Balance Check    (1..*)
+
 Transaction (abstract)
 ├── Expense   ── from ──> Account
 ├── Income    ── to   ──> Account
@@ -52,15 +56,15 @@ Transaction (abstract)
              ── convertedAmount? : Money   (cross-currency only)
 
 Transaction ── category ──> Category   (defaults to "Other")
-Account.balance : Money
+Account.balance : Money   (derived: latest check + flow after it)
 Transaction.amount : Money
 ```
 
 ## Key mechanics
 
-- **[[Transaction Lifecycle]]** — `commit()` applies a transaction to
-  balances; `reverse()` undoes it before the row is deleted. Both are
-  idempotent.
+- **Derived balances** — no operation writes a balance. Recording,
+  patching or deleting a transaction changes the sums; `patchAccount`
+  records a [[Balance Check]]. See [[Transaction Lifecycle]].
 - **[[Multi-Currency Transfer]]** — same-currency transfers must *not* supply
   a converted amount; cross-currency transfers *must*.
 - **[[Tenant Isolation]]** — Postgres Row-Level Security scopes every query to
@@ -73,7 +77,8 @@ Transaction.amount : Money
 There is one bounded context today: the ledger itself. Two modules express
 it, each holding its aggregates together with their repositories:
 
-- `domain/` — [[Account]], [[Money]], [[Currency]], `AccountRepository`.
+- `domain/` — [[Account]], [[Balance Check]], [[Money]], [[Currency]],
+  their repositories (`BalanceCheckRepository` computes balances).
 - `domain/transaction/` — the [[Transaction]] hierarchy, [[Category]],
   their repositories, and the `AccountDeletion` domain service.
 
@@ -82,7 +87,8 @@ behaviour that spans both, like deleting an account with history, lives
 in `domain/transaction/` to keep that one-way.
 
 Entities hold domain behaviour only. Repositories (Spring Data interfaces,
-plus fragments with native SQL) own locking, loading and row mapping.
+plus fragments with native SQL) own loading, row mapping and the balance
+sums.
 `application/` ([[App User]], RLS wiring) and `graphql/` (controllers, API
 errors) are the surrounding layers, not the model.
 

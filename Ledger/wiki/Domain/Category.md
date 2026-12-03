@@ -102,8 +102,7 @@ transactions keep their `id`, amount, accounts, description and
 with code `CATEGORY_PROTECTED`. The controller locks the category's
 transactions in ID order
 (`TransactionRepository.findLockedByCategoryOrderById`) and calls
-sets each one's `category`. That moves no money, so it needs no account
-locks.
+sets each one's `category`. That moves no money, so no balance changes.
 
 ## Invariants
 

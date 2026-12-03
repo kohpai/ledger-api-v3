@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-19
+updated: 2026-12-04
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -34,37 +34,36 @@ Inherits `amount`, `category`, `occurredAt` from [[Transaction]]. Adds:
 
 | Operation | Effect |
 |---|---|
-| `commitImpl()` | `from.withdraw(amount)` then `to.deposit(convertedAmount ?: amount)` |
-| `reverseImpl()` | `to.withdraw(convertedAmount ?: amount)` then `from.deposit(amount)` |
-| `withoutAccount(account)` | Without `to`: an [[Expense]] of `amount` on `from`. Without `from`: an [[Income]] of `convertedAmount ?: amount` on `to`. Otherwise itself. The result keeps category, description, `occurredAt` and the applied movement (L8). |
+| `withoutAccount(account)` | Without `to`: an [[Expense]] of `amount` on `from`. Without `from`: an [[Income]] of `convertedAmount ?: amount` on `to`. Otherwise itself. The result keeps category, description and `occurredAt`, so it moves the kept account's balance as the transfer did (L8). |
 
-Both run only through `commit()` / `reverse()` — see [[Transaction Lifecycle]].
+It subtracts `amount` from `from` and adds `convertedAmount ?: amount` to
+`to`; both balances are derived — see [[Balance Check#Balance]].
 
 ## Invariants
 
-Enforced by `requireValid()` at construction and on `commit()`
-(`Transfer.kt:57`); the `convertedAmount` setter checks only that it is
+Enforced by `requireValid()` at construction and after a patch
+(`Transfer.kt:54`); the `convertedAmount` setter checks only that it is
 positive. Full reasoning in
 [[Multi-Currency Transfer]].
 
 1. `from != to` (T6), else `TransferException`. A self-transfer would net
    to zero and only clutter the ledger.
-2. `amount.currency == from.balance.currency`, else
+2. `amount.currency == from.currency`, else
    `CurrencyMismatchException`.
 3. **Same currency (`from` and `to` match):** `convertedAmount` **must be
    null**, else `TransferException`.
 4. **Different currency:** `convertedAmount` **must be non-null**
    (`TransferException` if missing) **and** its currency must equal
-   `to.balance.currency` (`CurrencyMismatchException` if not).
+   `to.currency` (`CurrencyMismatchException` if not).
 
 ## GraphQL surface
 
 Mutation `transfer(fromAccountId, toAccountId, amount, convertedAmount,
-categoryId, description)` → `Transfer` (`TransactionController.kt:189`).
+categoryId, description)` → `Transfer` (`TransactionController.kt:207`).
 
 Mutation `patchTransfer(id, fromAccountId, toAccountId, amount,
 convertedAmount, categoryId, description, occurredAt)` → `Transfer`
-(`TransactionController.kt:92`). See
+(`TransactionController.kt:96`). See
 [[Transaction Lifecycle]].
 
 ## Relationships
@@ -77,13 +76,13 @@ convertedAmount, categoryId, description, occurredAt)` → `Transfer`
 
 - **Pre-T6 rows.** T6 is enforced in the domain only, with no DB `CHECK`.
   A self-transfer saved before it still loads, but every patch to it fails
-  T6 on `commit()`, and deleting its account rewrites it as an [[Income]]
-  on the deleted account. Decided 2026-10-19: if any database holds such
+  T6 in `requireValid()`, and deleting its account rewrites it as an
+  [[Income]] on the deleted account. Decided 2026-10-19: if any database holds such
   rows, a migration removes them; existing databases are not yet checked.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check
   that it is plausible relative to `amount` (no rate bounds). Open. See
   [[Currency]] open questions.
-- Deleting a cross-currency transfer restores each account in its own
-  currency (test `deleteTransaction_existingTransferCrossCurrency_restoresBalances`), which is
-  correct only because the original `convertedAmount` is stored. Confirms why
-  invariant 4 requires persisting it.
+- Each side's balance counts the transfer in its own currency, which is
+  correct only because the original `convertedAmount` is stored (test
+  `deleteTransaction_existingTransferCrossCurrency_restoresBalances`).
+  Confirms why invariant 4 requires persisting it.

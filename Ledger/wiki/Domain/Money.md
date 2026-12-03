@@ -1,7 +1,7 @@
 ---
 type: value-object
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [domain, money, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
@@ -15,7 +15,8 @@ sources:
 ## Definition
 
 An amount of money in a specific [[Currency]]. The core value object of the
-model: [[Account]] balances and [[Transaction]] amounts are all `Money`.
+model: [[Account]] balances, [[Balance Check]] counts and [[Transaction]]
+amounts are all `Money`.
 
 ## Classification
 
@@ -100,5 +101,6 @@ closed four-currency set needs.
 ## Relationships
 
 - Composed of one [[Currency]].
-- Embedded in [[Account]] (`balance`) and [[Transaction]] (`amount`,
-  and `convertedAmount` on [[Transfer]]).
+- Embedded in [[Balance Check]] (`balance`) and [[Transaction]] (`amount`,
+  and `convertedAmount` on [[Transfer]]). An [[Account]]'s balance is a
+  `Money` computed on read.

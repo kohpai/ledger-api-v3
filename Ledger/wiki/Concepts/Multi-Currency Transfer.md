@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-19
+updated: 2026-12-04
 tags: [concept, transfer, currency, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -28,26 +28,26 @@ accounts differ in currency.
 | different | non-null, wrong currency | `CurrencyMismatchException` (invariant **T4**) |
 | different | non-null, `== to` currency | OK — `to` receives `convertedAmount` |
 
-Plus always: `amount.currency == from.balance.currency` or
+Plus always: `amount.currency == from.currency` or
 `CurrencyMismatchException` (**T4**).
 
 ## Why store `convertedAmount`
 
 The conversion rate is **caller-supplied**, not derived — the model has no
-rate source (see [[Currency]]). Persisting `convertedAmount` is what makes
-deletion correct: `reverse()` credits `from` back its `amount` and debits `to`
-the exact `convertedAmount` that was originally applied. Without the stored
-value, deleting a cross-currency transfer could not reconstruct the receiving-side
-figure. Proven by
-`TransferTest.reverse_recordedTransferCrossCurrency_accountsRestored`.
+rate source (see [[Currency]]). Balances are derived from transactions
+([[Balance Check#Balance]]), so `to`'s balance counts the stored
+`convertedAmount` and `from`'s counts `amount`. Without the stored value
+the receiving side's balance could not be computed at all. Deleting the
+transfer drops both figures together (test
+`TransactionControllerTest.deleteTransaction_existingTransferCrossCurrency_restoresBalances`).
 
 ## Example
 
 `from` = 100 USD, `to` = 0 THB, transfer `amount` = 10 USD,
 `convertedAmount` = 350 THB.
 
-- After construction: `from` = 90 USD, `to` = 350 THB.
-- After `reverse()`: `from` = 100 USD, `to` = 0 THB.
+- Once recorded: `from` = 90 USD, `to` = 350 THB.
+- Once deleted: `from` = 100 USD, `to` = 0 THB.
 
 ## Open questions
 

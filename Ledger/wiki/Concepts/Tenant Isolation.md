@@ -1,11 +1,12 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [concept, security, multi-tenancy, rls]
 sources:
   - src/main/resources/db/migration/V2__enable_rls.sql
   - src/main/resources/db/migration/V3__set_user_id_before_insert.sql
+  - src/main/resources/db/migration/V11__add_balance_check.sql
   - src/main/kotlin/org/forestware/expenseledger/application/RlsAspect.kt
   - src/main/kotlin/org/forestware/expenseledger/application/CreateAppUserFilter.kt
   - src/main/kotlin/org/forestware/expenseledger/config/SecurityConfig.kt
@@ -15,8 +16,8 @@ sources:
 
 # Tenant Isolation
 
-Every [[App User]] sees only their own [[Account]]s, [[Category]]s, and
-[[Transaction]]s. The isolation is enforced by **Postgres Row-Level
+Every [[App User]] sees only their own [[Account]]s, [[Balance Check]]s,
+[[Category]]s, and [[Transaction]]s. The isolation is enforced by **Postgres Row-Level
 Security**, not by application query filters. No repository method has a
 `user_id` parameter.
 
@@ -34,8 +35,10 @@ Security**, not by application query filters. No repository method has a
    - `SET LOCAL` scopes the value to the current DB transaction.
    - If no `AppUser` is found for the subject, the aspect **does nothing**
      (`RlsAspect.kt:25`) — see open questions.
-3. **Read policies** (`V2__enable_rls.sql`). Each of `account`, `category`,
-   `transaction` has RLS `ENABLE`d and `FORCE`d, with a `USING` policy:
+3. **Read policies** (`V2__enable_rls.sql`; `balance_check` in
+   `V11__add_balance_check.sql`). Each of `account`, `category`,
+   `transaction`, `balance_check` has RLS `ENABLE`d and `FORCE`d, with a
+   `USING` policy:
    `user_id = current_setting('app.current_user_id')::BIGINT`.
    `FORCE` means even the table owner is subject to it.
 4. **Write default** (`V3__set_user_id_before_insert.sql`). A `BEFORE INSERT`
@@ -45,12 +48,18 @@ Security**, not by application query filters. No repository method has a
 
 ## Consequences for the model
 
-- The domain classes ([[Account]], [[Transaction]], [[Category]]) have **no
+- The domain classes ([[Account]], [[Balance Check]], [[Transaction]],
+  [[Category]]) have **no
   `user_id` field** and no owner navigation. Ownership is a DB concern.
 - "Not found" and "belongs to another user" are **indistinguishable** to the
   application. A cross-user `account(id)`, `category(id)` or
   `transaction(id)` query returns `null`, like an unknown ID (asserted in
   `*AccessControlTest`). A mutation on such an ID is `RESOURCE_NOT_FOUND`.
+- **Query plans.** The policy adds `user_id = …` to every scan, and
+  Postgres applies a user condition ahead of it only when that condition
+  is leakproof. The balance sums ([[Balance Check#Balance]]) cover
+  `user_id` in their indexes (V14) and keep their time bound a bare
+  comparison, so both stay index-only.
 - Anything bypassing a `@Transactional` boundary would run without
   `app.current_user_id` set and RLS would reject (or `current_setting` would
   error). All controller methods are `@Transactional`.

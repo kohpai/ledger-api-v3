@@ -21,7 +21,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 | # | Where | Model expectation | Code reality | Status |
 |---|---|---|---|---|
 | D2a | [[Money]] | Value object equality consistent with hashing | `equals` scale-insensitive (`compareTo`), **no `hashCode`** → contract broken (identity hash) | **Fix planned** — add `hashCode` normalising scale: `Objects.hash(amount.stripTrailingZeros(), currency)`. Naive `Objects.hash(amount, currency)` would be wrong (BigDecimal hash folds in scale). |
-| D2b | [[Account]] | Entity equality consistent with hashing | `equals` on `id`+`name`+`_balance`, **no `hashCode`** | **Open** — do not use `id` (null pre-persist, mutates on save) or `name` (changes on rename); no field is stable. Low real risk today (no `Set<Entity>` mappings). See [[Account]] open questions. |
+| D2b | [[Account]] | Entity equality consistent with hashing | `equals` on `id`+`name`+`currency`, **no `hashCode`** | **Open** — do not use `id` (null pre-persist, mutates on save) or `name` (changes on rename); no field is stable. Low real risk today (no `Set<Entity>` mappings). See [[Account]] open questions. |
 | D3 | [[Tenant Isolation]] | (naming) | RLS policy on `transaction` is called `expense_isolation` though it governs all types | Open — cosmetic. |
 
 ## Gaps

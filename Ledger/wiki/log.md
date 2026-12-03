@@ -540,3 +540,16 @@ Pages: [[Open Questions]].
 Recorded the rest of the design so a new session can build it: balance
 flow per type, the tie rule, `expected`, the GraphQL shape, the migration,
 the indexes and the build order. Pages: [[Open Questions]].
+
+## [2026-12-04] ingest | derived balances with balance checks
+
+Built the 2026-12-04 decision. `BalanceCheck` (V11) holds counted
+balances; `Account.balance` is the latest check plus the flow after it,
+and `Account.balanceChecks` lists checks with `expected` / `adjustment`
+computed on read. V12 opened a check per account, V13 dropped the stored
+balance, V14 covered `user_id` in the flow indexes (measured under RLS).
+Commit / reverse, snapshots, T1, L3/L5/L7 and W1 are gone. New page
+[[Balance Check]]; also [[Account]], [[Transaction]], [[Transaction Lifecycle]],
+[[Expense]], [[Income]], [[Transfer]], [[Invariants]], [[Open Questions]],
+[[Domain Model Overview]], [[Ubiquitous Language]], [[Money]], [[Category]],
+[[Multi-Currency Transfer]], [[Tenant Isolation]], [[Model vs Code]] (D2b).
