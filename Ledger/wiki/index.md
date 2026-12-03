@@ -60,8 +60,9 @@ documents live in `raw/` (not listed here).
 
 ## Questions
 
-_None filed yet._ Answers worth keeping land in `wiki/Questions/` — see the
-**Query** workflow in [[_schema]].
+| Page | One-liner | Status |
+|---|---|---|
+| [[Consistency Across Aggregates]] | When two aggregates must change together: dissolve, re-bound, event, or one transaction | draft |
 
 ## Not yet written (dangling links to fill)
 

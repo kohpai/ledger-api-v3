@@ -561,3 +561,11 @@ deposit / withdraw and T1. N23: no Balance Check or B1–B4. N24: commit /
 reverse, their pseudo-code and the snapshot lifecycle are gone; it
 supersedes N2, N14, N19, and N22/N23 supersede N17. N7 (W1) resolved.
 Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]].
+
+## [2026-12-04] query | consistency across aggregates
+
+Filed the answer to "two aggregates that must change together need one
+transaction?": dissolve the coupling, question the boundary, else
+eventual consistency; a shared transaction is a deliberate exception
+(account deletion is one). Cites Evans ch. 6 and Vernon ch. 10. Pages:
+[[Consistency Across Aggregates]] (new), [[Balance Check]], [[index]].

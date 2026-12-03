@@ -138,7 +138,8 @@ See [[Invariants#Balances]].
   two after) is a write across aggregates. It forced lock ordering into
   every mutation (the old W1) and a commit / reverse protocol with
   snapshots into [[Transaction]]. A derived balance has nothing to race
-  on and nothing to undo.
+  on and nothing to undo. What to do when such coupling can't be
+  dissolved: [[Consistency Across Aggregates]].
 - **Why the adjustment is computed, not stored** (author's decision,
   2026-12-04): a count is the truth at its time, so a transaction dated
   before it was already in the count. Backdating one shrinks or grows the
