@@ -1,7 +1,6 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money

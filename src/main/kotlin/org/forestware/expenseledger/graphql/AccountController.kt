@@ -74,8 +74,9 @@ class AccountController(
         @Argument name: String,
         @Argument balance: MoneyInput,
     ): Account {
-        val account = accountRepository.save(Account(name, balance.toMoney()))
-        balanceCheckRepository.save(BalanceCheck(account, balance.toMoney()))
+        val opening = balance.toMoney()
+        val account = accountRepository.save(Account(name, opening.currency))
+        balanceCheckRepository.save(BalanceCheck(account, opening))
         return account
     }
 
@@ -86,12 +87,11 @@ class AccountController(
         @Argument name: String?,
         @Argument balance: MoneyInput?,
     ): Account {
-        val account = accountRepository.findLockedById(id).orElseThrow {
+        val account = accountRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Account $id not found")
         }
         name?.let { account.name = it }
         balance?.let {
-            account.correctBalance(it.toMoney())
             balanceCheckRepository.save(BalanceCheck(account, it.toMoney()))
         }
         return account

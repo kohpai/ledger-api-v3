@@ -40,9 +40,9 @@ class BalanceCheck(
     val id: Long? = null
 
     init {
-        if (balance.currency != account.balance.currency) {
+        if (balance.currency != account.currency) {
             throw CurrencyMismatchException(
-                expected = account.balance.currency,
+                expected = account.currency,
                 actual = balance.currency,
             )
         }

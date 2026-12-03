@@ -1,9 +1,9 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.DefaultAccounts
+import org.forestware.expenseledger.domain.Money
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito
@@ -47,12 +47,16 @@ class DefaultAccountsTest(
             .entityList<Account>()
             .get()
 
+    /** The default accounts' names, each with a zero opening balance. */
+    private fun openedAtZero(currency: Currency) =
+        DefaultAccounts.of(currency).map { it.name to Money(0, currency) }
+
     @Test
     fun initializeUser_currency_createsDefaultAccountsInIt() {
         tester.initializeUser(Currency.EUR)
 
         assertEquals(
-            DefaultAccounts.of(Currency.EUR).map { it.name to it.balance },
+            openedAtZero(Currency.EUR),
             getAccounts().map { it.name to it.balance },
         )
     }
@@ -62,7 +66,7 @@ class DefaultAccountsTest(
         tester.initializeUser()
 
         assertEquals(
-            DefaultAccounts.of(Currency.THB).map { it.name to it.balance },
+            openedAtZero(Currency.THB),
             getAccounts().map { it.name to it.balance },
         )
     }
@@ -76,7 +80,7 @@ class DefaultAccountsTest(
             .isEqualTo(true)
 
         assertEquals(
-            DefaultAccounts.of(Currency.THB).map { it.name to it.balance },
+            openedAtZero(Currency.THB),
             getAccounts().map { it.name to it.balance },
         )
     }

@@ -48,7 +48,7 @@ class RoundSubMinorUnitAmountsMigrationTest {
             insertAccount(user, "7.5", "USD") to "7.50",
         )
 
-        migrateToLatest()
+        migrateToV8()
 
         cases.forEach { (account, expected) ->
             assertAmount(expected, balanceOf(account))
@@ -63,7 +63,7 @@ class RoundSubMinorUnitAmountsMigrationTest {
         val expense = insertExpense(user, usd, "10.125", "USD")
         val transfer = insertTransfer(user, usd, jpy, "10.005", "1500.5")
 
-        migrateToLatest()
+        migrateToV8()
 
         assertAmount("10.12", amountOf(expense))
         assertAmount("10.00", amountOf(transfer))
@@ -76,7 +76,7 @@ class RoundSubMinorUnitAmountsMigrationTest {
         val thb = insertAccount(user, "0", "THB")
         val expense = insertExpense(user, thb, "0.005", "THB")
 
-        migrateToLatest()
+        migrateToV8()
 
         assertAmount("0.01", amountOf(expense))
     }
@@ -90,8 +90,9 @@ class RoundSubMinorUnitAmountsMigrationTest {
             .target(target)
             .load()
 
-    private fun migrateToLatest() {
-        flyway().migrate()
+    /** Stops at V8: V13 drops the stored balance this test reads. */
+    private fun migrateToV8() {
+        flyway("8").migrate()
     }
 
     private fun insertUser(providerUserId: String): Long =

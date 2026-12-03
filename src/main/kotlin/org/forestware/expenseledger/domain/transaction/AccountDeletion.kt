@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service
 /**
  * Deletes an account, leaving every other account's balance and history
  * intact: each transaction touching it becomes what remains without it
- * (L8).
+ * (L8). Its balance checks go with it.
  */
 @Service
 class AccountDeletion(
@@ -15,14 +15,11 @@ class AccountDeletion(
     private val transactions: TransactionRepository,
 ) {
     fun delete(accountId: Long) {
-        // Rows before the account, as patches lock them (W1). Rows created
-        // while waiting for the account lock are caught by the second pass.
-        transactions.lockByAccountId(accountId)
-        val account = accounts.findLockedById(accountId).orElseThrow {
+        val account = accounts.findById(accountId).orElseThrow {
             AccountNotFoundException(accountId)
         }
 
-        transactions.lockByAccountId(accountId).forEach { tx ->
+        transactions.findByAccountId(accountId).forEach { tx ->
             val remaining = tx.withoutAccount(account)
             if (remaining == null) {
                 transactions.delete(tx)

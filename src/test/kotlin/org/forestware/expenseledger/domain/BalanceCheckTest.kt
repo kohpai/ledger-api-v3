@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BalanceCheckTest {
-    private val account = Account("Wallet", Money(0, Currency.USD))
+    private val account = Account("Wallet", Currency.USD)
 
     @Test
     fun create_matchingCurrency_balanceAndAtKept() {

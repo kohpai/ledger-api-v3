@@ -8,6 +8,7 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
+/** Brings [amount] into [to]. */
 @Entity
 @DiscriminatorValue("INCOME")
 class Income(
@@ -20,24 +21,15 @@ class Income(
     @ManyToOne
     @JoinColumn(name = "to_account_id")
     var to: Account = to
-        set(value) = edit { field = value }
 
     init {
         requireValid()
     }
 
     override fun requireValid() {
-        requireCurrency(to.balance.currency, amount)
+        requireCurrency(to.currency, amount)
     }
 
     override fun withoutAccount(account: Account): Transaction? =
         if (to == account) null else this
-
-    override fun commitImpl() {
-        to.deposit(amount)
-    }
-
-    override fun reverseImpl() {
-        to.withdraw(amount)
-    }
 }

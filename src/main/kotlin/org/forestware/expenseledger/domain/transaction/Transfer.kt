@@ -26,12 +26,10 @@ class Transfer(
     @ManyToOne
     @JoinColumn(name = "from_account_id")
     var from: Account = from
-        set(value) = edit { field = value }
 
     @ManyToOne
     @JoinColumn(name = "to_account_id")
     var to: Account = to
-        set(value) = edit { field = value }
 
     @Embedded
     @AttributeOverrides(
@@ -46,8 +44,7 @@ class Transfer(
     )
     var convertedAmount: Money? = convertedAmount
         set(value) {
-            value?.let(::requirePositive)
-            edit { field = value }
+            field = value?.let(::requirePositive)
         }
 
     init {
@@ -56,7 +53,7 @@ class Transfer(
 
     override fun requireValid() {
         requireDistinctAccounts()
-        requireCurrency(from.balance.currency, amount)
+        requireCurrency(from.currency, amount)
         requireValidConvertedAmount()
     }
 
@@ -71,7 +68,7 @@ class Transfer(
 
     private fun requireValidConvertedAmount() {
         val convertedAmount = convertedAmount
-        if (from.balance.currency == to.balance.currency) {
+        if (from.currency == to.currency) {
             if (convertedAmount != null) {
                 throw TransferException(
                     "convertedAmount is NOT null when transferring between " +
@@ -91,23 +88,15 @@ class Transfer(
             }
 
             requirePositive(convertedAmount)
-            requireCurrency(to.balance.currency, convertedAmount)
+            requireCurrency(to.currency, convertedAmount)
         }
     }
 
     private fun toExpense(): Expense =
-        handOverTo(Expense(amount, from, category, description, occurredAt))
+        Expense(amount, from, category, description, occurredAt)
 
     private fun toIncome(): Income =
-        handOverTo(
-            Income(
-                convertedAmount ?: amount,
-                to,
-                category,
-                description,
-                occurredAt,
-            ),
-        )
+        Income(convertedAmount ?: amount, to, category, description, occurredAt)
 
     /**
      * Becomes a one-sided transaction on the account it keeps, in that
@@ -119,14 +108,4 @@ class Transfer(
             to -> toExpense()
             else -> this
         }
-
-    override fun commitImpl() {
-        from.withdraw(amount)
-        to.deposit(convertedAmount ?: amount)
-    }
-
-    override fun reverseImpl() {
-        to.withdraw(convertedAmount ?: amount)
-        from.deposit(amount)
-    }
 }
