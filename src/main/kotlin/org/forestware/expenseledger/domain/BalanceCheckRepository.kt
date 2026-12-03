@@ -11,28 +11,32 @@ interface BalanceCheckRepository : JpaRepository<BalanceCheck, Long> {
     /**
      * The balances of [accountIds]: each account's latest check plus the
      * flow of its transactions after it. A transaction at a check's time is
-     * already in the check.
+     * already in the check. Every account has a check from its opening.
+     *
+     * Keep the time bound a bare `occurred_at > c.at`: under row-level
+     * security, wrapping it (`coalesce`, `OR`) stops it being an index
+     * condition and the sums scan all of an account's transactions.
      */
     @Query(
         nativeQuery = true,
         value = """
             SELECT a.id AS accountId,
                    a.currency AS currency,
-                   coalesce(c.balance, 0)
+                   c.balance
                      + coalesce((
                          SELECT sum(coalesce(t.converted_amount, t.amount))
                          FROM transaction t
                          WHERE t.to_account_id = a.id
-                           AND (c.at IS NULL OR t.occurred_at > c.at)
+                           AND t.occurred_at > c.at
                        ), 0)
                      - coalesce((
                          SELECT sum(t.amount)
                          FROM transaction t
                          WHERE t.from_account_id = a.id
-                           AND (c.at IS NULL OR t.occurred_at > c.at)
+                           AND t.occurred_at > c.at
                        ), 0) AS amount
             FROM account a
-            LEFT JOIN LATERAL (
+            JOIN LATERAL (
               SELECT bc.balance, bc.at FROM balance_check bc
               WHERE bc.account_id = a.id
               ORDER BY bc.at DESC, bc.id DESC
