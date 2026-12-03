@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -22,6 +22,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Name.kt
   - src/main/resources/db/migration/V10__trim_names.sql
   - conversation 2026-10-24 (trimmed, non-blank names)
+  - conversation 2026-12-04 (properties over setter methods)
 ---
 
 # Account
@@ -52,7 +53,7 @@ match (`Account.equals`, `Account.kt:61`).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity, null until persisted |
-| `name` | `String` | Trimmed and never blank (`String.toName()`, `Name.kt`). Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Changed only by `rename` (`protected set`) |
+| `name` | `String` | Trimmed and never blank (`String.toName()`, `Name.kt`). Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Set directly; the setter trims it and rejects a blank one |
 | `balance` | [[Money]] | Exposed read-only; backed by private `_balance` |
 
 The `balance` column is `NUMERIC(19, 4)`; the currency is stored as text
@@ -77,18 +78,21 @@ before 2026-10-24 have none (`initializeUser` is a no-op for them).
 |---|---|
 | `deposit(amount: Money)` | Adds `amount` to the balance. Throws `CurrencyMismatchException` if `amount.currency` differs from the account's currency. |
 | `withdraw(amount: Money)` | Subtracts `amount`. Same currency check. **Does not** check for sufficient funds — the balance can go negative. |
-| `rename(name: String)` | Replaces the name. |
 | `correctBalance(balance: Money)` | Overwrites the balance, as a manual correction. Same currency check, so the currency still never changes. |
 
 `deposit` / `withdraw` mutate in place. Callers are the [[Transaction]]
 subclasses during `commit()` / `reverse()`, never GraphQL controllers
-directly. `rename` / `correctBalance` are called by `patchAccount`.
+directly. `patchAccount` sets `name` and calls `correctBalance`.
+
+`name` has no setter method (see [[Transaction#Rationale]]); the balance
+does, because a balance normally changes only through `deposit` /
+`withdraw`, so overwriting it is its own domain action.
 
 ### Patching
 
 > [!warning] Model vs code
-> `rename()` and `correctBalance()` are not in Transaction.drawio's
-> Account box, nor is the balance-correction rule. [[Model vs Code]] N17.
+> `correctBalance()` is not in Transaction.drawio's Account box, nor is
+> the balance-correction rule. [[Model vs Code]] N17.
 
 `patchAccount(id, name, balance): Account!` renames the account and/or
 corrects its balance; omitted arguments stay unchanged. It locks the
@@ -165,7 +169,7 @@ unknown or foreign account is `AccountNotFoundException`
 - **Names are trimmed and never blank** (bug found by ledger-app,
   2026-10-24). Surrounding whitespace is invisible in the app, so
   " Wallet " next to "Wallet" looked like a duplicate. The rule is shared
-  with [[Category]] and runs on construction and `rename`; a blank name
+  with [[Category]] and runs on construction and in the `name` setter; a blank name
   is `BAD_REQUEST` / `BLANK_NAME`. V10 trimmed stored names, renamed
   blank ones to "Unnamed" and resolved the clashes as V9 does.
 - **Transfers are rewritten, not cascaded.** Deleting a transfer would

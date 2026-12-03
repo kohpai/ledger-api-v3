@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -69,7 +69,7 @@ numbering.
 |---|---|---|---|---|
 | N2 | Lifecycle state diagram | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "Other"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
-| N19 | Changing a category or description | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | `recategorize(category)` and setting `description` take no snapshot and leave a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition, add a `Committed → Committed : recategorize() / set description, occurredAt` self-loop, and add `recategorize(Category)` to the Transaction box. |
+| N19 | Changing a category or description | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | Setting `category` or `description` takes no snapshot and leaves a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition and add a `Committed → Committed : set category, description, occurredAt` self-loop. No operation to add: all three are plain properties (2026-12-04). |
 | N14 | `commit()` validation | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 
 ### Gaps (not in the model)
@@ -86,8 +86,8 @@ numbering.
 | N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
 | N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
-| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), `rename()` ("Other" can't be renamed, C2) and `retype()` ("Other" is always ANY, C3). Add them to the box and number C2, C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
-| N17 | The Account box has only `deposit` / `withdraw`; the code adds `rename()` and `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add both, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
+| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), and the rules that "Other" can't be renamed (C2) and is always ANY (C3), held by the `name` and `type` setters. Add `type` and `requireDeletable()` to the box and number C1–C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
+| N17 | The Account box has only `deposit` / `withdraw`; the code adds `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add it, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
 | N20 | Money.drawio's Currency enum has no `minorUnits` (JPY 0, others 2) and its invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add the attribute to the enum and M2 beside M1. | [[Money]], [[Currency]] |
 | N21 | Account and Category names are trimmed and never blank (2026-10-24); neither diagram says so. Add it beside the uniqueness note and number it. | [[Invariants#Names]], N4 |

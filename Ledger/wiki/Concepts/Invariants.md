@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -115,9 +115,9 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, `Transaction.recategorize` | `CategoryTest.requireDeletable_*`, `*Test.recategorize_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
-| C2 | "Other" can't be renamed | `Category.rename` | `CategoryTest.rename_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
-| C3 | "Other" is always `ANY` | `Category.retype` | `CategoryTest.retype_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
+| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryController.deleteCategory`, the `Transaction.category` setter | `CategoryTest.requireDeletable_*`, `*Test.setCategory_committed*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
+| C2 | "Other" can't be renamed | the `Category.name` setter | `CategoryTest.setName_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
+| C3 | "Other" is always `ANY` | the `Category.type` setter | `CategoryTest.setType_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
 
 Owner: [[Category]].
 
@@ -125,7 +125,7 @@ Owner: [[Category]].
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| — | An [[Account]] or [[Category]] name is trimmed and never blank | `String.toName()` (`Name.kt`), called by both constructors and `rename` | `AccountTest.*Name*`, `CategoryTest.*Name*`, `*ControllerTest.*_blankName_returnsBlankName`, `*ControllerTest.*_paddedName_createsTrimmed` |
+| — | An [[Account]] or [[Category]] name is trimmed and never blank | `String.toName()` (`Name.kt`), called by both constructors and `name` setters | `AccountTest.*Name*`, `CategoryTest.*Name*`, `*ControllerTest.*_blankName_returnsBlankName`, `*ControllerTest.*_paddedName_createsTrimmed` |
 
 A blank name is `BAD_REQUEST` / `BLANK_NAME`. Unnumbered in the model
 (see [[Model vs Code]] N21).

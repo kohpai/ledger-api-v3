@@ -514,3 +514,14 @@ stored names. Pages: [[Account]], [[Category]], [[Invariants]].
 
 Neither AppUser.drawio nor Transaction.drawio states the name rule: new
 gap N21. Pages: [[Model vs Code]], [[Account]].
+
+## [2026-12-04] decision | properties over setter methods
+
+Changing one attribute is a property assignment; its setter holds any
+rule. `Transaction.recategorize`, `Category.rename` / `retype` and
+`Account.rename` are gone: set `category`, `name`, `type` directly.
+Named methods stay for domain actions (`commit`, `correctBalance`, …).
+Tests renamed `setCategory_*`, `setName_*`, `setType_*`. N16, N17 and
+N19 no longer ask for those operations in the drawio. Pages:
+[[Transaction]], [[Transaction Lifecycle]], [[Category]], [[Account]],
+[[Invariants]], [[Model vs Code]].

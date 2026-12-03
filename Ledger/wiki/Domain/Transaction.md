@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -9,6 +9,7 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/domain/transaction/TransactionTest.kt
   - src/main/resources/db/migration/V1__init.sql
   - commit 272ca47 / conversation 2026-10-19
+  - conversation 2026-12-04 (properties over setter methods)
 ---
 
 # Transaction
@@ -47,7 +48,7 @@ polymorphism.
 |---|---|---|
 | `id` | `Long?` | DB identity |
 | `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
-| `category` | [[Category]] | Defaults to `DefaultCategories.OTHER`. Changed by `recategorize()`. |
+| `category` | [[Category]] | Defaults to `DefaultCategories.OTHER`. Settable; moves no money, so no snapshot. |
 | `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable; moves no money, so no snapshot. |
 | `committed` | `Boolean` | `@Transient`. Balances reflect the current values. `@PostLoad` sets it. |
 | `snapshot` | `Transaction?` | `@Transient`. The committed version, from the first edit until `commit()`. |
@@ -79,8 +80,7 @@ The lifecycle is the heart of this entity — full detail in
 | Operation | Effect |
 |---|---|
 | constructor | Validate. Moves no money. |
-| setters | Check what one value can (positive amounts). The first edit of a money field (amount, accounts, `convertedAmount`) on a committed transaction snapshots it; `description` and `occurredAt` don't. |
-| `recategorize(category)` | Moves it to `category`. Moves no money, so no snapshot and no `commit()`; committed stays committed. |
+| setters | Check what one value can (positive amounts). The first edit of a money field (amount, accounts, `convertedAmount`) on a committed transaction snapshots it; `category`, `description` and `occurredAt` don't, so a committed transaction stays committed. |
 | `commit()` | `requireValid()`, reverse the snapshot (if any), apply the movement. Idempotent. |
 | `reverse()` | Undo what the balances reflect. Idempotent. Called right before deletion. |
 | `commitImpl()` / `reverseImpl()` *(protected, abstract)* | Subclass applies / undoes its movement. |
@@ -105,6 +105,20 @@ for rules T7/T5.
 - [[App User]] `1 ──< owns >──* ` Transaction.
 - Transaction `* ──> 1` [[Category]].
 - Subclasses reference [[Account]] via `from` / `to`, both settable.
+
+## Rationale
+
+- **Properties, not setter methods** (author's decision, 2026-12-04),
+  across the model. Changing one attribute is a property assignment,
+  even when a rule guards it: the custom setter holds the rule
+  (`amount` positive, an [[Account]] or [[Category]] name trimmed and
+  non-blank, "Other" fixed). A named method is kept for a domain action
+  that does more than assign one value: `commit()`, `reverse()`,
+  `withoutAccount()`, `Account.deposit` / `withdraw` / `correctBalance`.
+  A Kotlin setter is already a method: a rejected `recategorize()` only
+  assigned, and the rules of `rename()` / `retype()` fit in the setter.
+  Constructors bypass setters, so a guarded property applies its rule in
+  its initializer too.
 
 ## Open questions
 

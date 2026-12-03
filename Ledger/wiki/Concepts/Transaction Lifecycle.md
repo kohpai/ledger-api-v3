@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -21,7 +21,7 @@ stateDiagram-v2
     Pending --> Pending : set …
     Pending --> Committed : commit()
     Committed --> Edited : set field (snapshot taken)
-    Committed --> Committed : recategorize() / set description, occurredAt
+    Committed --> Committed : set category, description, occurredAt
     Edited --> Edited : set …
     Edited --> Committed : commit()
     Edited --> Pending : reverse()
@@ -44,10 +44,10 @@ committed.
   the balances still reflect. The clone keeps the old account references,
   so committing after an account change reverses the old account and
   applies to the new one. Balances move only on `commit()`.
-- **`recategorize(category)`** and the `description` / `occurredAt`
-  setters are not edits: they move no money, so they take no snapshot
-  and leave a committed transaction committed. Covered by
-  `*Test.recategorize_committed*`.
+- The **`category`**, `description` and `occurredAt` setters are not
+  edits: they move no money, so they take no snapshot and leave a
+  committed transaction committed. Covered by
+  `*Test.setCategory_committed*`.
 - **`reverse()`** undoes whatever is in the balances: the current version
   if committed, otherwise the snapshot. It does nothing when nothing is
   applied (L7). It is used right before deleting.

@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [domain, category]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Category.kt
@@ -21,6 +21,7 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Name.kt
   - src/main/resources/db/migration/V10__trim_names.sql
   - conversation 2026-10-24 (trimmed, non-blank names)
+  - conversation 2026-12-04 (properties over setter methods)
 ---
 
 # Category
@@ -40,8 +41,8 @@ ignoring case (unique index on `(lower(name), user_id)`, V9).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `name` | `String` | Trimmed and never blank, as for [[Account]]. Unique per [[App User]], ignoring case. Changed only by `rename` (`protected set`) |
-| `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Changed only by `retype` (`protected set`) |
+| `name` | `String` | Trimmed and never blank, as for [[Account]]. Unique per [[App User]], ignoring case. Its setter throws `ProtectedCategoryException` for "Other" (C2) |
+| `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Its setter throws `ProtectedCategoryException` for "Other" (C3) |
 
 ## Default categories
 
@@ -73,12 +74,13 @@ seeded when a user calls `initializeUser`:
 | Operation | Effect |
 |---|---|
 | `requireDeletable()` | Throws `ProtectedCategoryException` for "Other" (matched by name). |
-| `rename(name: String)` | Replaces the name. Throws `ProtectedCategoryException` for "Other" (C2). |
-| `retype(type: CategoryType)` | Replaces the type. Throws `ProtectedCategoryException` for "Other" (C3). |
+
+`name` and `type` are set directly; their setters hold C2 and C3 (see
+[[Transaction#Rationale]] for properties over setter methods).
 
 > [!warning] Model vs code
-> `requireDeletable()`, `rename()`, `retype()`, `type` and rules C1–C3
-> are not in Transaction.drawio's Category box. [[Model vs Code]] N16.
+> `requireDeletable()`, `type` and rules C1–C3 are not in
+> Transaction.drawio's Category box. [[Model vs Code]] N16.
 
 ### Patching
 
@@ -100,7 +102,8 @@ transactions keep their `id`, amount, accounts, description and
 with code `CATEGORY_PROTECTED`. The controller locks the category's
 transactions in ID order
 (`TransactionRepository.findLockedByCategoryOrderById`) and calls
-`Transaction.recategorize` on each. That moves no money, so it needs no account locks.
+sets each one's `category`. That moves no money, so it needs no account
+locks.
 
 ## Invariants
 
