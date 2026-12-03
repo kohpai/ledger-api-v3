@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [log]
 ---
 
@@ -525,3 +525,12 @@ Tests renamed `setCategory_*`, `setName_*`, `setType_*`. N16, N17 and
 N19 no longer ask for those operations in the drawio. Pages:
 [[Transaction]], [[Transaction Lifecycle]], [[Category]], [[Account]],
 [[Invariants]], [[Model vs Code]].
+
+## [2026-12-04] decide | derived balances with balance checks
+
+Decided, not yet built: balances are computed from `BalanceCheck`s (counted
+balances) and the transactions after them, replacing the stored balance,
+commit / reverse and W1's locking. Adjustments are computed on read, so a
+backdated transaction is absorbed by the check after it. `note` and
+`deleteBalanceCheck` recorded as future improvements.
+Pages: [[Open Questions]].

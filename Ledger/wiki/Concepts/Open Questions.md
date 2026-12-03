@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-04
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -32,6 +32,17 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   pre-provision `@Transactional` path.
 - **`Money.hashCode`** → will be added, normalising `BigDecimal` scale to
   match the scale-insensitive `equals`. [[Model vs Code]] D2a.
+- **Derived balances with balance checks** (2026-12-04) → an [[Account]]'s
+  balance is no longer stored. A `BalanceCheck` (account, `balance`, `at`)
+  records a counted balance; the opening balance is the first check, and
+  `patchAccount(balance)` adds one dated now. Balance at T = latest check
+  at or before T + transactions after it up to T. A check's `expected`
+  and `adjustment` (`balance − expected`) are computed on read, so a
+  backdated transaction before a check shrinks or grows its adjustment
+  rather than today's balance. Checks are hidden from `transactions`;
+  `Account.balanceChecks` lists them, newest first. Removes commit /
+  reverse, snapshots and W1's locking, which resolves the two
+  [[#Concurrency]] questions below.
 
 ## Transactions
 
@@ -65,6 +76,10 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   incomes to another account instead of deleting them. Possible future
   feature, not scheduled. — [[Account#Open questions]]
 - No account "type" concept (cash / bank / credit).
+- A `note` on a balance check, recording why it was made (e.g. "counted
+  after the trip"). Future improvement, not scheduled.
+- `deleteBalanceCheck`: the next check's `expected` would then start from
+  the one before it. Future improvement, not scheduled.
 
 ## Currency
 
