@@ -710,6 +710,7 @@ class AccountControllerTest(
             .valueIsNull()
 
     companion object {
-        private const val OCCURRED_AT = "2026-01-02T03:04:05Z"
+        /** After the opening balance checks, so it moves the balances. */
+        private const val OCCURRED_AT = "2099-01-02T03:04:05Z"
     }
 }

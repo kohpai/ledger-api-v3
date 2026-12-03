@@ -128,6 +128,20 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_beforeOpeningBalance_balanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.withdraw(account.id!!, 100.0, "USD", occurredAt = backdatedInput)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun withdraw_invalidOccurredAt_returnsErrorAndBalanceUnchanged() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -286,6 +300,20 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(income.id!!))
+    }
+
+    @Test
+    fun deposit_beforeOpeningBalance_balanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.deposit(account.id!!, 100.0, "USD", occurredAt = backdatedInput)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
     }
 
     @Test
@@ -482,6 +510,33 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(transfer.id!!))
+    }
+
+    @Test
+    fun transfer_beforeOpeningBalances_balancesUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            occurredAt = backdatedInput,
+        )
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(500, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
     }
 
     @Test
@@ -1466,6 +1521,7 @@ class TransactionControllerTest(
 
     /** The instant of the back-dated inputs, as the API returns it. */
     private val backdated = "2026-01-02T03:04:05Z"
+    private val backdatedInput = "2026-01-02T10:04:05+07:00"
 
     private val TransactionType.mutation
         get() = "patch" + name.lowercase().replaceFirstChar(Char::titlecase)
