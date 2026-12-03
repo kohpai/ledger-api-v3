@@ -139,7 +139,7 @@ class TransactionController(
         amount?.let { tx.amount = it.toMoney() }
         occurredAt?.let { tx.occurredAt = it.toInstant() }
         if (!categoryId.isOmitted) {
-            tx.recategorize(getCategory(categoryId.value()))
+            tx.category = getCategory(categoryId.value())
         }
         if (!description.isOmitted) {
             tx.description = description.value()

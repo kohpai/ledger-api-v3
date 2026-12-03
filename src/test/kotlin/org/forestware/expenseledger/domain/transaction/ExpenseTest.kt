@@ -123,7 +123,7 @@ class ExpenseTest {
         val occurredAt = expense.occurredAt
         val category = Category("Other")
         expense.amount = Money(250, Currency.JPY)
-        expense.recategorize(category)
+        expense.category = category
         expense.description = "Edited"
 
         expense.commit()
@@ -136,13 +136,13 @@ class ExpenseTest {
     }
 
     @Test
-    fun recategorize_committedExpense_categoryChangedAndBalanceUnchanged() {
+    fun setCategory_committedExpense_categoryChangedAndBalanceUnchanged() {
         val account = Account("Test Account", Money(1000, Currency.JPY))
         val expense = Expense(Money(100, Currency.JPY), account)
         expense.commit()
         val category = Category("Other")
 
-        expense.recategorize(category)
+        expense.category = category
 
         assertEquals(category, expense.category)
         assertEquals(Money(900, Currency.JPY), account.balance)

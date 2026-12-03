@@ -59,9 +59,9 @@ abstract class Transaction(
             edit { field = value }
         }
 
+    /** Setting it moves no money, so it needs no commit. */
     @ManyToOne
     var category: Category = category
-        protected set
 
     var description: String? = description
 
@@ -105,11 +105,6 @@ abstract class Transaction(
         }
         snapshot = null
         committed = false
-    }
-
-    /** Moves this transaction to [category]. It moves no money: no commit. */
-    fun recategorize(category: Category) {
-        this.category = category
     }
 
     /**

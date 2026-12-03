@@ -213,7 +213,7 @@ class TransferTest {
         val occurredAt = transfer.occurredAt
         val category = Category("Other")
         transfer.amount = Money(250, Currency.USD)
-        transfer.recategorize(category)
+        transfer.category = category
         transfer.description = "Edited"
 
         transfer.commit()
@@ -227,7 +227,7 @@ class TransferTest {
     }
 
     @Test
-    fun recategorize_committedTransfer_categoryChangedAndAccountsUnchanged() {
+    fun setCategory_committedTransfer_categoryChangedAndAccountsUnchanged() {
         val fromAccount = Account("Source", Money(1000, Currency.USD))
         val toAccount = Account("Destination", Money(500, Currency.USD))
         val transfer = Transfer(
@@ -238,7 +238,7 @@ class TransferTest {
         transfer.commit()
         val category = Category("Other")
 
-        transfer.recategorize(category)
+        transfer.category = category
 
         assertEquals(category, transfer.category)
         assertEquals(Money(900, Currency.USD), fromAccount.balance)

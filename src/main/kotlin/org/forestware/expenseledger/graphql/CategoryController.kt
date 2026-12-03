@@ -77,7 +77,7 @@ class CategoryController(
                 )
             }
         transactionRepository.findLockedByCategoryOrderById(category)
-            .forEach { it.recategorize(none) }
+            .forEach { it.category = none }
         categoryRepository.delete(category)
         return id
     }
