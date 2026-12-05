@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-04
+updated: 2026-12-06
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -61,7 +61,8 @@ accounts are equal when `id`, `name` and `currency` match
 
 **Balance** is not an attribute. GraphQL's `Account.balance` is computed
 on read from the account's latest [[Balance Check]] and the transactions
-after it; V13 dropped the stored column. See [[Balance Check#Balance]].
+after it, through the `AccountBalances` port; V13 dropped the stored
+column. See [[Balance Check#Balance]].
 
 `user_id` exists in the table but not on the Kotlin class — it is set by a DB
 trigger and enforced by RLS. See [[Tenant Isolation]].

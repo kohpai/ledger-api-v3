@@ -1,12 +1,13 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-04
+updated: 2026-12-06
 tags: [domain, account, balance]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/BalanceCheck.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/ReconciledBalanceCheck.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/BalanceCheckRepository.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/AccountBalances.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
   - src/main/resources/db/migration/V11__add_balance_check.sql
   - src/main/resources/db/migration/V12__open_balance_checks.sql
@@ -15,6 +16,7 @@ sources:
   - src/test/kotlin/org/forestware/expenseledger/domain/ReconciledBalanceCheckTest.kt
   - src/test/kotlin/org/forestware/expenseledger/db/OpenBalanceChecksMigrationTest.kt
   - conversation 2026-12-04 (derived balances with balance checks)
+  - conversation 2026-12-06 (AccountBalances port)
 ---
 
 # Balance Check
@@ -41,6 +43,11 @@ moves no money. It is never edited. It is deleted only with its account
 
 `ReconciledBalanceCheck` is a value object: a check as read, beside the
 balance the history `expected` at its time.
+
+`AccountBalances` is a domain port: an interface in the domain package
+that answers "the balances of these accounts, in their order"
+(`of(accounts)`). `BalanceCheckRepository` implements it with
+`findBalances`; callers depend on the port, not on the repository.
 
 ## State
 
@@ -83,7 +90,7 @@ counts before it. Covered by `TransactionControllerTest.*_atBalanceCheck_already
 (`TransactionControllerTest.*_beforeOpeningBalance*`).
 
 Both are computed in SQL by `BalanceCheckRepository`
-(`BalanceCheckRepository.kt:48`, `:87`), not loaded into the domain: an
+(`findBalances`, `BalanceCheckRepository.kt:57`; `findReconciled`, `:96`), not loaded into the domain: an
 account's history can be long, and the sums run as index-only scans on
 `(from_account_id, occurred_at)` and `(to_account_id, occurred_at)`
 covering the amounts and `user_id` (V11, V14). Measured 2026-12-04 at
@@ -104,11 +111,14 @@ GraphQL:
   check.
 - `patchAccount(id, balance)` adds a check dated now. It is the only way
   to record one; there is no separate mutation.
-- `Account.balance: Money!` is resolved for a whole page of accounts in
-  one query (`@BatchMapping`, `AccountController.kt:52`).
+- `Account.balance: Money!` is resolved through `AccountBalances.of` for
+  every account in a response in one query (`@BatchMapping`,
+  `AccountController.kt:53`): a page of `accounts`, a single `account(id)`
+  (a batch of one), mutation results, and `Transaction.from` / `to`.
+  Covered by `AccountControllerTest.accounts_sortedAgainstId_eachHasItsOwnBalance`.
 - `Account.balanceChecks(first: Int!, after: String):
   BalanceCheckConnection!` lists the checks newest first, with the cursor
-  style and row limit of `transactions` (`AccountController.kt:61`).
+  style and row limit of `transactions` (`AccountController.kt:58`).
   `type BalanceCheck { id, at, balance, expected, adjustment }`; `at` is
   in the `occurredAt` format.
 
@@ -153,6 +163,16 @@ See [[Invariants#Balances]].
   history to fold it in Kotlin would cost a page of accounts a full
   history read each. The rule is short (above) and sits in the
   repository, coupled to the schema, as the design conventions allow.
+- **A port, not a repository call in `Account`** (author's decision,
+  2026-12-06). The domain names what it needs, the balances of accounts,
+  in one narrow interface; the repository answers it. Injecting the
+  repository into the entity was rejected: a hidden dependency, and an
+  unsaved `Account` would have none. The port takes a list so one query
+  serves a page and a single account alike.
+- **No `Account.balance(balances)` yet.** The accepted shape for a rule
+  that needs one account's balance is to pass the port in
+  (`account.balance(balances)`). Nothing needs it today, since overdrafts
+  are allowed, so it is added with its first caller.
 - **No upper bound on `Account.balance`.** Today's balance includes a
   future-dated transaction, as it did when balances were stored.
   Bounding it at now would hide a recorded payment until its date.

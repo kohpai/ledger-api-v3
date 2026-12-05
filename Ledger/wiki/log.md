@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-12-04
+updated: 2026-12-06
 tags: [log]
 ---
 
@@ -569,3 +569,10 @@ transaction?": dissolve the coupling, question the boundary, else
 eventual consistency; a shared transaction is a deliberate exception
 (account deletion is one). Cites Evans ch. 6 and Vernon ch. 10. Pages:
 [[Consistency Across Aggregates]] (new), [[Balance Check]], [[index]].
+
+## [2026-12-06] decision | balances through an AccountBalances port
+
+`Account.balance` resolves through `AccountBalances.of`, a domain port
+that `BalanceCheckRepository` implements; one batched query serves lists
+and single accounts. `Account.balance(balances)` waits for a caller.
+Pages: [[Balance Check]], [[Account]], [[Invariants]].

@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-12-04
+updated: 2026-12-06
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -55,7 +55,7 @@ Owner: [[Multi-Currency Transfer]].
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
 | B2 | Every [[Account]] has a [[Balance Check]]: its opening balance | `createAccount`, `initializeUser`, V12 for accounts that existed | `AccountControllerTest.balanceChecks_newAccount_openingCheckOnly`, `DefaultAccountsTest`, `OpenBalanceChecksMigrationTest` |
-| B3 | `Account.balance` = the latest check + the flow of the transactions after it; a transaction at a check's time is in the check | `BalanceCheckRepository.findBalances` | `TransactionControllerTest.*_beforeOpeningBalance*`, `*_atBalanceCheck_alreadyInTheCheck` |
+| B3 | `Account.balance` = the latest check + the flow of the transactions after it; a transaction at a check's time is in the check | `BalanceCheckRepository.findBalances`, behind `AccountBalances` | `TransactionControllerTest.*_beforeOpeningBalance*`, `*_atBalanceCheck_alreadyInTheCheck` |
 | B4 | A check's `expected` = the previous check + the flow after it up to and including its `at`; `adjustment` = `balance − expected`; both null for the opening check and computed on read | `BalanceCheckRepository.findReconciled`, `ReconciledBalanceCheck` | `ReconciledBalanceCheckTest`, `AccountControllerTest.balanceChecks_*` |
 | L8 | Deleting an [[Account]] leaves every other account's balance unchanged: a transfer becomes one-sided on the account it keeps, in that account's currency, and still counts there | `withoutAccount`, `AccountDeletion` | `*Test.withoutAccount_*`, `AccountControllerTest.deleteAccount_*`, `AccountControllerTest.deleteTransaction_rewrittenTransfer_otherAccountRestored` |
 
