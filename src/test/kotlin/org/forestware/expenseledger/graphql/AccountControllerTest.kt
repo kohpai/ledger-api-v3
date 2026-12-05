@@ -749,6 +749,36 @@ class AccountControllerTest(
     }
 
     @Test
+    fun accounts_sortedAgainstId_eachHasItsOwnBalance() {
+        // Named to sort after the default accounts, in reverse of their ids
+        tester.createAccount(Account("Z Account", Money(100, Currency.USD)))
+        tester.createAccount(Account("Y Account", Money(200, Currency.THB)))
+        tester.createAccount(Account("X Account", Money(300, Currency.USD)))
+
+        val accounts = tester
+            .documentName("getAccounts")
+            .variable("first", 10)
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "name", "direction" to "ASC")),
+            )
+            .execute()
+            .path("accounts.edges[*].node")
+            .entityList<Account>()
+            .get()
+            .takeLast(3)
+
+        assertEquals(
+            listOf(
+                Money(300, Currency.USD),
+                Money(200, Currency.THB),
+                Money(100, Currency.USD),
+            ),
+            accounts.map { it.balance },
+        )
+    }
+
+    @Test
     fun deleteAccount_nonExistingId_throwsException() {
         val nonExistingId = 9999L
 
