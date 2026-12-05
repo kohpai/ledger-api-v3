@@ -7,7 +7,16 @@ import org.springframework.data.jpa.repository.Query
 import java.math.BigDecimal
 import java.time.Instant
 
-interface BalanceCheckRepository : JpaRepository<BalanceCheck, Long> {
+interface BalanceCheckRepository :
+    JpaRepository<BalanceCheck, Long>,
+    AccountBalances {
+
+    override fun of(accounts: List<Account>): List<Money> {
+        val byId = findBalances(accounts.map { it.id!! })
+            .associate { it.accountId to it.toMoney() }
+        return accounts.map { byId.getValue(it.id!!) }
+    }
+
     /**
      * The balances of [accountIds]: each account's latest check plus the
      * flow of its transactions after it. A transaction at a check's time is

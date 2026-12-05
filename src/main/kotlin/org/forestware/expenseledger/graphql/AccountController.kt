@@ -1,13 +1,13 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.AccountBalances
 import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.BalanceCheck
 import org.forestware.expenseledger.domain.BalanceCheckRepository
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.ReconciledBalanceCheck
 import org.forestware.expenseledger.domain.toDomain
-import org.forestware.expenseledger.domain.toMoney
 import org.forestware.expenseledger.domain.transaction.AccountDeletion
 import org.springframework.data.domain.Slice
 import org.springframework.data.repository.findByIdOrNull
@@ -25,6 +25,7 @@ class AccountController(
     private val accountRepository: AccountRepository,
     private val accountDeletion: AccountDeletion,
     private val balanceCheckRepository: BalanceCheckRepository,
+    private val balances: AccountBalances,
 ) {
 
     @QueryMapping
@@ -49,12 +50,8 @@ class AccountController(
     /** Derived from the latest balance check and the transactions after. */
     @BatchMapping(typeName = "Account", field = "balance")
     @Transactional(readOnly = true)
-    fun balance(accounts: List<Account>): List<Money> {
-        val balances = balanceCheckRepository
-            .findBalances(accounts.map { it.id!! })
-            .associate { it.accountId to it.toMoney() }
-        return accounts.map { balances.getValue(it.id!!) }
-    }
+    fun balance(accounts: List<Account>): List<Money> =
+        balances.of(accounts)
 
     @SchemaMapping(typeName = "Account", field = "balanceChecks")
     @Transactional(readOnly = true)
