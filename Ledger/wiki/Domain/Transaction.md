@@ -60,12 +60,6 @@ the per-type `requireValid()` / `withoutAccount()` polymorphism.
 `user_id` is on the table (trigger-set, RLS-enforced) but not the class. See
 [[Tenant Isolation]].
 
-> [!note] Differs from the original model (M1)
-> The author's class diagram had `isCommitted: Boolean` and
-> `committedAt: Instant`. There is no committed state now: a saved row
-> counts in balances by being there. The date is `occurredAt`. See
-> [[Model vs Code]].
-
 ## Behavior
 
 The lifecycle is the heart of this entity — full detail in
@@ -77,9 +71,7 @@ The lifecycle is the heart of this entity — full detail in
 > [[Model vs Code]] N27.
 
 > [!warning] Model vs code
-> `raw/domain-models.md` still commits, reverses and snapshots a
-> transaction; the drawio no longer does, and the code never does, since
-> balances are derived.
+> The drawio's Transaction boxes lack `requireValid()`.
 > [[Model vs Code]] N24.
 
 | Operation | Effect |

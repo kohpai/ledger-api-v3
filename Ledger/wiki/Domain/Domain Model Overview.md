@@ -99,8 +99,8 @@ Done (per the deleted `TODO.md`, commit 23670f0): initialize account, deposit,
 withdraw, record transactions, categories on transactions, dynamic categories,
 transfer between accounts (incl. cross-currency).
 
-Not yet built, but part of the author's original model
-(`raw/domain-model-original.md`):
+Not yet built and not in the drawio; kept as the author's roadmap
+(conversation 2026-12-13):
 
 - **[[Reporting]]** — totals by [[Category]] over a time frame, account
   scoping, drill-down, and a "what-if" re-projection. Includes the rule that a
@@ -108,13 +108,10 @@ Not yet built, but part of the author's original model
   account-scoped.
 - **[[Budgets]]** — daily / weekly / monthly.
 - **Auto-record** transactions from banking APIs.
-- ~~**Remove transaction** as an operation distinct from roll back~~ —
-  rollback is now `deleteTransaction` ([[Model vs Code]] M4).
-- **Complex transactions** (multi-leg) — from the old `TODO.md`, not in the
-  original diagrams.
+- **Complex transactions** (multi-leg) — from the old `TODO.md`.
 
-All consolidated in [[Open Questions]]. The comparison against the original is
-in [[Model vs Code]].
+All consolidated in [[Open Questions]]. The comparison against the drawio
+is in [[Model vs Code]].
 
 ## Open questions
 

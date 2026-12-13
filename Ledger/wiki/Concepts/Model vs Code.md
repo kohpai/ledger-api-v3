@@ -11,7 +11,8 @@ sources:
 # Model vs Code
 
 Places where the domain model *as designed* and the code *as written* do not
-line up, plus comparisons against the human's own hand-written models.
+line up, plus the comparison against the author's model
+(`raw/domain-models.drawio`).
 
 Buckets: **Divergence** (code and intended model disagree, or code is
 internally inconsistent), **Gap** (a rule that ought to exist is missing),
@@ -42,19 +43,18 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 | I2 | [[Transaction]] | `occurred_at` has DB default `CURRENT_TIMESTAMP`, but the domain always sets it on construction. The default is dead code on the domain path. |
 | I3 | [[Tenant Isolation]] | `RlsAspect` silently no-ops (`?: return`) if the `AppUser` is missing. **Recommendation (2026-09-02):** fail fast — `?: throw IllegalStateException(...)`. The RLS policies use `current_setting(...)` *without* `missing_ok`, so a skipped `SET LOCAL` makes the next query throw a raw Postgres error (500), not return empty. `CreateAppUserFilter` guarantees the user exists before any `@Transactional` method, so the branch is dead defensive code. Confirm no pre-provision transactional path, then change. |
 
-## Comparison against the author's current model
+## Comparison against the author's model
 
 Source: `raw/domain-models.drawio` (pages Transaction, Money, AppUser,
-AccountBalances), the author's source of truth since 2026-12-13, replacing
-`raw/domain-models/*.drawio`; plus `raw/domain-models.md` for the
-lifecycle text. Compared 2026-10-12, rechecked 2026-12-13.
+AccountBalances), the author's only source of truth since 2026-12-13.
+Compared 2026-10-12, rechecked 2026-12-13.
 
 **Headline:** the drawio, revised again on 2026-12-13, renumbers the
 Transaction invariants T1–T9 (one rule each), numbers A2–A4, draws
 ownership as composition, and adds `withoutAccount`, `CategoryDeletion`,
 `minorUnits` and the "Other" default. Resolved: N4–N6, N11, N13, N15,
-N18, N22, N25, N26. Still open: the lifecycle text (the author fixes it
-later), two new findings (N27 Transaction ◆ Category, N28 the converted
+N18, N22, N24's state machine, N25, N26. Still open: `requireValid()`
+(N24), two new findings (N27 Transaction ◆ Category, N28 the converted
 amount's currency lost in the split), B3's tie rule and B4, M2, C1–C3, L8
 and the unstated rules. [[Invariants]] uses the model's numbering.
 
@@ -80,12 +80,9 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
-| N2 | Lifecycle state diagram *(superseded by N24, 2026-12-04)* | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
 | N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; `category_id NOT NULL` (V15) | **Resolved 2026-12-13:** the model states the default; V15 moved uncategorised rows to their user's "Other" and made the column `NOT NULL`. |
-| N19 | Changing a category or description *(superseded by N24, 2026-12-04)* | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | Setting `category` or `description` takes no snapshot and leaves a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition and add a `Committed → Committed : set category, description, occurredAt` self-loop. No operation to add: all three are plain properties (2026-12-04). |
-| N14 | `commit()` validation *(superseded by N24, 2026-12-04)* | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 | N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
-| N24 | Transaction lifecycle | Transaction and subclass boxes (both diagrams) have `commit()`, `reverse()`, `commitImpl()`, `reverseImpl()`; the Code layer has their pseudo-code; `raw/domain-models.md` describes snapshots and the Pending / Committed / Edited states | None of these exist: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Boxes have `requireValid()` (T2–T6, run at construction and after a patch) and `withoutAccount()` (N15) | **Mostly resolved 2026-12-13:** the drawio's boxes and Code layer no longer have commit / reverse, the `*Impl` methods or their pseudo-code. Open: `raw/domain-models.md` still describes snapshots and the Pending / Committed / Edited states (the author fixes them later), and the boxes lack `requireValid()`. Resolves N2, N14, N19 once the text goes. |
+| N24 | Transaction lifecycle | Transaction boxes have no validation method | No state machine: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Subclasses implement `requireValid()` (T2–T8, T10), run at construction and after a patch | **Mostly resolved 2026-12-13:** the drawio has no commit / reverse, snapshots or Pending / Committed / Edited states. Open: add `requireValid()` to the boxes. |
 | N25 | `AccountDeletion` signature | `delete(Account): Unit` | `delete(account: Account)`; `AccountController` loads it, so an unknown or foreign id is `ResourceNotFoundException` | **Resolved 2026-12-13:** the code follows the model: the service works on domain objects, as `withoutAccount(Account)` does. ~~Code took `delete(accountId: Long)` and loaded the account itself.~~ |
 | N27 | Transaction → Category ownership | Filled diamond at Category: a category is composed of its transactions, so deleting it would delete them | A transaction only references its category; deleting one moves its transactions to "Other" (C1), which `CategoryDeletion` beside it draws | Draw a plain association `* → 1` (keeping `category = Other`). Composition belongs to AppUser, which the AppUser page already draws. |
 
@@ -120,79 +117,6 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 2. Author: number L8 and C1 (N10); draw N16 (`type`, C2, C3); add M2
    (N20).
 3. Author: number B3 with its tie rule, draw B4 and the user's ownership
-   of balance checks (N23); fix the lifecycle text in
-   `raw/domain-models.md` and add `requireValid()` (N24).
+   of balance checks (N23); add `requireValid()` (N24).
 4. Author: add the unstated rules N8, N9, N12, N21 if they are intended.
 5. Code: implement user deletion (G5).
-
-## Comparison against the author's original model
-
-Source: `raw/domain-model-original.md` (two draw.io diagrams — a class diagram
-and an ER diagram — plus a Features list). Compared 2026-09-02.
-
-**Headline:** the *domain shape* agrees almost perfectly. The divergences are
-all persistence / infrastructure choices made during implementation, plus a
-large slice of the original's **Features** list (budgets, reporting, banking
-import) that was never built and is absent from this wiki.
-
-### Agreements (original ≡ code ≡ wiki)
-
-| Concept | Notes |
-|---|---|
-| [[Money]] = `amount: BigDecimal` + `currency: Currency` | Identical. |
-| [[Account]] = `name`, `balance`, `deposit(Money)`, `withdraw(Money)` | Identical. Original does not mention overdraft either way. |
-| One currency per [[Account]]; a [[Transaction]]'s amount must match the account currency | Original states these as diagram notes; code enforces as T1–T4 ([[Invariants]]). |
-| [[Transaction]] abstract, `id`, `amount: Money` | Matches. The original's `committedAt` / `commit()` / `rollBack()` were replaced — see M1. |
-| [[Expense]] `from`, [[Income]] `to`, [[Transfer]] `from` + `to` + `convertedAmount: Money?` | Identical class structure. |
-| Cross-currency transfer semantics: `convertedAmount` in the `to` account's currency | Original diagram note == code invariants T4–T5, == [[Multi-Currency Transfer]]. |
-| Transaction ─"of"→ [[Category]] (one category per transaction) | Matches `@ManyToOne category`. |
-| Multi-tenant data: `user_id` on `account` / `category` / `expense` / `income` / `transfer`, all FK → `app_user` | ER diagram matches the tables exactly. |
-| Cross-currency transfer is in scope; balance auto-adjusts on record | Feature list ✓, implemented ✓. |
-
-### Divergences (original vs code — code won, or drifted)
-
-| # | Topic | Original model | Code / this wiki | Verdict |
-|---|---|---|---|---|
-| M1 | Committed state | Two fields: **`isCommitted: Boolean`** *and* `committedAt: Instant` | In-memory `committed` flag (`@Transient`, set on load); `occurredAt: Instant` | Resolved — `committed` is in-memory only (see [[Transaction Lifecycle#Rationale]]). |
-| M2 | Transaction persistence | ER diagram shows **three separate tables** `expense`, `income`, `transfer`, each with its own columns | **Single `transaction` table** + `type` discriminator + CHECK constraints (`@Inheritance(SINGLE_TABLE)`) | Resolved — deliberate: the polymorphic `transactions` query (see [[Transaction#Classification]]). |
-| M3 | [[Category]] attribute | Class diagram: `value: String`. ER diagram: `name`. | `name` | Original is internally inconsistent; code picked `name`. Wiki follows code. Trivial — noting for completeness. |
-| M4 | Rolled-back transactions | Original implies the row **persists** (`isCommitted` flips to false); "Remove transaction" is a *separate* listed feature | `deleteTransaction` reverses balances **and deletes the row**; no "uncommit" | Resolved — intentional, see [[Transaction Lifecycle#Rationale]]. |
-| M5 | Currency set | Original: `currency: Currency`, no enumeration — open-ended | Closed enum `USD, THB, EUR, JPY` | Implementation narrowed it. See [[Currency]] open questions. Likely fine; confirm the four are the intended set. |
-| M6 | [[App User]] richness | ER: `app_user` has only `id` | Class has `providerUserId` (OIDC `sub`) + `isInitialized` | Additions for auth + the category-seeding flow. Not in the original because auth was out of its scope. |
-
-### In the original only — not in code, not in this wiki
-
-These are **intended domain features** the author sketched that were never
-built. Captured now as stubs so the wiki holds the whole intended model, each
-clearly marked *envisioned, not implemented*.
-
-| # | Feature | New / affected page |
-|---|---|---|
-| O1 | **Budgets** — daily, weekly, monthly | [[Budgets]] (stub) |
-| O2 | **Reporting** — totals by [[Category]] over a time frame (day/week/date), optionally scoped to an [[Account]]; drill-down to transaction level; **"what-if"** re-projection | [[Reporting]] (stub) |
-| O3 | **Transfer accounting rule** — a [[Transfer]] counts as neither expense nor income **unless** a specific [[Account]] is named in the report, in which case that transfer's leg counts toward that account's expense or income | [[Reporting]] (stub) — important semantic rule, record it before it is lost |
-| O4 | **Auto-record** expenses (and income?) via **banking APIs** | [[Reporting]] / integration backlog — noted in [[Open Questions]] |
-| O5 | **"Remove transaction"** as a first-class operation distinct from roll back | Resolved — `deleteTransaction` is that operation (see M4) |
-| O6 | **Recent transactions** surfaced on a landing page (UX) | Out of scope for the domain wiki; noted here only. |
-
-### In code / this wiki only — not in the original
-
-Implementation-layer additions the original diagrams did not anticipate:
-
-- **Single-table inheritance** + `type` discriminator + `chk_*` CHECK
-  constraints (see M2).
-- **Row-Level Security** for [[Tenant Isolation]] — the original ER implies
-  ordinary `user_id` filtering, nothing about RLS policies, the `RlsAspect`,
-  the insert trigger, or the non-superuser test role.
-  (Reasoning: [[Tenant Isolation#Rationale]].)
-- **`DefaultCategories`** seed set + the **`Other`** sentinel + the
-  `initializeUser` flow ([[Category]], [[App User]]).
-- The entire **GraphQL layer** — Relay-style connections, `TransactionFilter`,
-  sorting, `ErrorCode` taxonomy.
-- `Money` operator overloads and scale-insensitive equality ([[Money]] D2a).
-
-### Actions from this comparison
-
-1. **O1/O2/O3** — [[Budgets]] and [[Reporting]] stubs created; flesh out when
-   those features get designed. O3 is a real rule worth not losing.
-2. **M5** — confirm the four-currency set is intentional and closed.

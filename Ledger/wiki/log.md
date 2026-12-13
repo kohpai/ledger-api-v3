@@ -622,3 +622,12 @@ V15 moves transactions without a category to their user's "Other"
 (creating it where missing) and makes `category_id NOT NULL`; the JPA
 mapping is `optional = false`. Resolves N3. Pages: [[Model vs Code]],
 [[Transaction]], [[Invariants]].
+
+## [2026-12-13] ingest | domain-models.drawio is the only raw source
+
+The author deleted every other file in `raw/`. Dropped the original-model
+comparison (M1–M6, O1–O6) and the superseded state-machine rows N2, N14,
+N19; N24 now only asks for `requireValid()` in the boxes. [[Budgets]],
+[[Reporting]] and banking auto-record stay as roadmap (author, 2026-12-13).
+Pages: [[Model vs Code]], [[Transaction]], [[Domain Model Overview]],
+[[Open Questions]], [[Budgets]], [[Reporting]], [[index]].

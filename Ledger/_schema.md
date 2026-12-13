@@ -1,7 +1,7 @@
 ---
 type: meta
 status: authoritative
-updated: 2026-10-05
+updated: 2026-12-13
 tags: [meta, schema]
 ---
 
@@ -30,9 +30,10 @@ invariants, and the reasoning.
 Ledger/
   README.md        — what the vault is (for humans)
   _schema.md       — this file
-  raw/             — RAW SOURCES: human-authored source docs (design notes,
-    <doc>.md          diagrams). Immutable. The agent reads, never edits.
-    attachments/     — images referenced by raw docs
+  raw/             — RAW SOURCES: human-authored. Immutable. The agent
+                     reads, never edits.
+    domain-models.drawio — the author's domain model; the only source of
+                     truth for intent
   wiki/            — THE WIKI: everything the agent writes
     index.md         — catalog of every page, grouped by kind
     log.md           — append-only chronological record

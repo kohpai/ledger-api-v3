@@ -11,15 +11,6 @@ Aggregated from the individual pages. Resolve by writing the answer and its
 reasoning into the owning page, then trimming it here and from that page's
 "Open questions" section.
 
-## From the compare against the original model (2026-09-02)
-
-Full analysis in [[Model vs Code]]. Needing an author call:
-
-- **M5 — currency set.** Original left `Currency` open-ended; code fixed it to
-  `USD, THB, EUR, JPY`. Confirm that closed set is intended.
-- **O4 — banking-API auto-record.** Integration backlog; feeds the same
-  [[Transaction]] model.
-
 ## Decided, not yet implemented
 
 - **Pre-T4 self-transfers** → if a database holds `TRANSFER` rows with
@@ -61,6 +52,8 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Currency
 
+- The set is closed: `USD, THB, EUR, JPY`, as the drawio draws it.
+  Confirm no others are intended. — [[Currency]]
 - If the model ever computed conversions itself, where would rates come from?
 
 ## Users
@@ -71,7 +64,9 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 - [[Reporting]] — read model over [[Transaction]] or a separate projection?
   Timezone for time frames? "What-if" as a scenario aggregate? The
-  transfer-exclusion rule (O3) is captured on the page.
+  transfer-exclusion rule is captured on the page.
+- **Auto-record** transactions from banking APIs. Integration backlog;
+  feeds the same [[Transaction]] model.
 - [[Budgets]] — scope (category / account / ledger), limit vs net, fixed vs
   rolling periods, and whether exceeding one does anything.
 
