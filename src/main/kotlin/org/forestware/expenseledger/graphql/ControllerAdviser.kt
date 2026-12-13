@@ -2,10 +2,10 @@ package org.forestware.expenseledger.graphql
 
 import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
-import org.forestware.expenseledger.domain.AccountNotFoundException
 import org.forestware.expenseledger.domain.BlankNameException
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.SubMinorUnitAmountException
+import org.forestware.expenseledger.domain.transaction.DefaultCategoryNotFoundException
 import org.forestware.expenseledger.domain.transaction.NonPositiveAmountException
 import org.forestware.expenseledger.domain.transaction.ProtectedCategoryException
 import org.forestware.expenseledger.domain.transaction.TransactionException
@@ -24,17 +24,6 @@ class ControllerAdviser {
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
         ex.toGraphQLError(builder)
-
-    @GraphQlExceptionHandler
-    fun handle(
-        ex: AccountNotFoundException,
-        builder: GraphqlErrorBuilder<*>,
-    ): GraphQLError =
-        builder
-            .errorType(ErrorType.NOT_FOUND)
-            .message(ex.message)
-            .extensions(mapOf("code" to ErrorCode.RESOURCE_NOT_FOUND))
-            .build()
 
     @GraphQlExceptionHandler
     fun handle(
@@ -70,6 +59,17 @@ class ControllerAdviser {
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
         badRequest(builder, ErrorCode.INVALID_TRANSACTION, ex)
+
+    @GraphQlExceptionHandler
+    fun handle(
+        ex: DefaultCategoryNotFoundException,
+        builder: GraphqlErrorBuilder<*>,
+    ): GraphQLError =
+        builder
+            .errorType(ErrorType.INTERNAL_ERROR)
+            .message(ex.message)
+            .extensions(mapOf("code" to ErrorCode.CATEGORY_DEFAULTS_NOT_FOUND))
+            .build()
 
     @GraphQlExceptionHandler
     fun handle(

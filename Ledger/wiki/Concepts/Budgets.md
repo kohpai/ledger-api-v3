@@ -1,23 +1,25 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-02
+updated: 2026-12-13
 tags: [concept, budgets, envisioned, not-implemented]
 sources:
-  - raw/domain-model-original.md (Features → Recording)
+  - author's original model (deleted from raw/ 2026-12-13)
+  - conversation 2026-12-13 (kept as roadmap)
 ---
 
 # Budgets
 
 > [!important] Envisioned, not implemented
 > No budget concept exists in the codebase. This page holds the author's
-> original one-line intent so it is on the map.
+> original one-line intent, kept as roadmap though it is not in the
+> drawio (2026-12-13).
 
-## Intent (from the original model)
+## Intent
 
 - **Daily, weekly, and monthly budgets.**
 
-That is all the original says. Everything below is open.
+That is all the intent says. Everything below is open.
 
 ## Open design questions
 

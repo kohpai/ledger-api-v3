@@ -1,15 +1,13 @@
 package org.forestware.expenseledger.graphql
 
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
+import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryType
-import org.forestware.expenseledger.domain.transaction.Expense
-import org.forestware.expenseledger.domain.transaction.Income
-import org.forestware.expenseledger.domain.transaction.Transfer
 import org.springframework.graphql.test.tester.GraphQlTester
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.graphql.test.tester.entity
+import org.springframework.graphql.test.tester.entityList
 
 fun HttpGraphQlTester.initializeUser(currency: Currency? = null) =
     this
@@ -34,6 +32,40 @@ fun HttpGraphQlTester.getAccount(id: Long): Account =
         .execute()
         .path("account")
         .entity<Account>()
+        .get()
+
+data class BalanceCheckData(
+    val id: Long,
+    val at: String,
+    val balance: Money,
+    val expected: Money?,
+    val adjustment: Money?,
+)
+
+/** Records a balance check of [balance] by patching the account. */
+fun HttpGraphQlTester.checkBalance(
+    accountId: Long,
+    balance: Map<String, Any>,
+): BalanceCheckData {
+    this.patch("patchAccount", accountId, "balance" to balance)
+        .path("patchAccount.id")
+        .hasValue()
+    return getBalanceChecks(accountId, 1).single()
+}
+
+/** The account's balance checks, newest first. */
+fun HttpGraphQlTester.getBalanceChecks(
+    accountId: Long,
+    first: Int = 50,
+    after: String? = null,
+): List<BalanceCheckData> =
+    this.documentName("getBalanceChecks")
+        .variable("id", accountId)
+        .variable("first", first)
+        .variable("after", after)
+        .execute()
+        .path("account.balanceChecks.edges[*].node")
+        .entityList<BalanceCheckData>()
         .get()
 
 fun HttpGraphQlTester.createCategory(

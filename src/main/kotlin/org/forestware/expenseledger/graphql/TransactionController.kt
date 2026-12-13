@@ -6,7 +6,6 @@ import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryRepository
-import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.ExpenseRepository
 import org.forestware.expenseledger.domain.transaction.Income
@@ -56,8 +55,7 @@ class TransactionController(
     @MutationMapping
     @Transactional
     fun deleteTransaction(@Argument id: Long): Long {
-        val tx = lockTransaction(id, transactionRepository)
-        tx.reverse()
+        val tx = getTransaction(id, transactionRepository)
         transactionRepository.delete(tx)
         return id
     }
@@ -72,14 +70,8 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
     ): Expense {
-        val expense = lockTransaction(
-            id,
-            expenseRepository,
-            fromAccountId = fromAccountId,
-        )
-        fromAccountId?.let {
-            expense.from = getLockedAccount(it, AccountRole.FROM)
-        }
+        val expense = getTransaction(id, expenseRepository)
+        fromAccountId?.let { expense.from = getAccount(it, AccountRole.FROM) }
         return patch(expense, amount, categoryId, description, occurredAt)
     }
 
@@ -93,12 +85,8 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
     ): Income {
-        val income = lockTransaction(
-            id,
-            incomeRepository,
-            toAccountId = toAccountId,
-        )
-        toAccountId?.let { income.to = getLockedAccount(it, AccountRole.TO) }
+        val income = getTransaction(id, incomeRepository)
+        toAccountId?.let { income.to = getAccount(it, AccountRole.TO) }
         return patch(income, amount, categoryId, description, occurredAt)
     }
 
@@ -114,21 +102,17 @@ class TransactionController(
         @Argument description: ArgumentValue<String>,
         @Argument occurredAt: String?,
     ): Transfer {
-        val transfer = lockTransaction(
-            id,
-            transferRepository,
-            fromAccountId = fromAccountId,
-            toAccountId = toAccountId,
-        )
-        fromAccountId?.let {
-            transfer.from = getLockedAccount(it, AccountRole.FROM)
-        }
-        toAccountId?.let { transfer.to = getLockedAccount(it, AccountRole.TO) }
+        val transfer = getTransaction(id, transferRepository)
+        fromAccountId?.let { transfer.from = getAccount(it, AccountRole.FROM) }
+        toAccountId?.let { transfer.to = getAccount(it, AccountRole.TO) }
         convertedAmount?.let { transfer.convertedAmount = it.toMoney() }
         return patch(transfer, amount, categoryId, description, occurredAt)
     }
 
-    /** Sets the given fields of [tx] and commits it. */
+    /**
+     * Sets the given fields of [tx], then checks they fit together; a
+     * violation throws and rolls the patch back.
+     */
     private fun <T : Transaction> patch(
         tx: T,
         amount: MoneyInput?,
@@ -139,12 +123,12 @@ class TransactionController(
         amount?.let { tx.amount = it.toMoney() }
         occurredAt?.let { tx.occurredAt = it.toInstant() }
         if (!categoryId.isOmitted) {
-            tx.recategorize(getCategory(categoryId.value()))
+            tx.category = getCategory(categoryId.value())
         }
         if (!description.isOmitted) {
             tx.description = description.value()
         }
-        tx.commit()
+        tx.requireValid()
         return tx
     }
 
@@ -178,7 +162,7 @@ class TransactionController(
         @Argument description: String?,
         @Argument occurredAt: String?,
     ): Expense {
-        val from = lockAccount(fromAccountId, AccountRole.FROM)
+        val from = getAccount(fromAccountId, AccountRole.FROM)
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -189,8 +173,6 @@ class TransactionController(
             description,
             occurredAt?.toInstant() ?: Instant.now(),
         )
-
-        expense.commit()
 
         return transactionRepository.save(expense)
     }
@@ -204,7 +186,7 @@ class TransactionController(
         @Argument description: String?,
         @Argument occurredAt: String?,
     ): Income {
-        val to = lockAccount(toAccountId, AccountRole.TO)
+        val to = getAccount(toAccountId, AccountRole.TO)
         val category = getCategory(categoryId)
         val (amount, currency) = amount
 
@@ -215,8 +197,6 @@ class TransactionController(
             description,
             occurredAt?.toInstant() ?: Instant.now(),
         )
-
-        income.commit()
 
         return transactionRepository.save(income)
     }
@@ -232,16 +212,8 @@ class TransactionController(
         @Argument description: String?,
         @Argument occurredAt: String?,
     ): Transfer {
-        // Lock in ID order so concurrent transfers can't deadlock
-        val (from, to) =
-            if (fromAccountId <= toAccountId) {
-                lockAccount(fromAccountId, AccountRole.FROM) to
-                    lockAccount(toAccountId, AccountRole.TO)
-            } else {
-                lockAccount(toAccountId, AccountRole.TO).let { to ->
-                    lockAccount(fromAccountId, AccountRole.FROM) to to
-                }
-            }
+        val from = getAccount(fromAccountId, AccountRole.FROM)
+        val to = getAccount(toAccountId, AccountRole.TO)
         val category = getCategory(categoryId)
         val (amount, currency) = amount
         val converted =
@@ -257,48 +229,25 @@ class TransactionController(
             occurredAt?.toInstant() ?: Instant.now(),
         )
 
-        transfer.commit()
-
         return transactionRepository.save(transfer)
     }
 
-    private fun lockAccount(id: Long, role: AccountRole): Account =
-        accountRepository.findLockedById(id).orElseThrow {
-            ResourceNotFoundException("$role account ID $id not found")
-        }
-
-    /** Finds an account that [lockTransaction] has locked. */
-    private fun getLockedAccount(id: Long, role: AccountRole): Account =
+    private fun getAccount(id: Long, role: AccountRole): Account =
         accountRepository.findById(id).orElseThrow {
             ResourceNotFoundException("$role account ID $id not found")
         }
 
-    /**
-     * Locks the transaction row, then its accounts and the ones it moves to
-     * in ID order (the same order the create mutations use). Accounts are
-     * loaded before the transaction, so it resolves to these locked,
-     * up-to-date instances.
-     */
-    private fun <T : Transaction> lockTransaction(
+    private fun <T : Transaction> getTransaction(
         id: Long,
         repository: TransactionTypeRepository<T>,
-        fromAccountId: Long? = null,
-        toAccountId: Long? = null,
-    ): T {
-        accountRepository.lockByTransactionId(id, fromAccountId, toAccountId)
-        return repository.findLockedById(id).orElseThrow {
+    ): T =
+        repository.findById(id).orElseThrow {
             ResourceNotFoundException("Transaction $id not found")
         }
-    }
 
     private fun getCategory(categoryId: Long?): Category {
         if (categoryId == null) {
-            return categoryRepository
-                .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
-                    DefaultCategoryNotFoundException(
-                        "Default category Other not found",
-                    )
-                }
+            return categoryRepository.findOther()
         }
 
         return categoryRepository.findById(categoryId).orElseThrow {

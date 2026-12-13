@@ -1,7 +1,7 @@
 ---
 type: log
 status: authoritative
-updated: 2026-10-24
+updated: 2026-12-06
 tags: [log]
 ---
 
@@ -514,3 +514,157 @@ stored names. Pages: [[Account]], [[Category]], [[Invariants]].
 
 Neither AppUser.drawio nor Transaction.drawio states the name rule: new
 gap N21. Pages: [[Model vs Code]], [[Account]].
+
+## [2026-12-04] decision | properties over setter methods
+
+Changing one attribute is a property assignment; its setter holds any
+rule. `Transaction.recategorize`, `Category.rename` / `retype` and
+`Account.rename` are gone: set `category`, `name`, `type` directly.
+Named methods stay for domain actions (`commit`, `correctBalance`, …).
+Tests renamed `setCategory_*`, `setName_*`, `setType_*`. N16, N17 and
+N19 no longer ask for those operations in the drawio. Pages:
+[[Transaction]], [[Transaction Lifecycle]], [[Category]], [[Account]],
+[[Invariants]], [[Model vs Code]].
+
+## [2026-12-04] decide | derived balances with balance checks
+
+Decided, not yet built: balances are computed from `BalanceCheck`s (counted
+balances) and the transactions after them, replacing the stored balance,
+commit / reverse and W1's locking. Adjustments are computed on read, so a
+backdated transaction is absorbed by the check after it. `note` and
+`deleteBalanceCheck` recorded as future improvements.
+Pages: [[Open Questions]].
+
+## [2026-12-04] decide | balance-check details for implementation
+
+Recorded the rest of the design so a new session can build it: balance
+flow per type, the tie rule, `expected`, the GraphQL shape, the migration,
+the indexes and the build order. Pages: [[Open Questions]].
+
+## [2026-12-04] ingest | derived balances with balance checks
+
+Built the 2026-12-04 decision. `BalanceCheck` (V11) holds counted
+balances; `Account.balance` is the latest check plus the flow after it,
+and `Account.balanceChecks` lists checks with `expected` / `adjustment`
+computed on read. V12 opened a check per account, V13 dropped the stored
+balance, V14 covered `user_id` in the flow indexes (measured under RLS).
+Commit / reverse, snapshots, T1, L3/L5/L7 and W1 are gone. New page
+[[Balance Check]]; also [[Account]], [[Transaction]], [[Transaction Lifecycle]],
+[[Expense]], [[Income]], [[Transfer]], [[Invariants]], [[Open Questions]],
+[[Domain Model Overview]], [[Ubiquitous Language]], [[Money]], [[Category]],
+[[Multi-Currency Transfer]], [[Tenant Isolation]], [[Model vs Code]] (D2b).
+
+## [2026-12-04] compare | derived balances vs drawio
+
+Three new rows. N22: both diagrams' Account keeps a stored balance with
+deposit / withdraw and T1. N23: no Balance Check or B1–B4. N24: commit /
+reverse, their pseudo-code and the snapshot lifecycle are gone; it
+supersedes N2, N14, N19, and N22/N23 supersede N17. N7 (W1) resolved.
+Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]].
+
+## [2026-12-04] query | consistency across aggregates
+
+Filed the answer to "two aggregates that must change together need one
+transaction?": dissolve the coupling, question the boundary, else
+eventual consistency; a shared transaction is a deliberate exception
+(account deletion is one). Cites Evans ch. 6 and Vernon ch. 10. Pages:
+[[Consistency Across Aggregates]] (new), [[Balance Check]], [[index]].
+
+## [2026-12-06] decision | balances through an AccountBalances port
+
+`Account.balance` resolves through `AccountBalances.of`, a domain port
+that `BalanceCheckRepository` implements; one batched query serves lists
+and single accounts. `Account.balance(balances)` waits for a caller.
+Pages: [[Balance Check]], [[Account]], [[Invariants]].
+
+## [2026-12-13] compare | domain-models.drawio as the source of truth
+
+Rechecked against the single `raw/domain-models.drawio`. Resolved N13,
+N18, N22; N23 and N24 mostly (B3's tie rule, B4, user ownership, the
+lifecycle text left, the last deferred by the author). New N25:
+`AccountDeletion.delete(Account)` vs the code's `delete(accountId)`.
+Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]],
+[[Invariants]], [[index]].
+
+## [2026-12-13] decision | AccountDeletion takes the Account
+
+`AccountDeletion.delete(Account)` replaces `delete(accountId)`, as the
+drawio draws it; `AccountController` loads the account, and
+`AccountNotFoundException` is gone. Resolves N25. Pages:
+[[Model vs Code]], [[Account]].
+
+## [2026-12-13] decision | CategoryDeletion service
+
+`CategoryDeletion.delete(Category)` runs C1, as `AccountDeletion` runs
+L8; `CategoryController` loads the category.
+`CategoryRepository.findOther()` replaces the two lookups of "Other", and
+`DefaultCategoryNotFoundException` moves into the domain. Pages:
+[[Category]], [[Invariants]], [[Domain Model Overview]].
+
+## [2026-12-13] compare | CategoryDeletion vs domain-models.drawio
+
+The drawio has no `CategoryDeletion` beside `AccountDeletion`: new gap
+N26. Pages: [[Model vs Code]], [[Category]].
+
+## [2026-12-13] compare | revised drawio and the deletion services
+
+Rechecked the revised `raw/domain-models.drawio` and the code's
+`CategoryDeletion` / `AccountDeletion(Account)`. Renumbered [[Invariants]]
+to the model's T1–T9 and A2–A4; the converted amount's currency is T10,
+wiki-only. Resolved N4–N6, N11, N15, N26; N3, N20 partly. New: N27
+(Transaction ◆ Category drawn as composition), N28 (T10 missing). Pages:
+[[Model vs Code]], [[Invariants]], [[Transaction]], [[Category]],
+[[Money]], [[Transfer]], [[Multi-Currency Transfer]], [[Account]].
+
+## [2026-12-13] ingest | every transaction has a category
+
+V15 moves transactions without a category to their user's "Other"
+(creating it where missing) and makes `category_id NOT NULL`; the JPA
+mapping is `optional = false`. Resolves N3. Pages: [[Model vs Code]],
+[[Transaction]], [[Invariants]].
+
+## [2026-12-13] ingest | domain-models.drawio is the only raw source
+
+The author deleted every other file in `raw/`. Dropped the original-model
+comparison (M1–M6, O1–O6) and the superseded state-machine rows N2, N14,
+N19; N24 now only asks for `requireValid()` in the boxes. [[Budgets]],
+[[Reporting]] and banking auto-record stay as roadmap (author, 2026-12-13).
+Pages: [[Model vs Code]], [[Transaction]], [[Domain Model Overview]],
+[[Open Questions]], [[Budgets]], [[Reporting]], [[index]].
+
+## [2026-12-13] compare | saved drawio: T7–T9 renumbered
+
+The model adds T7 (a converted amount is in the `to` account's currency)
+and draws Transaction → Category as a plain association: N27, N28
+resolved. Renumbered [[Invariants]]: T7→T8, T8→T9, T10→T7. New N29: the
+model numbers overdraft T9 too; the wiki calls it T10 for now. Pages:
+[[Model vs Code]], [[Invariants]], [[Transaction]], [[Account]],
+[[Money]], [[Multi-Currency Transfer]], [[Transaction Lifecycle]].
+
+## [2026-12-13] compare | overdraft renumbered T10
+
+The model now numbers the overdraft rule T10, as the wiki already did:
+N29 resolved; T1–T10 match. Also restored N28's Related cell. Pages:
+[[Model vs Code]], [[Invariants]], [[Account]].
+
+## [2026-12-13] decision | what the drawio leaves out
+
+Author: N10 is resolved, since the pseudo-code and note state L8 and C1
+clearly; N8, N12 and N21 are omitted from the model by choice (the wiki
+keeps them); N9 and N23 are deferred. Pages: [[Model vs Code]],
+[[Account]], [[Invariants]].
+
+## [2026-12-13] compare | Category rules and M2 in the drawio
+
+The model adds Category `type` and `requireDeletable()`, numbers C1 ("Other"
+can't be renamed) and C2 (always ANY), and adds M2: N16 and N20 resolved.
+Renumbered the wiki's C rules to match; deleting a category is now C3,
+wiki-only. Pages: [[Model vs Code]], [[Invariants]], [[Category]],
+[[Money]].
+
+## [2026-12-13] compare | requireValid() in the drawio
+
+The model draws `requireValid()` on Transaction and each subclass, linked
+to T2 (Expense), T3 (Income) and T4–T9 (Transfer), matching the code: N24
+resolved. Only the deferred N9 / N23 and the omitted N8, N12, N21 remain.
+Pages: [[Model vs Code]], [[Transaction]].

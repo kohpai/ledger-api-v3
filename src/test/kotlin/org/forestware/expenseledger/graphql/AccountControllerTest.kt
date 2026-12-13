@@ -1,7 +1,6 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money
@@ -21,6 +20,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @ControllerTest
 class AccountControllerTest(
@@ -308,6 +309,97 @@ class AccountControllerTest(
                     assertEquals(Money(42, Currency.USD), it.balance)
                 },
             )
+    }
+
+    @Test
+    fun balanceChecks_newAccount_openingCheckOnly() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        val checks = tester.getBalanceChecks(account.id!!)
+
+        assertEquals(1, checks.size)
+        assertEquals(Money(1000, Currency.USD), checks[0].balance)
+        assertNull(checks[0].expected)
+        assertNull(checks[0].adjustment)
+    }
+
+    @Test
+    fun balanceChecks_patchedBalances_newestFirstWithAdjustments() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        tester.withdraw(account.id!!, 100.0, "USD")
+        tester.checkBalance(account.id!!, money(850, "USD"))
+        tester.checkBalance(account.id!!, money(850, "USD"))
+
+        val checks = tester.getBalanceChecks(account.id!!)
+
+        assertEquals(
+            listOf(850, 850, 1000).map { Money(it, Currency.USD) },
+            checks.map { it.balance },
+        )
+        assertEquals(
+            listOf(Money(850, Currency.USD), Money(900, Currency.USD), null),
+            checks.map { it.expected },
+        )
+        assertEquals(
+            listOf(Money(0, Currency.USD), Money(-50, Currency.USD), null),
+            checks.map { it.adjustment },
+        )
+        assertTrue(checks[0].at >= checks[1].at)
+    }
+
+    @Test
+    fun balanceChecks_pagination_returnsPaginatedResults() {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+        tester.checkBalance(account.id!!, money(900, "USD"))
+        tester.checkBalance(account.id!!, money(800, "USD"))
+
+        val firstPage = tester
+            .documentName("getBalanceChecks")
+            .variable("id", account.id!!)
+            .variable("first", 2)
+            .execute()
+        firstPage.path("account.balanceChecks.pageInfo.hasNextPage")
+            .entity<Boolean>()
+            .isEqualTo(true)
+        val endCursor = firstPage
+            .path("account.balanceChecks.pageInfo.endCursor")
+            .entity<String>()
+            .get()
+
+        val secondPage = tester.getBalanceChecks(account.id!!, 2, endCursor)
+
+        assertEquals(
+            listOf(Money(1000, Currency.USD)),
+            secondPage.map { it.balance },
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 51])
+    fun balanceChecks_rowLimitExceeded_returnsError(first: Int) {
+        val account = tester.createAccount(
+            Account("Account", Money(1000, Currency.USD)),
+        )
+
+        tester
+            .documentName("getBalanceChecks")
+            .variable("id", account.id!!)
+            .variable("first", first)
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                assertEquals(
+                    ErrorType.BAD_REQUEST.name,
+                    errors.first().extensions["classification"],
+                )
+            }
     }
 
     @Test
@@ -657,6 +749,36 @@ class AccountControllerTest(
     }
 
     @Test
+    fun accounts_sortedAgainstId_eachHasItsOwnBalance() {
+        // Named to sort after the default accounts, in reverse of their ids
+        tester.createAccount(Account("Z Account", Money(100, Currency.USD)))
+        tester.createAccount(Account("Y Account", Money(200, Currency.THB)))
+        tester.createAccount(Account("X Account", Money(300, Currency.USD)))
+
+        val accounts = tester
+            .documentName("getAccounts")
+            .variable("first", 10)
+            .variable(
+                "sort",
+                listOf(mapOf("property" to "name", "direction" to "ASC")),
+            )
+            .execute()
+            .path("accounts.edges[*].node")
+            .entityList<Account>()
+            .get()
+            .takeLast(3)
+
+        assertEquals(
+            listOf(
+                Money(300, Currency.USD),
+                Money(200, Currency.THB),
+                Money(100, Currency.USD),
+            ),
+            accounts.map { it.balance },
+        )
+    }
+
+    @Test
     fun deleteAccount_nonExistingId_throwsException() {
         val nonExistingId = 9999L
 
@@ -710,6 +832,7 @@ class AccountControllerTest(
             .valueIsNull()
 
     companion object {
-        private const val OCCURRED_AT = "2026-01-02T03:04:05Z"
+        /** After the opening balance checks, so it moves the balances. */
+        private const val OCCURRED_AT = "2099-01-02T03:04:05Z"
     }
 }

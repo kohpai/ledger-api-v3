@@ -1,12 +1,13 @@
 ---
 type: entity
 status: draft
-updated: 2026-10-24
+updated: 2026-12-13
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/AccountTest.kt
   - src/main/resources/db/migration/V1__init.sql
+  - src/main/resources/db/migration/V13__drop_account_balance.sql
   - src/main/kotlin/org/forestware/expenseledger/graphql/AccountController.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/AccountRepository.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/AccountDeletion.kt
@@ -22,6 +23,8 @@ sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Name.kt
   - src/main/resources/db/migration/V10__trim_names.sql
   - conversation 2026-10-24 (trimmed, non-blank names)
+  - conversation 2026-12-04 (properties over setter methods)
+  - conversation 2026-12-04 (derived balances with balance checks)
 ---
 
 # Account
@@ -31,16 +34,17 @@ sources:
 A named pot of money belonging to one [[App User]], denominated in a single
 [[Currency]]. Money enters an account through [[Income]] or the receiving side
 of a [[Transfer]], and leaves through [[Expense]] or the sending side of a
-[[Transfer]].
+[[Transfer]]. Its balance is derived: the latest [[Balance Check]] plus the
+transactions after it.
 
 ## Classification
 
-Entity, and the aggregate root for balance changes. Its identity is the
-generated `id`. Two accounts are equal when `id`, `name`, and balance all
-match (`Account.equals`, `Account.kt:61`).
+Entity and aggregate root. Its identity is the generated `id`. Two
+accounts are equal when `id`, `name` and `currency` match
+(`Account.equals`, `Account.kt:35`).
 
 > [!warning] Model vs code — open (low priority)
-> `equals` is overridden (on `id` + `name` + `_balance`) but `hashCode` is
+> `equals` is overridden (on `id` + `name` + `currency`) but `hashCode` is
 > not, so the `equals`/`hashCode` contract is broken. For a JPA entity the
 > fix is *not* `Objects.hash(id, ...)` — `id` is null before persist and
 > changes on save, and `name` changes on rename, so no field is a stable
@@ -52,11 +56,13 @@ match (`Account.equals`, `Account.kt:61`).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity, null until persisted |
-| `name` | `String` | Trimmed and never blank (`String.toName()`, `Name.kt`). Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Changed only by `rename` (`protected set`) |
-| `balance` | [[Money]] | Exposed read-only; backed by private `_balance` |
+| `name` | `String` | Trimmed and never blank (`String.toName()`, `Name.kt`). Unique per user, ignoring case — unique index on `(lower(name), user_id)` (V9). Set directly; the setter trims it and rejects a blank one |
+| `currency` | [[Currency]] | Fixed at creation. Column `currency` |
 
-The `balance` column is `NUMERIC(19, 4)`; the currency is stored as text
-alongside it (embedded [[Money]]).
+**Balance** is not an attribute. GraphQL's `Account.balance` is computed
+on read from the account's latest [[Balance Check]] and the transactions
+after it, through the `AccountBalances` port; V13 dropped the stored
+column. See [[Balance Check#Balance]].
 
 `user_id` exists in the table but not on the Kotlin class — it is set by a DB
 trigger and enforced by RLS. See [[Tenant Isolation]].
@@ -65,7 +71,8 @@ trigger and enforced by RLS. See [[Tenant Isolation]].
 
 `DefaultAccounts` (an `object` in `Account.kt`) defines the starter set
 seeded when a user calls `initializeUser(currency)`: `Cash` and `Bank`,
-both with a zero balance in that currency (`THB` when omitted).
+in that currency (`THB` when omitted), each opened with a zero
+[[Balance Check]].
 
 Unlike the default [[Category]] "Other", nothing depends on them: they are
 plain accounts the user can rename, correct or delete. Users initialized
@@ -73,31 +80,25 @@ before 2026-10-24 have none (`initializeUser` is a no-op for them).
 
 ## Behavior
 
-| Operation | Guarantee |
-|---|---|
-| `deposit(amount: Money)` | Adds `amount` to the balance. Throws `CurrencyMismatchException` if `amount.currency` differs from the account's currency. |
-| `withdraw(amount: Money)` | Subtracts `amount`. Same currency check. **Does not** check for sufficient funds — the balance can go negative. |
-| `rename(name: String)` | Replaces the name. |
-| `correctBalance(balance: Money)` | Overwrites the balance, as a manual correction. Same currency check, so the currency still never changes. |
+The entity's only behavior is its `name` setter. What used to be
+`deposit` / `withdraw` / `correctBalance` is gone: no operation writes a
+balance.
 
-`deposit` / `withdraw` mutate in place. Callers are the [[Transaction]]
-subclasses during `commit()` / `reverse()`, never GraphQL controllers
-directly. `rename` / `correctBalance` are called by `patchAccount`.
+- **Opening.** `createAccount(name, balance)` saves the account in
+  `balance`'s currency and its opening [[Balance Check]], dated now.
+- **Correcting.** `patchAccount(balance)` records a new [[Balance Check]]
+  dated now. The balance is then that count; the difference from what
+  the history expected is the check's `adjustment`.
+- **History.** `Account.balanceChecks` lists the checks newest first.
 
 ### Patching
 
-> [!warning] Model vs code
-> `rename()` and `correctBalance()` are not in Transaction.drawio's
-> Account box, nor is the balance-correction rule. [[Model vs Code]] N17.
-
 `patchAccount(id, name, balance): Account!` renames the account and/or
-corrects its balance; omitted arguments stay unchanged. It locks the
-account first (W1): Hibernate writes every column, so an unlocked rename
-would write back the balance it read, losing concurrent withdraws
-(`TransactionConcurrencyTest.patchAccount_renameConcurrentWithWithdraws_noLostUpdates`).
-A `balance` in another currency is `CURRENCY_MISMATCH`; a name already in
-use is `NAME_TAKEN` (as on `createAccount`). Either error leaves the account
-unchanged. `AccountController.patchAccount`.
+records a [[Balance Check]]; omitted arguments stay unchanged. A
+`balance` in another currency is `CURRENCY_MISMATCH`; a name already in
+use is `NAME_TAKEN` (as on `createAccount`). Either error leaves the
+account unchanged. It takes no lock: it writes the name and inserts a
+check, and nothing else writes either. `AccountController.patchAccount`.
 
 ### Deletion
 
@@ -106,49 +107,46 @@ reference the account. In one DB transaction, each transaction touching
 the account is replaced by what `withoutAccount(account)` returns
 ([[Transaction]]):
 
-- [[Expense]] / [[Income]] on it → deleted. No balance is reversed: the
-  only balance involved is the one being deleted.
+- [[Expense]] / [[Income]] on it → deleted.
 - [[Transfer]] with the other account R → rewritten in place as an
   [[Expense]] (R was `from`) or [[Income]] (R was `to`) on R, in R's
   currency (`convertedAmount` when R was a cross-currency `to`). It keeps
-  its `id`, category, description and `occurredAt`. R's balance is
-  unchanged, and its history still adds up to it (L8).
+  its `id`, category, description and `occurredAt`, so it moves R's
+  balance exactly as the transfer did (L8).
 
-It returns the deleted `id`. Locking: the rows that reference the
-account, then the account, then those rows again to catch any created
-while waiting (W1). The `AccountDeletion` domain service runs it; an
-unknown or foreign account is `AccountNotFoundException`
-(`RESOURCE_NOT_FOUND`).
-
-> [!warning] Model vs code
-> The `AccountDeletion` domain service is not in Transaction.drawio,
-> which draws no services. [[Model vs Code]] N18.
+Its [[Balance Check]]s go with it (`ON DELETE CASCADE`). It returns the
+deleted `id`. `AccountController` loads the account, so an unknown or
+foreign id is `RESOURCE_NOT_FOUND`, and hands it to the `AccountDeletion`
+domain service's `delete(Account)`, which runs it. It
+takes no locks: a transaction created on the account concurrently makes
+one of the two fail on the foreign key, and neither leaves a balance
+wrong.
 
 ## Invariants
 
 - An account's currency never changes after creation. (No operation sets
-  it; `correctBalance` refuses another currency.)
-- Every deposit/withdraw must match the account's currency. See
+  it; a [[Balance Check]] in another currency is refused, B1.)
+- Every transaction amount on it matches its currency (T2, T3, T9). See
   [[Invariants#Currency consistency]].
-- Balance may be negative (overdraft). The ledger records reality even when
-  it goes below zero — expenses entered out of order, credit-like accounts,
-  genuine overdrafts — so the API has no "insufficient funds" failure.
-  Reporting must handle negative balances. Locked in by
-  `AccountTest.withdraw_insufficientBalance_negativeBalance`.
-
-> [!warning] Model vs code
-> The drawio models don't say a name is trimmed and never blank.
-> [[Model vs Code]] N21.
+- It always has a [[Balance Check]] (B2).
+- Balance may be negative (overdraft, T10). The ledger records reality
+  even when it goes below zero — expenses entered out of order,
+  credit-like accounts, genuine overdrafts — so the API has no
+  "insufficient funds" failure. Reporting must handle negative balances. Locked in by
+  `TransactionControllerTest.*_moreThanBalance_*`.
 
 ## Relationships
 
 - [[App User]] `1 ──< owns >──* ` Account.
 - Account `1 ──< is source/target of >──* ` [[Transaction]] (via `from` / `to`
   on [[Expense]], [[Income]], [[Transfer]]).
-- Account holds one [[Money]] as its balance.
+- Account `1 ──< has >──1..*` [[Balance Check]].
 
 ## Rationale
 
+- **Derived balance** (author's decision, 2026-12-04). Full reasoning on
+  [[Balance Check#Rationale]]: a stored balance made every transaction
+  write across aggregates and needed locks and commit / reverse.
 - **Default accounts are a convenience** (author's decision, 2026-10-24):
   a new user can record a transaction without first creating an account.
   The currency is an argument, not fixed, because an account's currency
@@ -165,13 +163,11 @@ unknown or foreign account is `AccountNotFoundException`
 - **Names are trimmed and never blank** (bug found by ledger-app,
   2026-10-24). Surrounding whitespace is invisible in the app, so
   " Wallet " next to "Wallet" looked like a duplicate. The rule is shared
-  with [[Category]] and runs on construction and `rename`; a blank name
+  with [[Category]] and runs on construction and in the `name` setter; a blank name
   is `BAD_REQUEST` / `BLANK_NAME`. V10 trimmed stored names, renamed
   blank ones to "Unnamed" and resolved the clashes as V9 does.
 - **Transfers are rewritten, not cascaded.** Deleting a transfer would
-  either change R's balance (reverse) or leave R's history not adding up
-  to its balance (no reverse). One-sided on R keeps both: the money really
-  moved.
+  change R's balance. One-sided on R keeps it: the money really moved.
 - **Rewritten in place, keeping `id`**, like patches (see
   [[Transaction Lifecycle#Rationale]]). Hibernate can't change an entity's
   class and the ID is `GENERATED ALWAYS`, so
@@ -189,14 +185,9 @@ unknown or foreign account is `AccountNotFoundException`
   CHECK constraints need an account on every [[Expense]] / [[Income]], and
   such a row would belong to no balance.
 
-- **Balance corrections are allowed** (author's decision, 2026-10-18), so
-  a balance is the opening balance plus history only until the first
-  correction. A correction leaves no transaction behind; reports can't
-  tell it apart from history.
-
 ## Open questions
 
-- Should `withdraw` enforce a floor (zero, or a per-account overdraft limit)?
+- Should overdraft be bounded (zero floor or a per-account limit)?
   Currently unbounded.
 - **Moving transactions on delete** (possible future feature): let the user
   pick an account X to receive the deleted account's expenses and incomes

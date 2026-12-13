@@ -10,8 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
 class TransactionTest {
-    private val fromAccount = Account("From Account", Money(0, Currency.USD))
-    private val toAccount = Account("To Account", Money(0, Currency.JPY))
+    private val fromAccount = Account("From Account", Currency.USD)
+    private val toAccount = Account("To Account", Currency.JPY)
 
     @Test
     fun createExpense_differentCurrencies_exceptionThrown() {
@@ -42,8 +42,8 @@ class TransactionTest {
 
     @Test
     fun createTransfer_sameCurrenciesButWithConvertedAmount_exceptionThrown() {
-        val fromAccount = Account("From Account", Money(0, Currency.JPY))
-        val toAccount = Account("To Account", Money(0, Currency.JPY))
+        val fromAccount = Account("From Account", Currency.JPY)
+        val toAccount = Account("To Account", Currency.JPY)
         val amount = Money(100, Currency.JPY)
         val convertedAmount = Money(100, Currency.JPY)
 

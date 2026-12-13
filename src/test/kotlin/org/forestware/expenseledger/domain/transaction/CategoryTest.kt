@@ -20,18 +20,18 @@ class CategoryTest {
     }
 
     @Test
-    fun rename_other_exceptionThrown() {
+    fun setName_other_exceptionThrown() {
         val other = Category("Other")
 
-        assertThrows<ProtectedCategoryException> { other.rename("Misc") }
+        assertThrows<ProtectedCategoryException> { other.name = "Misc" }
         assertEquals("Other", other.name)
     }
 
     @Test
-    fun rename_customCategory_nameChanged() {
+    fun setName_customCategory_nameChanged() {
         val category = Category("Food")
 
-        category.rename("Meals")
+        category.name = "Meals"
         assertEquals("Meals", category.name)
     }
 
@@ -46,18 +46,18 @@ class CategoryTest {
     }
 
     @Test
-    fun rename_paddedName_nameChangedTrimmed() {
+    fun setName_paddedName_nameChangedTrimmed() {
         val category = Category("Food")
 
-        category.rename(" Meals  ")
+        category.name = " Meals  "
         assertEquals("Meals", category.name)
     }
 
     @Test
-    fun rename_blankName_exceptionThrown() {
+    fun setName_blankName_exceptionThrown() {
         val category = Category("Food")
 
-        assertThrows<BlankNameException> { category.rename("  ") }
+        assertThrows<BlankNameException> { category.name = "  " }
         assertEquals("Food", category.name)
     }
 
@@ -67,20 +67,20 @@ class CategoryTest {
     }
 
     @Test
-    fun retype_other_exceptionThrown() {
+    fun setType_other_exceptionThrown() {
         val other = Category("Other")
 
         assertThrows<ProtectedCategoryException> {
-            other.retype(CategoryType.EXPENSE)
+            other.type = CategoryType.EXPENSE
         }
         assertEquals(CategoryType.ANY, other.type)
     }
 
     @Test
-    fun retype_customCategory_typeChanged() {
+    fun setType_customCategory_typeChanged() {
         val category = Category("Food")
 
-        category.retype(CategoryType.EXPENSE)
+        category.type = CategoryType.EXPENSE
         assertEquals(CategoryType.EXPENSE, category.type)
     }
 

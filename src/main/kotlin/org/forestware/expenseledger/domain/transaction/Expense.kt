@@ -8,6 +8,7 @@ import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Money
 import java.time.Instant
 
+/** Takes [amount] out of [from]. */
 @Entity
 @DiscriminatorValue("EXPENSE")
 class Expense(
@@ -20,24 +21,15 @@ class Expense(
     @ManyToOne
     @JoinColumn(name = "from_account_id")
     var from: Account = from
-        set(value) = edit { field = value }
 
     init {
         requireValid()
     }
 
     override fun requireValid() {
-        requireCurrency(from.balance.currency, amount)
+        requireCurrency(from.currency, amount)
     }
 
     override fun withoutAccount(account: Account): Transaction? =
         if (from == account) null else this
-
-    override fun commitImpl() {
-        from.withdraw(amount)
-    }
-
-    override fun reverseImpl() {
-        from.deposit(amount)
-    }
 }

@@ -1,74 +1,36 @@
 package org.forestware.expenseledger.domain
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import jakarta.persistence.AttributeOverride
-import jakarta.persistence.AttributeOverrides
-import jakarta.persistence.Column
-import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 
+/**
+ * Holds money in one [currency]. Its balance is not stored: it is derived
+ * from its latest [BalanceCheck] and the transactions after it.
+ */
 @Entity
 class Account(
     name: String,
-    @Embedded
-    @AttributeOverrides(
-        AttributeOverride(
-            name = "amount",
-            column = Column(name = "balance"),
-        ),
-        AttributeOverride(
-            name = "currency",
-            column = Column(name = "currency"),
-        ),
-    )
-    @JsonProperty("balance")
-    private var _balance: Money,
+    @Enumerated(EnumType.STRING)
+    val currency: Currency,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @JsonProperty("id")
     val id: Long? = null
 
+    /** Trimmed, never blank. */
     var name: String = name.toName()
-        protected set
-
-    val balance: Money
-        get() = _balance
-
-    fun rename(name: String) {
-        this.name = name.toName()
-    }
-
-    /** Overwrites the balance, as a manual correction. */
-    fun correctBalance(balance: Money) {
-        requireCurrencyOf(balance)
-        _balance = balance
-    }
-
-    fun deposit(amount: Money) {
-        requireCurrencyOf(amount)
-        _balance += amount
-    }
-
-    fun withdraw(amount: Money) {
-        requireCurrencyOf(amount)
-        _balance -= amount
-    }
-
-    private fun requireCurrencyOf(money: Money) {
-        if (money.currency != _balance.currency) {
-            throw CurrencyMismatchException(
-                expected = _balance.currency,
-                actual = money.currency,
-            )
+        set(value) {
+            field = value.toName()
         }
-    }
 
     override fun toString(): String =
-        "Account(name='$name', balance=$_balance)"
+        "Account(name='$name', currency=$currency)"
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -76,7 +38,7 @@ class Account(
 
         return id == other.id &&
             name == other.name &&
-            _balance == other._balance
+            currency == other.currency
     }
 }
 
@@ -87,5 +49,5 @@ object DefaultAccounts {
     val size get() = names.size
 
     fun of(currency: Currency): List<Account> =
-        names.map { Account(it, Money(0, currency)) }
+        names.map { Account(it, currency) }
 }

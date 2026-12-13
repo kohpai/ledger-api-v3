@@ -1,13 +1,21 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.Account
+import org.forestware.expenseledger.domain.AccountBalances
 import org.forestware.expenseledger.domain.AccountRepository
+import org.forestware.expenseledger.domain.BalanceCheck
+import org.forestware.expenseledger.domain.BalanceCheckRepository
+import org.forestware.expenseledger.domain.Money
+import org.forestware.expenseledger.domain.ReconciledBalanceCheck
+import org.forestware.expenseledger.domain.toDomain
 import org.forestware.expenseledger.domain.transaction.AccountDeletion
 import org.springframework.data.domain.Slice
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.graphql.data.method.annotation.Argument
+import org.springframework.graphql.data.method.annotation.BatchMapping
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.graphql.data.method.annotation.SchemaMapping
 import org.springframework.graphql.data.query.ScrollSubrange
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
@@ -16,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional
 class AccountController(
     private val accountRepository: AccountRepository,
     private val accountDeletion: AccountDeletion,
+    private val balanceCheckRepository: BalanceCheckRepository,
+    private val balances: AccountBalances,
 ) {
 
     @QueryMapping
@@ -37,13 +47,35 @@ class AccountController(
     fun account(@Argument id: Long): Account? =
         accountRepository.findByIdOrNull(id)
 
+    /** Derived from the latest balance check and the transactions after. */
+    @BatchMapping(typeName = "Account", field = "balance")
+    @Transactional(readOnly = true)
+    fun balance(accounts: List<Account>): List<Money> =
+        balances.of(accounts)
+
+    @SchemaMapping(typeName = "Account", field = "balanceChecks")
+    @Transactional(readOnly = true)
+    fun balanceChecks(
+        account: Account,
+        subrange: ScrollSubrange,
+        @Argument first: Int,
+    ): Slice<ReconciledBalanceCheck> =
+        balanceCheckRepository
+            .findReconciled(account.id!!, subrange.toPageable(first))
+            .map { it.toDomain() }
+
+    /** Opens the account with a balance check of [balance]. */
     @MutationMapping
     @Transactional
     fun createAccount(
         @Argument name: String,
         @Argument balance: MoneyInput,
-    ): Account =
-        accountRepository.save(Account(name, balance.toMoney()))
+    ): Account {
+        val opening = balance.toMoney()
+        val account = accountRepository.save(Account(name, opening.currency))
+        balanceCheckRepository.save(BalanceCheck(account, opening))
+        return account
+    }
 
     @MutationMapping
     @Transactional
@@ -52,18 +84,23 @@ class AccountController(
         @Argument name: String?,
         @Argument balance: MoneyInput?,
     ): Account {
-        val account = accountRepository.findLockedById(id).orElseThrow {
+        val account = accountRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Account $id not found")
         }
-        name?.let { account.rename(it) }
-        balance?.let { account.correctBalance(it.toMoney()) }
+        name?.let { account.name = it }
+        balance?.let {
+            balanceCheckRepository.save(BalanceCheck(account, it.toMoney()))
+        }
         return account
     }
 
     @MutationMapping
     @Transactional
     fun deleteAccount(@Argument id: Long): Long {
-        accountDeletion.delete(id)
+        val account = accountRepository.findById(id).orElseThrow {
+            ResourceNotFoundException("Account $id not found")
+        }
+        accountDeletion.delete(account)
         return id
     }
 }

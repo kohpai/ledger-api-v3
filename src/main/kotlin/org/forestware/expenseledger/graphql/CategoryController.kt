@@ -1,10 +1,9 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.domain.transaction.Category
+import org.forestware.expenseledger.domain.transaction.CategoryDeletion
 import org.forestware.expenseledger.domain.transaction.CategoryRepository
 import org.forestware.expenseledger.domain.transaction.CategoryType
-import org.forestware.expenseledger.domain.transaction.DefaultCategories
-import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.graphql.data.method.annotation.Argument
@@ -17,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional
 @Controller
 class CategoryController(
     private val categoryRepository: CategoryRepository,
-    private val transactionRepository: TransactionRepository,
+    private val categoryDeletion: CategoryDeletion,
 ) {
 
     @QueryMapping
@@ -57,8 +56,8 @@ class CategoryController(
         val category = categoryRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Category $id not found")
         }
-        name?.let { category.rename(it) }
-        type?.let { category.retype(it) }
+        name?.let { category.name = it }
+        type?.let { category.type = it }
         return category
     }
 
@@ -68,17 +67,7 @@ class CategoryController(
         val category = categoryRepository.findById(id).orElseThrow {
             ResourceNotFoundException("Category $id not found")
         }
-        category.requireDeletable()
-
-        val none = categoryRepository
-            .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
-                DefaultCategoryNotFoundException(
-                    "Default category Other not found",
-                )
-            }
-        transactionRepository.findLockedByCategoryOrderById(category)
-            .forEach { it.recategorize(none) }
-        categoryRepository.delete(category)
+        categoryDeletion.delete(category)
         return id
     }
 }

@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-10-24
+updated: 2026-12-13
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -11,18 +11,9 @@ Aggregated from the individual pages. Resolve by writing the answer and its
 reasoning into the owning page, then trimming it here and from that page's
 "Open questions" section.
 
-## From the compare against the original model (2026-09-02)
-
-Full analysis in [[Model vs Code]]. Needing an author call:
-
-- **M5 — currency set.** Original left `Currency` open-ended; code fixed it to
-  `USD, THB, EUR, JPY`. Confirm that closed set is intended.
-- **O4 — banking-API auto-record.** Integration backlog; feeds the same
-  [[Transaction]] model.
-
 ## Decided, not yet implemented
 
-- **Pre-T6 self-transfers** → if a database holds `TRANSFER` rows with
+- **Pre-T4 self-transfers** → if a database holds `TRANSFER` rows with
   `from_account_id = to_account_id`, a new migration removes them. Not yet
   checked. See [[Transfer]] open questions.
 - **User deletion** → deleting an [[App User]] deletes all their data.
@@ -40,20 +31,6 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 - `convertedAmount` is not sanity-checked against `amount` (no rate bounds). —
   [[Multi-Currency Transfer]]
 
-## Concurrency
-
-- **One operation, several aggregates.** Every entity is its own aggregate,
-  yet `commit()` / `reverse()` on a [[Transaction]] change the balances of
-  up to two [[Account]]s in the same DB transaction. Should the model state
-  this as a rule (beside A1: a transaction and its accounts' balances change
-  atomically), or keep it implicit in W1's locking? Ties into implicit
-  locking below. — [[Transaction]]
-
-- **Implicit locking** (wanted, not scheduled). Today every balance-changing
-  mutation is correct only because its controller remembers to lock the
-  accounts / transaction row first ([[Invariants]] W1). Make locking
-  implicit so a new mutation cannot forget it. Mechanism undecided.
-
 ## Accounts & balances
 
 - Should overdraft be bounded (zero floor / per-account limit)? —
@@ -65,9 +42,18 @@ Full analysis in [[Model vs Code]]. Needing an author call:
   incomes to another account instead of deleting them. Possible future
   feature, not scheduled. — [[Account#Open questions]]
 - No account "type" concept (cash / bank / credit).
+- A `note` on a [[Balance Check]], recording why it was made (e.g.
+  "counted after the trip"). Future improvement, not scheduled.
+- `deleteBalanceCheck`: the next check's `expected` would then start from
+  the one before it. Future improvement, not scheduled. — [[Balance Check]]
+- `Account.balance` counts future-dated transactions (no upper bound at
+  now), as stored balances did. The implementer's reading of "balance at
+  T"; confirm. — [[Balance Check#Rationale]]
 
 ## Currency
 
+- The set is closed: `USD, THB, EUR, JPY`, as the drawio draws it.
+  Confirm no others are intended. — [[Currency]]
 - If the model ever computed conversions itself, where would rates come from?
 
 ## Users
@@ -78,7 +64,9 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 - [[Reporting]] — read model over [[Transaction]] or a separate projection?
   Timezone for time frames? "What-if" as a scenario aggregate? The
-  transfer-exclusion rule (O3) is captured on the page.
+  transfer-exclusion rule is captured on the page.
+- **Auto-record** transactions from banking APIs. Integration backlog;
+  feeds the same [[Transaction]] model.
 - [[Budgets]] — scope (category / account / ledger), limit vs net, fixed vs
   rolling periods, and whether exceeding one does anything.
 

@@ -22,24 +22,20 @@ class Category(name: String, type: CategoryType = CategoryType.ANY) {
     @JsonProperty("id")
     val id: Long? = null
 
+    /** Trimmed, never blank. "Other" can't be renamed: it is found by name. */
     var name: String = name.toName()
-        protected set
+        set(value) {
+            requireNotOther("renamed")
+            field = value.toName()
+        }
 
+    /** "Other" can't be retyped: it suits every type. */
     @Enumerated(EnumType.STRING)
     var type: CategoryType = type
-        protected set
-
-    /** Renames this category. "Other" can't be: it is found by name. */
-    fun rename(name: String) {
-        requireNotOther("renamed")
-        this.name = name.toName()
-    }
-
-    /** Retypes this category. "Other" can't be: it suits every type. */
-    fun retype(type: CategoryType) {
-        requireNotOther("retyped")
-        this.type = type
-    }
+        set(value) {
+            requireNotOther("retyped")
+            field = value
+        }
 
     /**
      * Throws if this category can't be deleted. "Other" can't: it is where

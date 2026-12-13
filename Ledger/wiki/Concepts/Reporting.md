@@ -1,20 +1,22 @@
 ---
 type: concept
 status: draft
-updated: 2026-09-02
+updated: 2026-12-13
 tags: [concept, reporting, envisioned, not-implemented]
 sources:
-  - raw/domain-model-original.md (Features → Reporting)
+  - author's original model (deleted from raw/ 2026-12-13)
+  - conversation 2026-12-13 (kept as roadmap)
 ---
 
 # Reporting
 
 > [!important] Envisioned, not implemented
 > Nothing in the codebase does reporting today. This page records the
-> author's original intent (`raw/domain-model-original.md`) so it is not lost.
+> author's original intent, kept as roadmap though it is not in the
+> drawio (2026-12-13).
 > Promote to a real design when the feature is picked up.
 
-## Intent (from the original model)
+## Intent
 
 - **Totals by [[Category]]** — total expense *or* income for a category
   within a given time frame.
@@ -30,7 +32,7 @@ sources:
 - **"What-if"** — modify a report's inputs and see an alternative present
   where the spending / receiving would have changed.
 
-## Auto-record (related, from the original)
+## Auto-record (related)
 
 - Automatically record expenses (and income?) by pulling from **banking
   APIs**. Integration concern; would feed the same [[Transaction]] model.

@@ -1,15 +1,10 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.DefaultCategories
-import org.forestware.expenseledger.domain.transaction.Expense
-import org.forestware.expenseledger.domain.transaction.Income
-import org.forestware.expenseledger.domain.transaction.Transaction
-import org.forestware.expenseledger.domain.transaction.Transfer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
@@ -71,6 +66,20 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun withdraw_moreThanBalance_balanceNegative() {
+        val account = tester.createAccount(
+            Account("Source", Money(100, Currency.USD)),
+        )
+
+        tester.withdraw(account.id!!, 150.0, "USD")
+
+        assertEquals(
+            Money(-50, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
     fun withdraw_withCategoryId_createsExpenseWithCategory() {
         val account = tester.createAccount(
             Account("Source", Money(1000, Currency.USD)),
@@ -125,6 +134,38 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(expense.id!!))
+    }
+
+    @Test
+    fun withdraw_beforeOpeningBalance_balanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.withdraw(account.id!!, 100.0, "USD", occurredAt = backdatedInput)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun withdraw_atBalanceCheck_alreadyInTheCheck() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+        val check = tester.checkBalance(account.id!!, money(900, "USD"))
+
+        tester.withdraw(account.id!!, 100.0, "USD", occurredAt = check.at)
+
+        assertEquals(
+            Money(900, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(account.id!!).first()
+        assertEquals(Money(900, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
     }
 
     @Test
@@ -289,6 +330,38 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun deposit_beforeOpeningBalance_balanceUnchanged() {
+        val account = tester.createAccount(
+            Account("Source", Money(1000, Currency.USD)),
+        )
+
+        tester.deposit(account.id!!, 100.0, "USD", occurredAt = backdatedInput)
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+    }
+
+    @Test
+    fun deposit_atBalanceCheck_alreadyInTheCheck() {
+        val account = tester.createAccount(
+            Account("Target", Money(1000, Currency.USD)),
+        )
+        val check = tester.checkBalance(account.id!!, money(1100, "USD"))
+
+        tester.deposit(account.id!!, 100.0, "USD", occurredAt = check.at)
+
+        assertEquals(
+            Money(1100, Currency.USD),
+            tester.getAccount(account.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(account.id!!).first()
+        assertEquals(Money(1100, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
+    }
+
+    @Test
     fun deposit_invalidOccurredAt_returnsErrorAndBalanceUnchanged() {
         val account = tester.createAccount(
             Account("Destination", Money(500, Currency.USD)),
@@ -403,6 +476,27 @@ class TransactionControllerTest(
     }
 
     @Test
+    fun transfer_moreThanBalance_fromBalanceNegative() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(100, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(0, Currency.USD)),
+        )
+
+        tester.transfer(fromAccount.id!!, toAccount.id!!, 150.0, "USD")
+
+        assertEquals(
+            Money(-50, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(150, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
     fun transfer_withCategoryId_createsTransferWithCategory() {
         val fromAccount = tester.createAccount(
             Account("From", Money(1000, Currency.USD)),
@@ -482,6 +576,64 @@ class TransactionControllerTest(
         )
 
         assertEquals(backdated, tester.getOccurredAt(transfer.id!!))
+    }
+
+    @Test
+    fun transfer_beforeOpeningBalances_balancesUnchanged() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+
+        tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            occurredAt = backdatedInput,
+        )
+
+        assertEquals(
+            Money(1000, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(500, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+    }
+
+    @Test
+    fun transfer_atBalanceCheck_alreadyInTheCheck() {
+        val fromAccount = tester.createAccount(
+            Account("From", Money(1000, Currency.USD)),
+        )
+        val toAccount = tester.createAccount(
+            Account("To", Money(500, Currency.USD)),
+        )
+        val check = tester.checkBalance(fromAccount.id!!, money(700, "USD"))
+
+        tester.transfer(
+            fromAccount.id!!,
+            toAccount.id!!,
+            300.0,
+            "USD",
+            occurredAt = check.at,
+        )
+
+        assertEquals(
+            Money(700, Currency.USD),
+            tester.getAccount(fromAccount.id!!).balance,
+        )
+        assertEquals(
+            Money(800, Currency.USD),
+            tester.getAccount(toAccount.id!!).balance,
+        )
+        val checked = tester.getBalanceChecks(fromAccount.id!!).first()
+        assertEquals(Money(700, Currency.USD), checked.expected)
+        assertEquals(Money(0, Currency.USD), checked.adjustment)
     }
 
     @Test
@@ -1466,6 +1618,7 @@ class TransactionControllerTest(
 
     /** The instant of the back-dated inputs, as the API returns it. */
     private val backdated = "2026-01-02T03:04:05Z"
+    private val backdatedInput = "2026-01-02T10:04:05+07:00"
 
     private val TransactionType.mutation
         get() = "patch" + name.lowercase().replaceFirstChar(Char::titlecase)

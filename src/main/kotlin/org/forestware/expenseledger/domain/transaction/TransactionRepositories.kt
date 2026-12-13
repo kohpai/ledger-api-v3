@@ -7,30 +7,24 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.querydsl.QuerydslPredicateExecutor
 import org.springframework.data.repository.NoRepositoryBean
-import java.util.Optional
 
 /** Transactions of type [T]; rows of other types are not found. */
 @NoRepositoryBean
-interface TransactionTypeRepository<T : Transaction> : JpaRepository<T, Long> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    fun findLockedById(id: Long): Optional<T>
-}
+interface TransactionTypeRepository<T : Transaction> : JpaRepository<T, Long>
 
 interface TransactionRepository :
     TransactionTypeRepository<Transaction>,
     QuerydslPredicateExecutor<Transaction>,
     TransactionReplacer {
-    /** Locks the transactions that touch account [accountId], in ID order. */
+    /** The transactions that touch account [accountId]. */
     @Query(
         nativeQuery = true,
         value = """
             SELECT * FROM transaction
             WHERE from_account_id = :accountId OR to_account_id = :accountId
-            ORDER BY id
-            FOR UPDATE
         """,
     )
-    fun lockByAccountId(accountId: Long): List<Transaction>
+    fun findByAccountId(accountId: Long): List<Transaction>
 
     /** Locks the transactions in [category], in ID order. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,7 +1,7 @@
 ---
 type: value-object
 status: draft
-updated: 2026-10-24
+updated: 2026-12-13
 tags: [domain, money, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
@@ -15,7 +15,8 @@ sources:
 ## Definition
 
 An amount of money in a specific [[Currency]]. The core value object of the
-model: [[Account]] balances and [[Transaction]] amounts are all `Money`.
+model: [[Account]] balances, [[Balance Check]] counts and [[Transaction]]
+amounts are all `Money`.
 
 ## Classification
 
@@ -69,10 +70,6 @@ closed four-currency set needs.
 > `Objects.hash(amount, currency)` would be wrong because `BigDecimal.hashCode`
 > folds in scale. [[Model vs Code]] D2a.
 
-> [!warning] Model vs code
-> Money.drawio has no `minorUnits` on Currency and no M2.
-> [[Model vs Code]] N20.
-
 ## Notes
 
 - No rounding: an amount past the minor unit is rejected, never rounded.
@@ -83,7 +80,7 @@ closed four-currency set needs.
   would round to zero keeps one minor unit), so every row loads valid.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
   negative balances are representable. Transaction amounts are checked
-  separately (T7/T5 in [[Invariants#Amounts]]).
+  separately (T1/T8 in [[Invariants#Amounts]]).
 
 ## Rationale
 
@@ -100,5 +97,6 @@ closed four-currency set needs.
 ## Relationships
 
 - Composed of one [[Currency]].
-- Embedded in [[Account]] (`balance`) and [[Transaction]] (`amount`,
-  and `convertedAmount` on [[Transfer]]).
+- Embedded in [[Balance Check]] (`balance`) and [[Transaction]] (`amount`,
+  and `convertedAmount` on [[Transfer]]). An [[Account]]'s balance is a
+  `Money` computed on read.

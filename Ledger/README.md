@@ -30,8 +30,7 @@ Ledger/
   README.md        ← you are here
   _schema.md       ← agent conventions + workflows
   raw/             ← immutable source docs (your material)
-    domain-model-original.md
-    attachments/
+    domain-models.drawio
   wiki/            ← everything the agent writes
     index.md  log.md
     Domain/  Concepts/  Questions/

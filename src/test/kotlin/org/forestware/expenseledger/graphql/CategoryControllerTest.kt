@@ -1,12 +1,10 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryType
-import org.forestware.expenseledger.domain.transaction.Transaction
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
@@ -716,6 +714,7 @@ class CategoryControllerTest(
     }
 
     companion object {
-        private const val OCCURRED_AT = "2026-01-02T03:04:05Z"
+        /** After the opening balance checks, so it moves the balances. */
+        private const val OCCURRED_AT = "2099-01-02T03:04:05Z"
     }
 }

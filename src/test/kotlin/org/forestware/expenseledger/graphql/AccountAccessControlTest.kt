@@ -1,7 +1,6 @@
 package org.forestware.expenseledger.graphql
 
 import org.forestware.expenseledger.config.ControllerTest
-import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.Currency
 import org.forestware.expenseledger.domain.DefaultAccounts
 import org.forestware.expenseledger.domain.Money
@@ -57,13 +56,13 @@ class AccountAccessControlTest(
         val account1 = tester1.createAccount(
             Account(
                 name = "Account User 1",
-                _balance = Money(100, Currency.USD),
+                balance = Money(100, Currency.USD),
             ),
         )
         val account2 = tester2.createAccount(
             Account(
                 name = "Account User 2",
-                _balance = Money(200, Currency.USD),
+                balance = Money(200, Currency.USD),
             ),
         )
 
@@ -84,13 +83,13 @@ class AccountAccessControlTest(
         tester1.createAccount(
             Account(
                 name = "Account User 1",
-                _balance = Money(100, Currency.USD),
+                balance = Money(100, Currency.USD),
             ),
         )
         val account2 = tester2.createAccount(
             Account(
                 name = "Account User 2",
-                _balance = Money(200, Currency.USD),
+                balance = Money(200, Currency.USD),
             ),
         )
 
@@ -105,13 +104,13 @@ class AccountAccessControlTest(
         val account1 = tester1.createAccount(
             Account(
                 name = "Account User 1",
-                _balance = Money(100, Currency.USD),
+                balance = Money(100, Currency.USD),
             ),
         )
         tester2.createAccount(
             Account(
                 name = "Account User 2",
-                _balance = Money(200, Currency.USD),
+                balance = Money(200, Currency.USD),
             ),
         )
 
