@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [domain, overview]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -80,7 +80,8 @@ it, each holding its aggregates together with their repositories:
 - `domain/` — [[Account]], [[Balance Check]], [[Money]], [[Currency]],
   their repositories (`BalanceCheckRepository` computes balances).
 - `domain/transaction/` — the [[Transaction]] hierarchy, [[Category]],
-  their repositories, and the `AccountDeletion` domain service.
+  their repositories, and the `AccountDeletion` and `CategoryDeletion`
+  domain services.
 
 `domain/transaction/` depends on `domain/`, never the reverse. A
 behaviour that spans both, like deleting an account with history, lives

@@ -592,3 +592,11 @@ Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]],
 drawio draws it; `AccountController` loads the account, and
 `AccountNotFoundException` is gone. Resolves N25. Pages:
 [[Model vs Code]], [[Account]].
+
+## [2026-12-13] decision | CategoryDeletion service
+
+`CategoryDeletion.delete(Category)` runs C1, as `AccountDeletion` runs
+L8; `CategoryController` loads the category.
+`CategoryRepository.findOther()` replaces the two lookups of "Other", and
+`DefaultCategoryNotFoundException` moves into the domain. Pages:
+[[Category]], [[Invariants]], [[Domain Model Overview]].

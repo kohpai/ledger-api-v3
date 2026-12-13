@@ -1,10 +1,12 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [domain, category]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Category.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/CategoryDeletion.kt
+  - src/main/kotlin/org/forestware/expenseledger/domain/transaction/CategoryRepository.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/AppUserController.kt
   - src/test/kotlin/org/forestware/expenseledger/graphql/DefaultCategoriesTest.kt
   - src/main/kotlin/org/forestware/expenseledger/graphql/CategoryController.kt
@@ -57,9 +59,10 @@ seeded when a user calls `initializeUser`:
   for every [[Transaction]] constructed without one.
 - `initializeUser` persists all seven rows for the user
   (`AppUserController.kt:26`).
-- When a transaction is created with no `categoryId`, the GraphQL layer looks
-  up the persisted `"Other"` row **by name**; if the user was never
-  initialized, this throws `DefaultCategoryNotFoundException`
+- When a transaction is created with no `categoryId`,
+  `CategoryRepository.findOther()` looks up the persisted `"Other"` row
+  **by name**; if the user was never initialized, this throws
+  `DefaultCategoryNotFoundException`
   (`INTERNAL_ERROR` / `CATEGORY_DEFAULTS_NOT_FOUND`) — see
   `UninitializedUserTest`.
 
@@ -99,9 +102,10 @@ follow the rename. No lock: no balance is involved.
 the user's "Other" category, then deletes it, in one DB transaction. The
 transactions keep their `id`, amount, accounts, description and
 `occurredAt`; no balance moves (C1). Deleting "Other" is a `BAD_REQUEST`
-with code `CATEGORY_PROTECTED`. The controller locks the category's
-transactions in ID order
-(`TransactionRepository.findLockedByCategoryOrderById`) and calls
+with code `CATEGORY_PROTECTED`. `CategoryController` loads the category
+and hands it to the `CategoryDeletion` domain service's
+`delete(Category)`, which locks the category's transactions in ID order
+(`TransactionRepository.findLockedByCategoryOrderById`) and
 sets each one's `category`. That moves no money, so no balance changes.
 
 ## Invariants
