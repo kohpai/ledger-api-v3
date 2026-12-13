@@ -43,8 +43,8 @@ ignoring case (unique index on `(lower(name), user_id)`, V9).
 | Attribute | Type | Notes |
 |---|---|---|
 | `id` | `Long?` | DB identity |
-| `name` | `String` | Trimmed and never blank, as for [[Account]]. Unique per [[App User]], ignoring case. Its setter throws `ProtectedCategoryException` for "Other" (C2) |
-| `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Its setter throws `ProtectedCategoryException` for "Other" (C3) |
+| `name` | `String` | Trimmed and never blank, as for [[Account]]. Unique per [[App User]], ignoring case. Its setter throws `ProtectedCategoryException` for "Other" (C1) |
+| `type` | `CategoryType` | `ANY`, `EXPENSE`, `INCOME` or `TRANSFER`: the transaction types it suits. Defaults to `ANY`. Its setter throws `ProtectedCategoryException` for "Other" (C2) |
 
 ## Default categories
 
@@ -78,13 +78,8 @@ seeded when a user calls `initializeUser`:
 |---|---|
 | `requireDeletable()` | Throws `ProtectedCategoryException` for "Other" (matched by name). |
 
-`name` and `type` are set directly; their setters hold C2 and C3 (see
+`name` and `type` are set directly; their setters hold C1 and C2 (see
 [[Transaction#Rationale]] for properties over setter methods).
-
-> [!warning] Model vs code
-> `requireDeletable()`, `type` and rules C1–C3 are not in the drawio's
-> Category box; C1 is only a note on `CategoryDeletion`.
-> [[Model vs Code]] N16.
 
 ### Patching
 
@@ -102,7 +97,7 @@ follow the rename. No lock: no balance is involved.
 `deleteCategory(id): ID!` moves every [[Transaction]] in the category to
 the user's "Other" category, then deletes it, in one DB transaction. The
 transactions keep their `id`, amount, accounts, description and
-`occurredAt`; no balance moves (C1). Deleting "Other" is a `BAD_REQUEST`
+`occurredAt`; no balance moves (C3). Deleting "Other" is a `BAD_REQUEST`
 with code `CATEGORY_PROTECTED`. `CategoryController` loads the category
 and hands it to the `CategoryDeletion` domain service's
 `delete(Category)`, which locks the category's transactions in ID order
@@ -114,9 +109,9 @@ sets each one's `category`. That moves no money, so no balance changes.
 - One [[Transaction]] → exactly one Category (defaulting to "Other").
 - `name` trimmed, never blank, and unique per user ignoring case.
 - Deleting a category never deletes a transaction or changes a balance,
-  and "Other" can't be deleted (C1).
-- "Other" can't be renamed (C2).
-- "Other" is always `ANY` (C3).
+  and "Other" can't be deleted (C3).
+- "Other" can't be renamed (C1).
+- "Other" is always `ANY` (C2).
 
 ## Rationale
 

@@ -653,3 +653,11 @@ Author: N10 is resolved, since the pseudo-code and note state L8 and C1
 clearly; N8, N12 and N21 are omitted from the model by choice (the wiki
 keeps them); N9 and N23 are deferred. Pages: [[Model vs Code]],
 [[Account]], [[Invariants]].
+
+## [2026-12-13] compare | Category rules and M2 in the drawio
+
+The model adds Category `type` and `requireDeletable()`, numbers C1 ("Other"
+can't be renamed) and C2 (always ANY), and adds M2: N16 and N20 resolved.
+Renumbered the wiki's C rules to match; deleting a category is now C3,
+wiki-only. Pages: [[Model vs Code]], [[Invariants]], [[Category]],
+[[Money]].

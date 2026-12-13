@@ -70,10 +70,6 @@ closed four-currency set needs.
 > `Objects.hash(amount, currency)` would be wrong because `BigDecimal.hashCode`
 > folds in scale. [[Model vs Code]] D2a.
 
-> [!warning] Model vs code
-> The drawio has `minorUnits` on Currency but no M2.
-> [[Model vs Code]] N20.
-
 ## Notes
 
 - No rounding: an amount past the minor unit is rejected, never rounded.

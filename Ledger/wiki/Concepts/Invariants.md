@@ -17,8 +17,8 @@ test — cited where known.
 
 Numbers follow the author's model (`raw/domain-models.drawio`): `M` for
 [[Money]], `T` for the Transaction page, `A` for [[App User]], `B1` for
-[[Balance Check]]. M2, B2–B4, `L*` and `C*` are wiki-only until the
-model numbers them.
+[[Balance Check]], `C` for [[Category]]. B2–B4, L8 and C3 are
+wiki-only: the model states L8 and C3 as pseudo-code and B2–B4 later.
 
 ## Currency consistency
 
@@ -109,9 +109,9 @@ Owner: [[Tenant Isolation]]. Tests: `AccountAccessControlTest`,
 
 | # | Rule | Enforced at | Test |
 |---|---|---|---|
-| C1 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryDeletion.delete`, the `Transaction.category` setter | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
-| C2 | "Other" can't be renamed | the `Category.name` setter | `CategoryTest.setName_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
-| C3 | "Other" is always `ANY` | the `Category.type` setter | `CategoryTest.setType_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
+| C1 | "Other" can't be renamed | the `Category.name` setter | `CategoryTest.setName_other_exceptionThrown`, `CategoryControllerTest.patchCategory_other_returnsCategoryProtected` |
+| C2 | "Other" is always `ANY` | the `Category.type` setter | `CategoryTest.setType_other_exceptionThrown`, `CategoryControllerTest.patchCategory_typeOfOther_returnsCategoryProtected` |
+| C3 | Deleting a [[Category]] moves its transactions to "Other" and changes nothing else about them (no balance moves); "Other" itself can't be deleted | `Category.requireDeletable`, `CategoryDeletion.delete`, the `Transaction.category` setter | `CategoryTest.requireDeletable_*`, `CategoryControllerTest.deleteCategory_with*_*MovedToOther`, `CategoryControllerTest.deleteCategory_other_returnsCategoryProtected` |
 
 Owner: [[Category]].
 
