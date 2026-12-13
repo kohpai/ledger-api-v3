@@ -661,3 +661,10 @@ can't be renamed) and C2 (always ANY), and adds M2: N16 and N20 resolved.
 Renumbered the wiki's C rules to match; deleting a category is now C3,
 wiki-only. Pages: [[Model vs Code]], [[Invariants]], [[Category]],
 [[Money]].
+
+## [2026-12-13] compare | requireValid() in the drawio
+
+The model draws `requireValid()` on Transaction and each subclass, linked
+to T2 (Expense), T3 (Income) and T4–T9 (Transfer), matching the code: N24
+resolved. Only the deferred N9 / N23 and the omitted N8, N12, N21 remain.
+Pages: [[Model vs Code]], [[Transaction]].

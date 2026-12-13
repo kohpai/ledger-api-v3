@@ -65,10 +65,6 @@ the per-type `requireValid()` / `withoutAccount()` polymorphism.
 The lifecycle is the heart of this entity — full detail in
 [[Transaction Lifecycle]].
 
-> [!warning] Model vs code
-> The drawio's Transaction boxes lack `requireValid()`.
-> [[Model vs Code]] N24.
-
 | Operation | Effect |
 |---|---|
 | constructor | Validate. |

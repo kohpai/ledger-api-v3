@@ -51,9 +51,9 @@ Compared 2026-10-12, rechecked 2026-12-13.
 
 **Headline:** the drawio, revised on 2026-12-13, numbers T1–T10 and
 A1–A4, draws ownership as composition, and adds `withoutAccount`, both
-deletion services, `minorUnits`, M2, Category's `type` and C1–C2, and the
-"Other" default. Open: N24 (`requireValid()`); N9 and N23 deferred by the author; N8, N12 and
-N21 omitted by choice. [[Invariants]] uses the model's numbering.
+deletion services, `requireValid()`, `minorUnits`, M2, Category's `type`
+and C1–C2, and the "Other" default. Nothing open but what the author
+deferred (N9, N23) or omitted by choice (N8, N12, N21). [[Invariants]] uses the model's numbering.
 
 ### Agreements (model ≡ code ≡ wiki)
 
@@ -81,7 +81,7 @@ N21 omitted by choice. [[Invariants]] uses the model's numbering.
 |---|---|---|---|---|
 | N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; `category_id NOT NULL` (V15) | **Resolved 2026-12-13:** the model states the default; V15 moved uncategorised rows to their user's "Other" and made the column `NOT NULL`. |
 | N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
-| N24 | Transaction lifecycle | Transaction boxes have no validation method | No state machine: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Subclasses implement `requireValid()` (T2–T9), run at construction and after a patch | **Mostly resolved 2026-12-13:** the drawio has no commit / reverse, snapshots or Pending / Committed / Edited states. Open: add `requireValid()` to the boxes. |
+| N24 | Transaction lifecycle | Transaction boxes have no validation method | No state machine: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Subclasses implement `requireValid()` (T2–T9), run at construction and after a patch | **Resolved 2026-12-13:** the drawio has no commit / reverse, snapshots or Pending / Committed / Edited states, and draws `requireValid()` on Transaction and each subclass, linked to the rules it checks: T2 (Expense), T3 (Income), T4–T9 (Transfer), as in the code. |
 | N25 | `AccountDeletion` signature | `delete(Account): Unit` | `delete(account: Account)`; `AccountController` loads it, so an unknown or foreign id is `ResourceNotFoundException` | **Resolved 2026-12-13:** the code follows the model: the service works on domain objects, as `withoutAccount(Account)` does. ~~Code took `delete(accountId: Long)` and loaded the account itself.~~ |
 | N27 | Transaction → Category ownership | Filled diamond at Category: a category is composed of its transactions, so deleting it would delete them | A transaction only references its category; deleting one moves its transactions to "Other" (C1), which `CategoryDeletion` beside it draws | **Resolved 2026-12-13:** drawn as a plain association `* → 1`, `category = Other`. |
 
@@ -112,10 +112,9 @@ N21 omitted by choice. [[Invariants]] uses the model's numbering.
 
 ### Actions from this comparison
 
-1. Author: add `requireValid()` (N24).
-2. Author, later: number B3 with its tie rule, draw B4 and the user's
+1. Author, later: number B3 with its tie rule, draw B4 and the user's
    ownership of balance checks (N23); add the default categories (N9).
-3. Code: implement user deletion (G5).
+2. Code: implement user deletion (G5).
 
 N8, N12 and N21 are omitted from the model by choice; the wiki keeps
 them.
