@@ -8,29 +8,27 @@ import org.springframework.vault.client.VaultEndpoint
 import org.springframework.vault.core.VaultTemplate
 import org.springframework.vault.support.VaultMount
 import org.testcontainers.containers.GenericContainer
-import org.testcontainers.containers.Network
 import org.testcontainers.containers.wait.strategy.Wait
-import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 import java.net.URI
 import java.sql.DriverManager
 import java.time.Duration
 
-// A dev-mode OpenBao with the database secrets engine wired to its own
-// Postgres. Each OpenBaoRole is a database role plus an AppRole login, with
-// its own TTLs, so test classes share the containers but not their leases.
+// A dev-mode OpenBao with the database secrets engine wired to the suite's
+// shared Postgres. Each OpenBaoRole is a database role plus an AppRole
+// login, with its own TTLs, so test classes share the containers but not
+// their leases.
 object OpenBaoFixture {
-    private val network = Network.newNetwork()
+    val postgres = PostgresContainerInitializer.container
 
-    val postgres: PostgreSQLContainer =
-        PostgreSQLContainer(DockerImageName.parse("postgres:18.4-alpine"))
-            .withNetwork(network)
-            .withNetworkAliases("postgres")
-            .also { it.start() }
+    // OpenBao reaches Postgres by its address on the default network.
+    private val postgresIp =
+        postgres.containerInfo.networkSettings.networks.values
+            .first()
+            .ipAddress
 
     private val openBao: GenericContainer<*> =
         GenericContainer(DockerImageName.parse("openbao/openbao:2.6.2"))
-            .withNetwork(network)
             .withExposedPorts(8200)
             .withCommand(
                 "server",
@@ -55,7 +53,7 @@ object OpenBaoFixture {
             mapOf(
                 "plugin_name" to "postgresql-database-plugin",
                 "connection_url" to
-                    "postgresql://{{username}}:{{password}}@postgres:5432/" +
+                    "postgresql://{{username}}:{{password}}@$postgresIp:5432/" +
                     "${postgres.databaseName}?sslmode=disable",
                 "username" to postgres.username,
                 "password" to postgres.password,
