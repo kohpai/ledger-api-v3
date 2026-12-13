@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [domain, transaction, transfer, multi-currency]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transfer.kt
@@ -46,7 +46,7 @@ Enforced by `requireValid()` at construction and after a patch
 positive. Full reasoning in
 [[Multi-Currency Transfer]].
 
-1. `from != to` (T6), else `TransferException`. A self-transfer would net
+1. `from != to` (T4), else `TransferException`. A self-transfer would net
    to zero and only clutter the ledger.
 2. `amount.currency == from.currency`, else
    `CurrencyMismatchException`.
@@ -74,9 +74,9 @@ convertedAmount, categoryId, description, occurredAt)` → `Transfer`
 
 ## Open questions
 
-- **Pre-T6 rows.** T6 is enforced in the domain only, with no DB `CHECK`.
+- **Pre-T4 rows.** T4 is enforced in the domain only, with no DB `CHECK`.
   A self-transfer saved before it still loads, but every patch to it fails
-  T6 in `requireValid()`, and deleting its account rewrites it as an
+  T4 in `requireValid()`, and deleting its account rewrites it as an
   [[Income]] on the deleted account. Decided 2026-10-19: if any database holds such
   rows, a migration removes them; existing databases are not yet checked.
 - The `convertedAmount` is still trusted input beyond sign — no sanity check

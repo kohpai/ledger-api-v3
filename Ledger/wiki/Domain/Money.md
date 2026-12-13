@@ -1,7 +1,7 @@
 ---
 type: value-object
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [domain, money, value-object]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Money.kt
@@ -71,7 +71,7 @@ closed four-currency set needs.
 > folds in scale. [[Model vs Code]] D2a.
 
 > [!warning] Model vs code
-> Money.drawio has no `minorUnits` on Currency and no M2.
+> The drawio has `minorUnits` on Currency but no M2.
 > [[Model vs Code]] N20.
 
 ## Notes
@@ -84,7 +84,7 @@ closed four-currency set needs.
   would round to zero keeps one minor unit), so every row loads valid.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
   negative balances are representable. Transaction amounts are checked
-  separately (T7/T5 in [[Invariants#Amounts]]).
+  separately (T1/T7 in [[Invariants#Amounts]]).
 
 ## Rationale
 

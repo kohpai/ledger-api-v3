@@ -82,8 +82,9 @@ seeded when a user calls `initializeUser`:
 [[Transaction#Rationale]] for properties over setter methods).
 
 > [!warning] Model vs code
-> `requireDeletable()`, `type` and rules C1–C3 are not in
-> Transaction.drawio's Category box. [[Model vs Code]] N16.
+> `requireDeletable()`, `type` and rules C1–C3 are not in the drawio's
+> Category box; C1 is only a note on `CategoryDeletion`.
+> [[Model vs Code]] N16.
 
 ### Patching
 
@@ -107,10 +108,6 @@ and hands it to the `CategoryDeletion` domain service's
 `delete(Category)`, which locks the category's transactions in ID order
 (`TransactionRepository.findLockedByCategoryOrderById`) and
 sets each one's `category`. That moves no money, so no balance changes.
-
-> [!warning] Model vs code
-> The drawio draws `AccountDeletion` but no `CategoryDeletion`.
-> [[Model vs Code]] N26.
 
 ## Invariants
 

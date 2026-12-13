@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [concept, open-questions, roadmap]
 ---
 
@@ -22,7 +22,7 @@ Full analysis in [[Model vs Code]]. Needing an author call:
 
 ## Decided, not yet implemented
 
-- **Pre-T6 self-transfers** → if a database holds `TRANSFER` rows with
+- **Pre-T4 self-transfers** → if a database holds `TRANSFER` rows with
   `from_account_id = to_account_id`, a new migration removes them. Not yet
   checked. See [[Transfer]] open questions.
 - **User deletion** → deleting an [[App User]] deletes all their data.

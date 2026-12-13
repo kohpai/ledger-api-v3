@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [concept, transaction, lifecycle]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -21,10 +21,10 @@ after it, so saving, patching or deleting a row is all it takes for every
 balance to follow. There is no commit / reverse step and no in-memory
 state beyond the fields.
 
-- **Construction** validates (T2–T7 in [[Invariants]]) and moves nothing.
+- **Construction** validates (T1–T8 and T10 in [[Invariants]]) and moves nothing.
 - **Setters** check what one value can: `amount` and `convertedAmount`
   must be positive.
-- **`requireValid()`** checks the rules that span fields (T2–T6). It runs
+- **`requireValid()`** checks the rules that span fields (T2–T8, T10). It runs
   at construction and at the end of every patch.
 - **`occurredAt`** is a constructor argument (default `Instant.now()`)
   and settable. Dating a transaction before its account's latest check

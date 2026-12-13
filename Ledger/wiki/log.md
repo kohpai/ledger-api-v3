@@ -605,3 +605,13 @@ L8; `CategoryController` loads the category.
 
 The drawio has no `CategoryDeletion` beside `AccountDeletion`: new gap
 N26. Pages: [[Model vs Code]], [[Category]].
+
+## [2026-12-13] compare | revised drawio and the deletion services
+
+Rechecked the revised `raw/domain-models.drawio` and the code's
+`CategoryDeletion` / `AccountDeletion(Account)`. Renumbered [[Invariants]]
+to the model's T1–T9 and A2–A4; the converted amount's currency is T10,
+wiki-only. Resolved N4–N6, N11, N15, N26; N3, N20 partly. New: N27
+(Transaction ◆ Category drawn as composition), N28 (T10 missing). Pages:
+[[Model vs Code]], [[Invariants]], [[Transaction]], [[Category]],
+[[Money]], [[Transfer]], [[Multi-Currency Transfer]], [[Account]].

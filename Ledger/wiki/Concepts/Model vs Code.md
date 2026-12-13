@@ -28,7 +28,7 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 
 | # | Where | Missing rule | Status |
 |---|---|---|---|
-| G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Resolved 2026-10-19:** `Transfer.requireValid()` rejects it with `TransferException`, on create and on patch (T6). |
+| G2 | [[Transfer]] | No check that `from != to` on a [[Transfer]]. | **Resolved 2026-10-19:** `Transfer.requireValid()` rejects it with `TransferException`, on create and on patch (T4). |
 | G3 | [[Multi-Currency Transfer]] | `convertedAmount` is not sanity-checked against `amount` (no rate bounds). | Open. |
 | G4 | [[Account]] / [[Category]] | Deleting an account / category still referenced by [[Transaction]]s. | **Resolved 2026-10-18:** `deleteAccount` deletes the account's expenses and incomes and rewrites its transfers as one-sided on the other account (L8, [[Account#Deletion]]); `deleteCategory` moves its transactions to "Other", and "Other" can't be deleted (C1, [[Category#Deletion]]). Not in the drawio model yet (N10, N15). |
 | G5 | [[App User]] | No user-deletion / erasure path. | **Decided 2026-10-12:** deleting a user deletes all their data. Mechanism and implementation pending. |
@@ -48,25 +48,31 @@ AccountBalances), the author's source of truth since 2026-12-13, replacing
 `raw/domain-models/*.drawio`; plus `raw/domain-models.md` for the
 lifecycle text. Compared 2026-10-12, rechecked 2026-12-13.
 
-**Headline:** the 2026-12-13 drawio draws derived balances: an Account
-without a stored balance, the Balance Check with B1, the `AccountBalances`
-port and `AccountDeletion`. N13, N18, N22 and N25 are resolved, N23 and
-N24 mostly. Still open: the snapshot lifecycle in `raw/domain-models.md`
-(the author fixes it later), B3's tie rule and B4, and rules the model
-leaves unstated. [[Invariants]] uses the model's numbering.
+**Headline:** the drawio, revised again on 2026-12-13, renumbers the
+Transaction invariants T1–T9 (one rule each), numbers A2–A4, draws
+ownership as composition, and adds `withoutAccount`, `CategoryDeletion`,
+`minorUnits` and the "Other" default. Resolved: N4–N6, N11, N13, N15,
+N18, N22, N25, N26. Still open: the lifecycle text (the author fixes it
+later), two new findings (N27 Transaction ◆ Category, N28 the converted
+amount's currency lost in the split), B3's tie rule and B4, M2, C1–C3, L8
+and the unstated rules. [[Invariants]] uses the model's numbering.
 
 ### Agreements (model ≡ code ≡ wiki)
 
 | Model | Wiki / code |
 |---|---|
-| Money class, Currency enum (USD, THB, EUR, JPY) | [[Money]], [[Currency]] |
+| Money class, Currency enum USD(2), THB(2), EUR(2), JPY(0) with `minorUnits` | [[Money]], [[Currency]] |
 | Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
-| M1, T2–T8, B1 | Same numbers in [[Invariants]]; T1 is retired in both |
+| M1, T1–T9, A1–A4, B1 | Same numbers in [[Invariants]] (renumbered 2026-12-13) |
+| Transaction → Category `* → 1`, default `category = Other` | `Transaction.category` defaults to "Other" |
+| `withoutAccount(Account): Transaction?` and its pseudo-code per subclass | `Expense.kt`, `Income.kt`, `Transfer.kt`, verbatim |
+| `CategoryDeletion.delete(Category)`: not "Other", then move its transactions to "Other" | `CategoryDeletion.kt` (C1) |
+| AppUser ◆── Account, Category, Transaction (composition) | Deleting a user deletes their data (G5, decided) |
 | Account `name`, `currency`; balance = latest BalanceCheck + transactions since (note) | [[Account]], [[Balance Check]] |
 | BalanceCheck `balance`, `at`; Account ◆1 ── 1..* BalanceCheck | [[Balance Check]]; checks cascade with their account; `1..*` is B2 |
 | `AccountBalances.of(Account[]): Money[]`, implemented by `BalanceCheckRepository` through `findBalances` → `AccountBalance(accountId, currency, amount)`; `of`'s pseudo-code | `AccountBalances.kt`, `BalanceCheckRepository.kt`, verbatim |
-| `AccountDeletion.delete(Account): Unit` domain service | `AccountDeletion.kt`; `AccountController` loads the account (N25) |
-| Account / Category names unique per user | DB unique index on `(lower(name), user_id)`; the model leaves case unstated |
+| `AccountDeletion.delete(Account): Unit` and its pseudo-code | `AccountDeletion.kt`, verbatim; `AccountController` loads the account (N25) |
+| A3 / A4 Account / Category names unique per user, ignoring case | DB unique index on `(lower(name), user_id)` |
 | A1 "a user sees and changes only their own data" | [[Tenant Isolation]] |
 
 ### Divergences (model vs code)
@@ -74,44 +80,48 @@ leaves unstated. [[Invariants]] uses the model's numbering.
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
 | N2 | Lifecycle state diagram *(superseded by N24, 2026-12-04)* | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
-| N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "Other"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
+| N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; DB `category_id` is nullable | **Model resolved 2026-12-13.** Code: consider `NOT NULL`. |
 | N19 | Changing a category or description *(superseded by N24, 2026-12-04)* | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | Setting `category` or `description` takes no snapshot and leaves a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition and add a `Committed → Committed : set category, description, occurredAt` self-loop. No operation to add: all three are plain properties (2026-12-04). |
 | N14 | `commit()` validation *(superseded by N24, 2026-12-04)* | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 | N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
 | N24 | Transaction lifecycle | Transaction and subclass boxes (both diagrams) have `commit()`, `reverse()`, `commitImpl()`, `reverseImpl()`; the Code layer has their pseudo-code; `raw/domain-models.md` describes snapshots and the Pending / Committed / Edited states | None of these exist: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Boxes have `requireValid()` (T2–T6, run at construction and after a patch) and `withoutAccount()` (N15) | **Mostly resolved 2026-12-13:** the drawio's boxes and Code layer no longer have commit / reverse, the `*Impl` methods or their pseudo-code. Open: `raw/domain-models.md` still describes snapshots and the Pending / Committed / Edited states (the author fixes them later), and the boxes lack `requireValid()`. Resolves N2, N14, N19 once the text goes. |
 | N25 | `AccountDeletion` signature | `delete(Account): Unit` | `delete(account: Account)`; `AccountController` loads it, so an unknown or foreign id is `ResourceNotFoundException` | **Resolved 2026-12-13:** the code follows the model: the service works on domain objects, as `withoutAccount(Account)` does. ~~Code took `delete(accountId: Long)` and loaded the account itself.~~ |
+| N27 | Transaction → Category ownership | Filled diamond at Category: a category is composed of its transactions, so deleting it would delete them | A transaction only references its category; deleting one moves its transactions to "Other" (C1), which `CategoryDeletion` beside it draws | Draw a plain association `* → 1` (keeping `category = Other`). Composition belongs to AppUser, which the AppUser page already draws. |
 
 ### Gaps (not in the model)
 
 | # | Missing rule / clarification | Related |
 |---|---|---|
-| N4 | Account / Category name uniqueness has no number, and AppUser.drawio doesn't say it ignores case (the code does since 2026-10-24). Number it and add "ignoring case". | [[Invariants#Uniqueness (DB-level)]] |
-| N5 | T4's second sentence repeats part of T5; T5 holds three rules. Split so each is citable. | T4, T5 |
-| N6 | `providerUserId` is unique. | [[App User]] |
+| N4 | ~~Account / Category name uniqueness has no number and doesn't say it ignores case.~~ **Resolved 2026-12-13:** A3, A4. | [[Invariants#Uniqueness (DB-level)]] |
+| N5 | ~~T4's second sentence repeats part of T5; T5 holds three rules.~~ **Resolved 2026-12-13:** one rule per number, T1–T9; but see N28. | [[Invariants]] |
+| N6 | ~~`providerUserId` is unique.~~ **Resolved 2026-12-13:** A2. | [[App User]] |
 | N7 | ~~W1 — concurrent balance changes never lose an update.~~ **Resolved 2026-12-04:** no balance is written, so there is nothing to lose; W1 is gone. | [[Invariants#Concurrency]] |
 | N8 | A transaction's accounts and category belong to the transaction's user. Holds only because RLS hides other rows; no constraint. | [[Tenant Isolation]] |
 | N9 | Every initialised user has the default categories, including "Other". | [[Category]], I1 |
-| N10 | Deleting a referenced Account / Category (and "Other"): forbid, cascade, or reassign? **Decided 2026-10-18:** L8 for accounts, C1 for categories. Number them in the model. | G4 |
-| N11 | "owns" arrows are dashed (dependency), but ownership is composition: deleting a user deletes their data (decided 2026-10-12). Draw as composition and number the rule. | G5 |
-| N12 | Money is sign-agnostic (T7/T8 depend on it) and equality ignores scale. | [[Money]], D2a |
-| N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
-| N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), and the rules that "Other" can't be renamed (C2) and is always ANY (C3), held by the `name` and `type` setters. Add `type` and `requireDeletable()` to the box and number C1–C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
+| N10 | Deleting a referenced Account / Category (and "Other"): **decided 2026-10-18:** L8 for accounts, C1 for categories. The model now draws both as pseudo-code and a note (2026-12-13) but numbers neither. Number them. | G4 |
+| N11 | ~~"owns" arrows are dashed (dependency); draw as composition.~~ **Resolved 2026-12-13:** composition. | G5 |
+| N12 | Money is sign-agnostic (T1/T9 depend on it) and equality ignores scale. | [[Money]], D2a |
+| N15 | ~~`withoutAccount(account): Transaction?` is not in the Transaction boxes.~~ **Resolved 2026-12-13:** drawn with each subclass's pseudo-code. L8's number moves to N10. | [[Account#Deletion]], N10 |
+| N16 | The Category class box has only `name`; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1, now a note on `CategoryDeletion`), and the rules that "Other" can't be renamed (C2) and is always ANY (C3), held by the `name` and `type` setters. Add `type` and `requireDeletable()` to the box and number C1–C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | *(Superseded by N22/N23, 2026-12-04: `correctBalance` is gone; a correction is a balance check.)* The Account box has only `deposit` / `withdraw`; the code adds `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add it, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
 | N18 | **Resolved 2026-12-13:** drawn as `AccountDeletion.delete(Account)` on the Transaction page; the code matches since N25. ~~Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`.~~ | [[Account#Deletion]], N15 |
-| N20 | Money.drawio's Currency enum has no `minorUnits` (JPY 0, others 2) and its invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add the attribute to the enum and M2 beside M1. | [[Money]], [[Currency]] |
+| N20 | **Partly resolved 2026-12-13:** Currency has `minorUnits` (JPY 0, others 2). Open: the invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add M2 beside M1. | [[Money]], [[Currency]] |
 | N21 | Account and Category names are trimmed and never blank (2026-10-24); neither diagram says so. Add it beside the uniqueness note and number it. | [[Invariants#Names]], N4 |
 | N23 | **Mostly resolved 2026-12-13:** the AccountBalances page draws `BalanceCheck(balance, at)`, Account ◆1 ── 1..* BalanceCheck (B2 by cardinality), B1 and the derivation note. Open: number the note B3 and say a transaction at a check's time is in the check ("since then" leaves the tie open); draw B4, a check's `expected` and `adjustment` computed on read (`ReconciledBalanceCheck`); show on the AppUser page that a user owns its checks (`balance_check.user_id`, RLS). | [[Balance Check]], [[Invariants#Balances]] |
-| N26 | The Transaction page draws `AccountDeletion` but no `CategoryDeletion`; the code deletes a category through `CategoryDeletion.delete(Category): Unit` (in the transaction module), which runs C1 using `Category.requireDeletable()` and `CategoryRepository.findOther()` (2026-12-13). Draw it beside `AccountDeletion`. | [[Category#Deletion]], N10, N16 |
+| N26 | **Resolved 2026-12-13:** drawn as `CategoryDeletion.delete(Category)` with its rule as a note. ~~The Transaction page draws `AccountDeletion` but no `CategoryDeletion`; the code deletes a category through `CategoryDeletion.delete(Category): Unit` (in the transaction module), which runs C1 using `Category.requireDeletable()` and `CategoryRepository.findOther()` (2026-12-13). Draw it beside `AccountDeletion`.~~ | [[Category#Deletion]], N10, N16 |
+| N28 | Splitting the old T4 dropped its second sentence: a cross-currency transfer's converted amount is in the `to` account's currency. T6 requires the converted amount but no rule says its currency. The code enforces it (`Transfer.requireValidConvertedAmount`, `CurrencyMismatchException`); the wiki calls it T10 until the model numbers it. Add it as T10. | [[Invariants#Currency consistency]], [[Multi-Currency Transfer]] |
 | N13 | ~~AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only.~~ **Resolved 2026-12-13:** it shows the class name only. | — |
 
 ### Actions from this comparison
 
-1. Author: number N4, split T5 (N5), draw N11 as composition.
-2. Author: number L8 and C1 (N10); draw N15, N16 and N26.
+1. Author: draw Transaction → Category as a plain association (N27); add
+   the converted amount's currency as T10 (N28).
+2. Author: number L8 and C1 (N10); draw N16 (`type`, C2, C3); add M2
+   (N20).
 3. Author: number B3 with its tie rule, draw B4 and the user's ownership
    of balance checks (N23); fix the lifecycle text in
    `raw/domain-models.md` and add `requireValid()` (N24).
-4. Author: add the unstated rules N6, N8, N9, N12 if they are intended.
+4. Author: add the unstated rules N8, N9, N12, N21 if they are intended.
 5. Code: implement user deletion (G5).
 
 ## Comparison against the author's original model
