@@ -40,12 +40,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-graphql")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
-    // Pulls OpenBao secrets into the environment at startup via Kubernetes
-    // auth; OpenBao is Vault-API-compatible so the Vault client works as-is.
+    // OpenBao client and Kubernetes-auth session; OpenBao is
+    // Vault-API-compatible so the Vault client works as-is. The datasource
+    // leases its DB credentials through it (VaultDatabaseCredentialsConfig).
     implementation("org.springframework.cloud:spring-cloud-starter-vault-config")
-    // Database secrets engine: generates short-lived DB credentials on the
-    // fly instead of reading a static username/password from Vault.
-    implementation("org.springframework.cloud:spring-cloud-vault-config-databases")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.springframework:spring-jdbc")

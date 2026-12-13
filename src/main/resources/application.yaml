@@ -10,11 +10,6 @@ spring:
     graphiql:
       enabled: true
 
-  # "optional:" skips this import when spring.cloud.vault.enabled=false
-  # (see application-test.yaml), instead of failing startup.
-  config:
-    import: "optional:vault://"
-
   cloud:
     vault:
       host: ${VAULT_HOST:localhost}
@@ -23,20 +18,21 @@ spring:
       authentication: KUBERNETES
       kubernetes:
         role: ${VAULT_KUBERNETES_ROLE:ledger-api-v3}
-      # The app only consumes dynamic DB creds (below); it reads nothing from
-      # the generic KV store. Disable the KV backend so startup doesn't probe
-      # secret/application, which the app's least-privilege OpenBao policy
-      # denies (403).
+      # The app reads nothing from the generic KV store. Disable the KV
+      # backend so nothing probes secret/application, which the app's
+      # least-privilege OpenBao policy denies (403).
       kv:
         enabled: false
-      # Generates a short-lived DB user/password pair per app instance;
-      # populates spring.datasource.username/password by default. The
-      # connection string itself (host/port/db name) isn't a secret and
-      # still comes from SPRING_DATASOURCE_URL via the chart's env values.
-      database:
-        enabled: true
-        role: ${VAULT_DATABASE_ROLE:ledger-api-v3}
-        backend: ${VAULT_DATABASE_BACKEND:database}
+
+# The database secrets engine role whose short-lived credentials the
+# datasource logs in with (see VaultDatabaseCredentialsConfig). The
+# connection string itself (host/port/db name) isn't a secret and still
+# comes from SPRING_DATASOURCE_URL via the chart's env values.
+ledger:
+  vault:
+    database:
+      role: ${VAULT_DATABASE_ROLE:ledger-api-v3}
+      backend: ${VAULT_DATABASE_BACKEND:database}
 
 management:
   endpoints:
