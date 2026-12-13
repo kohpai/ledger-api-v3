@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-06
+updated: 2026-12-13
 tags: [domain, account, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/Account.kt
@@ -93,11 +93,6 @@ balance.
 
 ### Patching
 
-> [!warning] Model vs code
-> Both diagrams' Account box still holds a stored `balance` with
-> `deposit` / `withdraw`, and T1; the code derives the balance from
-> balance checks. [[Model vs Code]] N22.
-
 `patchAccount(id, name, balance): Account!` renames the account and/or
 records a [[Balance Check]]; omitted arguments stay unchanged. A
 `balance` in another currency is `CURRENCY_MISMATCH`; a name already in
@@ -127,8 +122,8 @@ one of the two fail on the foreign key, and neither leaves a balance
 wrong.
 
 > [!warning] Model vs code
-> The `AccountDeletion` domain service is not in Transaction.drawio,
-> which draws no services. [[Model vs Code]] N18.
+> The drawio's `AccountDeletion.delete(Account)` takes the account; the
+> code takes its id and loads it. [[Model vs Code]] N25.
 
 ## Invariants
 

@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [concept, model-vs-code, findings]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/
@@ -43,14 +43,17 @@ internally inconsistent), **Gap** (a rule that ought to exist is missing),
 
 ## Comparison against the author's current model
 
-Source: `raw/domain-model.md` + `raw/domain-models/{Transaction,AppUser,Money}.drawio`
-(layers: Classes, Invariants, Code). Compared 2026-10-12.
+Source: `raw/domain-models.drawio` (pages Transaction, Money, AppUser,
+AccountBalances), the author's source of truth since 2026-12-13, replacing
+`raw/domain-models/*.drawio`; plus `raw/domain-models.md` for the
+lifecycle text. Compared 2026-10-12, rechecked 2026-12-13.
 
-**Headline:** since 2026-12-04 balances are derived from balance checks,
-so the model's stored `Account.balance`, T1 and the whole commit / reverse
-lifecycle no longer match the code (N22–N24). Invariants T2–T8 still
-match. The rest is rules the model leaves unstated. [[Invariants]] uses the model's
-numbering.
+**Headline:** the 2026-12-13 drawio draws derived balances: an Account
+without a stored balance, the Balance Check with B1, the `AccountBalances`
+port and `AccountDeletion`. N13, N18 and N22 are resolved, N23 and N24
+mostly. Still open: the snapshot lifecycle in `raw/domain-models.md` (the
+author fixes it later), B3's tie rule and B4, N25, and rules the model
+leaves unstated. [[Invariants]] uses the model's numbering.
 
 ### Agreements (model ≡ code ≡ wiki)
 
@@ -58,7 +61,11 @@ numbering.
 |---|---|
 | Money class, Currency enum (USD, THB, EUR, JPY) | [[Money]], [[Currency]] |
 | Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
-| M1, T2–T8 | Same numbers in [[Invariants]] (T1 diverges, N22) |
+| M1, T2–T8, B1 | Same numbers in [[Invariants]]; T1 is retired in both |
+| Account `name`, `currency`; balance = latest BalanceCheck + transactions since (note) | [[Account]], [[Balance Check]] |
+| BalanceCheck `balance`, `at`; Account ◆1 ── 1..* BalanceCheck | [[Balance Check]]; checks cascade with their account; `1..*` is B2 |
+| `AccountBalances.of(Account[]): Money[]`, implemented by `BalanceCheckRepository` through `findBalances` → `AccountBalance(accountId, currency, amount)`; `of`'s pseudo-code | `AccountBalances.kt`, `BalanceCheckRepository.kt`, verbatim |
+| `AccountDeletion` domain service | `AccountDeletion.kt` (signature differs, N25) |
 | Account / Category names unique per user | DB unique index on `(lower(name), user_id)`; the model leaves case unstated |
 | A1 "a user sees and changes only their own data" | [[Tenant Isolation]] |
 
@@ -70,8 +77,9 @@ numbering.
 | N3 | Transaction → Category | `* → 1`, no default stated | Defaults to "Other"; DB `category_id` is nullable | State the default; consider `NOT NULL`. |
 | N19 | Changing a category or description *(superseded by N24, 2026-12-04)* | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | Setting `category` or `description` takes no snapshot and leaves a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition and add a `Committed → Committed : set category, description, occurredAt` self-loop. No operation to add: all three are plain properties (2026-12-04). |
 | N14 | `commit()` validation *(superseded by N24, 2026-12-04)* | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
-| N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | Replace `balance`, `deposit`, `withdraw` with `currency: Currency`; note `balance` as derived; retire T1 (B1 takes its place for checks). |
-| N24 | Transaction lifecycle | Transaction and subclass boxes (both diagrams) have `commit()`, `reverse()`, `commitImpl()`, `reverseImpl()`; the Code layer has their pseudo-code; `raw/domain-models.md` describes snapshots and the Pending / Committed / Edited states | None of these exist: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Boxes have `requireValid()` (T2–T6, run at construction and after a patch) and `withoutAccount()` (N15) | Remove commit / reverse, the `*Impl` methods, the pseudo-code and the snapshot / state text; add `requireValid()`. Resolves N2, N14, N19. |
+| N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
+| N24 | Transaction lifecycle | Transaction and subclass boxes (both diagrams) have `commit()`, `reverse()`, `commitImpl()`, `reverseImpl()`; the Code layer has their pseudo-code; `raw/domain-models.md` describes snapshots and the Pending / Committed / Edited states | None of these exist: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Boxes have `requireValid()` (T2–T6, run at construction and after a patch) and `withoutAccount()` (N15) | **Mostly resolved 2026-12-13:** the drawio's boxes and Code layer no longer have commit / reverse, the `*Impl` methods or their pseudo-code. Open: `raw/domain-models.md` still describes snapshots and the Pending / Committed / Edited states (the author fixes them later), and the boxes lack `requireValid()`. Resolves N2, N14, N19 once the text goes. |
+| N25 | `AccountDeletion` signature | `delete(Account): Unit` | `delete(accountId: Long)`: it loads the account itself, so an unknown or foreign id is `AccountNotFoundException` | Either draw `delete(ID)`, or have `AccountController` load the account and pass it in. The model's form keeps the service on domain objects, as `withoutAccount(Account)` is. |
 
 ### Gaps (not in the model)
 
@@ -89,18 +97,20 @@ numbering.
 | N15 | `withoutAccount(account): Transaction?` (abstract on Transaction, overridden by each subclass) and the account-deletion rule L8 are not in Transaction.drawio. Add the operation to the class boxes and number L8 beside T1–T8. | [[Account#Deletion]], N10 |
 | N16 | The Category class box has only `name` and no operations; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1), and the rules that "Other" can't be renamed (C2) and is always ANY (C3), held by the `name` and `type` setters. Add `type` and `requireDeletable()` to the box and number C1–C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | *(Superseded by N22/N23, 2026-12-04: `correctBalance` is gone; a correction is a balance check.)* The Account box has only `deposit` / `withdraw`; the code adds `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add it, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
-| N18 | Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`. | [[Account#Deletion]], N15 |
+| N18 | **Resolved 2026-12-13:** drawn as `AccountDeletion.delete(Account)` on the Transaction page; its signature differs (N25). ~~Transaction.drawio has no domain services; the code deletes an account through `AccountDeletion` (in the transaction module), which runs L8 over the account's transactions. Draw it as a service beside the Account and Transaction boxes, using `withoutAccount`.~~ | [[Account#Deletion]], N15 |
 | N20 | Money.drawio's Currency enum has no `minorUnits` (JPY 0, others 2) and its invariants stop at M1; the code adds M2: a Money amount has no more decimal places than its currency's minor unit (2026-10-24). Add the attribute to the enum and M2 beside M1. | [[Money]], [[Currency]] |
 | N21 | Account and Category names are trimmed and never blank (2026-10-24); neither diagram says so. Add it beside the uniqueness note and number it. | [[Invariants#Names]], N4 |
-| N23 | Neither diagram has a Balance Check: `BalanceCheck(account, balance: Money, at: Instant)`, Account `1 ── 1..*` BalanceCheck, owned by AppUser. Nor B1–B4: a check is in its account's currency; every account has one (its opening balance); balance = latest check + flow after it, a transaction at a check's time being in the check; `expected` / `adjustment` computed on read. Add the class and number B1–B4. | [[Balance Check]], [[Invariants#Balances]] |
-| N13 | AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only. | — |
+| N23 | **Mostly resolved 2026-12-13:** the AccountBalances page draws `BalanceCheck(balance, at)`, Account ◆1 ── 1..* BalanceCheck (B2 by cardinality), B1 and the derivation note. Open: number the note B3 and say a transaction at a check's time is in the check ("since then" leaves the tie open); draw B4, a check's `expected` and `adjustment` computed on read (`ReconciledBalanceCheck`); show on the AppUser page that a user owns its checks (`balance_check.user_id`, RLS). | [[Balance Check]], [[Invariants#Balances]] |
+| N13 | ~~AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only.~~ **Resolved 2026-12-13:** it shows the class name only. | — |
 
 ### Actions from this comparison
 
 1. Author: number N4, split T5 (N5), draw N11 as composition.
 2. Author: number L8 and C1 (N10); draw N15, N16 and N18.
-3. Author: redraw Account without a stored balance (N22), add Balance
-   Check and B1–B4 (N23), and drop commit / reverse (N24).
+3. Author: number B3 with its tie rule, draw B4 and the user's ownership
+   of balance checks (N23); fix the lifecycle text in
+   `raw/domain-models.md` and add `requireValid()` (N24); pick N25's
+   signature.
 4. Author: add the unstated rules N6, N8, N9, N12 if they are intended.
 5. Code: implement user deletion (G5).
 

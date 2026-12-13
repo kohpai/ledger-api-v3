@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-06
+updated: 2026-12-13
 tags: [domain, account, balance]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/BalanceCheck.kt
@@ -32,7 +32,8 @@ An account's balance is not stored. It is its latest check plus the
 transactions after it — see [[#Balance]].
 
 > [!warning] Model vs code
-> Neither diagram has a Balance Check or B1–B4. [[Model vs Code]] N23.
+> The drawio draws the check, B1 and the derivation, but not B3's tie
+> rule, B4, or that a user owns its checks. [[Model vs Code]] N23.
 
 ## Classification
 

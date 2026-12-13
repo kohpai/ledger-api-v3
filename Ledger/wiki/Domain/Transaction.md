@@ -1,7 +1,7 @@
 ---
 type: entity
 status: draft
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [domain, transaction, aggregate-root]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
@@ -75,8 +75,9 @@ The lifecycle is the heart of this entity — full detail in
 > in Transaction.drawio. [[Model vs Code]] N15.
 
 > [!warning] Model vs code
-> The author's lifecycle commits, reverses and snapshots a transaction;
-> the code has none of these, since balances are derived.
+> `raw/domain-models.md` still commits, reverses and snapshots a
+> transaction; the drawio no longer does, and the code never does, since
+> balances are derived.
 > [[Model vs Code]] N24.
 
 | Operation | Effect |

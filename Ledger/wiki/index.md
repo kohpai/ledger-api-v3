@@ -1,7 +1,7 @@
 ---
 type: index
 status: authoritative
-updated: 2026-12-04
+updated: 2026-12-13
 tags: [index]
 ---
 
@@ -55,7 +55,8 @@ documents live in `raw/` (not listed here).
 | Doc | What |
 |---|---|
 | `raw/domain-model.md` | The author's current model: overview, how to read the diagrams, snapshots, lifecycle. Embeds the three diagrams below. Compared 2026-10-12 in [[Model vs Code]]. |
-| `raw/domain-models/*.drawio` | Transaction, AppUser, Money diagrams (layers: Classes, Invariants, Code); SVG exports in `assets/`. |
+| `raw/domain-models.drawio` | The author's source of truth since 2026-12-13: pages Transaction, Money, AppUser, AccountBalances (layers: Classes, Invariants, Code). Rechecked 2026-12-13 in [[Model vs Code]]. |
+| `raw/domain-models/*.drawio` | Superseded per-diagram files (Transaction, AppUser, Money); SVG exports in `assets/`. |
 | `raw/domain-model-original.md` | The author's original hand-written model — two draw.io diagrams + a Features list. Compared 2026-09-02 in [[Model vs Code]]. |
 
 ## Questions

@@ -576,3 +576,12 @@ eventual consistency; a shared transaction is a deliberate exception
 that `BalanceCheckRepository` implements; one batched query serves lists
 and single accounts. `Account.balance(balances)` waits for a caller.
 Pages: [[Balance Check]], [[Account]], [[Invariants]].
+
+## [2026-12-13] compare | domain-models.drawio as the source of truth
+
+Rechecked against the single `raw/domain-models.drawio`. Resolved N13,
+N18, N22; N23 and N24 mostly (B3's tie rule, B4, user ownership, the
+lifecycle text left, the last deferred by the author). New N25:
+`AccountDeletion.delete(Account)` vs the code's `delete(accountId)`.
+Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]],
+[[Invariants]], [[index]].

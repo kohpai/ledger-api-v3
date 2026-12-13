@@ -1,7 +1,7 @@
 ---
 type: concept
 status: draft
-updated: 2026-12-06
+updated: 2026-12-13
 tags: [concept, invariants, rules]
 sources:
   - src/main/kotlin/org/forestware/expenseledger/domain/
@@ -14,10 +14,10 @@ Consolidated list of rules the model guarantees. Each links to where it is
 enforced and to the page that owns it. TDD means most of these have a named
 test — cited where known.
 
-Numbers follow the author's model (`raw/domain-models/*.drawio`): `M` for
-[[Money]], `T` for the Transaction diagram, `A` for [[App User]]. `B*`,
-`L*` and `C*` are wiki-only: the model states the lifecycle rules through
-its pseudo-code instead of numbering them.
+Numbers follow the author's model (`raw/domain-models.drawio`): `M` for
+[[Money]], `T` for the Transaction page, `A` for [[App User]], `B1` for
+[[Balance Check]]. B2–B4, `L*` and `C*` are wiki-only until the model
+numbers them.
 
 ## Currency consistency
 
