@@ -1,6 +1,6 @@
 package org.forestware.expenseledger.domain.transaction
 
-import org.forestware.expenseledger.domain.AccountNotFoundException
+import org.forestware.expenseledger.domain.Account
 import org.forestware.expenseledger.domain.AccountRepository
 import org.springframework.stereotype.Service
 
@@ -14,12 +14,8 @@ class AccountDeletion(
     private val accounts: AccountRepository,
     private val transactions: TransactionRepository,
 ) {
-    fun delete(accountId: Long) {
-        val account = accounts.findById(accountId).orElseThrow {
-            AccountNotFoundException(accountId)
-        }
-
-        transactions.findByAccountId(accountId).forEach { tx ->
+    fun delete(account: Account) {
+        transactions.findByAccountId(account.id!!).forEach { tx ->
             val remaining = tx.withoutAccount(account)
             if (remaining == null) {
                 transactions.delete(tx)

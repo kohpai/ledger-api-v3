@@ -2,7 +2,6 @@ package org.forestware.expenseledger.graphql
 
 import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
-import org.forestware.expenseledger.domain.AccountNotFoundException
 import org.forestware.expenseledger.domain.BlankNameException
 import org.forestware.expenseledger.domain.CurrencyMismatchException
 import org.forestware.expenseledger.domain.SubMinorUnitAmountException
@@ -24,17 +23,6 @@ class ControllerAdviser {
         builder: GraphqlErrorBuilder<*>,
     ): GraphQLError =
         ex.toGraphQLError(builder)
-
-    @GraphQlExceptionHandler
-    fun handle(
-        ex: AccountNotFoundException,
-        builder: GraphqlErrorBuilder<*>,
-    ): GraphQLError =
-        builder
-            .errorType(ErrorType.NOT_FOUND)
-            .message(ex.message)
-            .extensions(mapOf("code" to ErrorCode.RESOURCE_NOT_FOUND))
-            .build()
 
     @GraphQlExceptionHandler
     fun handle(
