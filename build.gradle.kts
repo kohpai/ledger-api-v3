@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "org.forestware"
-version = "3.1.0"
+version = "3.1.1"
 description = "ledger-api-v3"
 
 java {
