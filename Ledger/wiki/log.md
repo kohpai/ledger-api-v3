@@ -646,3 +646,10 @@ model numbers overdraft T9 too; the wiki calls it T10 for now. Pages:
 The model now numbers the overdraft rule T10, as the wiki already did:
 N29 resolved; T1–T10 match. Also restored N28's Related cell. Pages:
 [[Model vs Code]], [[Invariants]], [[Account]].
+
+## [2026-12-13] decision | what the drawio leaves out
+
+Author: N10 is resolved, since the pseudo-code and note state L8 and C1
+clearly; N8, N12 and N21 are omitted from the model by choice (the wiki
+keeps them); N9 and N23 are deferred. Pages: [[Model vs Code]],
+[[Account]], [[Invariants]].

@@ -34,7 +34,9 @@ Never edit `raw/`.
 
 For each changed concept, check the diagram against the new code:
 attributes, relationships and cardinality, numbered invariants, and
-pseudo-code. Skip discrepancies already in [[Model vs Code]]. If the
+pseudo-code. A rule the pseudo-code or a note states clearly counts as
+modelled; don't ask to number it. Skip discrepancies already in
+[[Model vs Code]], including those marked omitted or deferred. If the
 change resolves a row there, update its status.
 
 ## 4. Record

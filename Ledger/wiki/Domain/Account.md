@@ -135,10 +135,6 @@ wrong.
   "insufficient funds" failure. Reporting must handle negative balances. Locked in by
   `TransactionControllerTest.*_moreThanBalance_*`.
 
-> [!warning] Model vs code
-> The drawio models don't say a name is trimmed and never blank.
-> [[Model vs Code]] N21.
-
 ## Relationships
 
 - [[App User]] `1 ──< owns >──* ` Account.

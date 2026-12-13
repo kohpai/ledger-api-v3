@@ -121,8 +121,8 @@ Owner: [[Category]].
 |---|---|---|---|
 | — | An [[Account]] or [[Category]] name is trimmed and never blank | `String.toName()` (`Name.kt`), called by both constructors and `name` setters | `AccountTest.*Name*`, `CategoryTest.*Name*`, `*ControllerTest.*_blankName_returnsBlankName`, `*ControllerTest.*_paddedName_createsTrimmed` |
 
-A blank name is `BAD_REQUEST` / `BLANK_NAME`. Unnumbered in the model
-(see [[Model vs Code]] N21).
+A blank name is `BAD_REQUEST` / `BLANK_NAME`. The model omits this rule
+by choice ([[Model vs Code]] N21).
 
 ## Uniqueness (DB-level)
 
