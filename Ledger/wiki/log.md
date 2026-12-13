@@ -585,3 +585,10 @@ lifecycle text left, the last deferred by the author). New N25:
 `AccountDeletion.delete(Account)` vs the code's `delete(accountId)`.
 Pages: [[Model vs Code]], [[Account]], [[Balance Check]], [[Transaction]],
 [[Invariants]], [[index]].
+
+## [2026-12-13] decision | AccountDeletion takes the Account
+
+`AccountDeletion.delete(Account)` replaces `delete(accountId)`, as the
+drawio draws it; `AccountController` loads the account, and
+`AccountNotFoundException` is gone. Resolves N25. Pages:
+[[Model vs Code]], [[Account]].

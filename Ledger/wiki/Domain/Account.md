@@ -115,15 +115,12 @@ the account is replaced by what `withoutAccount(account)` returns
   balance exactly as the transfer did (L8).
 
 Its [[Balance Check]]s go with it (`ON DELETE CASCADE`). It returns the
-deleted `id`. The `AccountDeletion` domain service runs it; an unknown or
-foreign account is `AccountNotFoundException` (`RESOURCE_NOT_FOUND`). It
+deleted `id`. `AccountController` loads the account, so an unknown or
+foreign id is `RESOURCE_NOT_FOUND`, and hands it to the `AccountDeletion`
+domain service's `delete(Account)`, which runs it. It
 takes no locks: a transaction created on the account concurrently makes
 one of the two fail on the foreign key, and neither leaves a balance
 wrong.
-
-> [!warning] Model vs code
-> The drawio's `AccountDeletion.delete(Account)` takes the account; the
-> code takes its id and loads it. [[Model vs Code]] N25.
 
 ## Invariants
 
