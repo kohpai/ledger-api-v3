@@ -615,3 +615,10 @@ wiki-only. Resolved N4–N6, N11, N15, N26; N3, N20 partly. New: N27
 (Transaction ◆ Category drawn as composition), N28 (T10 missing). Pages:
 [[Model vs Code]], [[Invariants]], [[Transaction]], [[Category]],
 [[Money]], [[Transfer]], [[Multi-Currency Transfer]], [[Account]].
+
+## [2026-12-13] ingest | every transaction has a category
+
+V15 moves transactions without a category to their user's "Other"
+(creating it where missing) and makes `category_id NOT NULL`; the JPA
+mapping is `optional = false`. Resolves N3. Pages: [[Model vs Code]],
+[[Transaction]], [[Invariants]].

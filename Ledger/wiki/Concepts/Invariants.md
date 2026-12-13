@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-13
 tags: [concept, invariants, rules]
 sources:
+  - src/main/resources/db/migration/V15__require_transaction_category.sql
   - src/main/kotlin/org/forestware/expenseledger/domain/
   - src/main/resources/db/migration/V1__init.sql
 ---
@@ -145,6 +146,9 @@ these names are the only unique keys a client sets. Tests:
 - `INCOME` rows: `to_account_id NOT NULL`, no conversion columns.
 - `TRANSFER` rows: both `from_account_id` and `to_account_id` NOT NULL.
 - `type IN ('EXPENSE','INCOME','TRANSFER')`.
+- Every row has a category: `category_id NOT NULL` (`V15`; it moved rows
+  without one to their user's "Other"). Tests:
+  `RequireTransactionCategoryMigrationTest`.
 
 ## Rules that are *deliberately absent*
 

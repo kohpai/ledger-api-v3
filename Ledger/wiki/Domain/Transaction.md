@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-13
 tags: [domain, transaction, aggregate-root]
 sources:
+  - src/main/resources/db/migration/V15__require_transaction_category.sql
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/Transaction.kt
   - src/main/kotlin/org/forestware/expenseledger/domain/transaction/TransactionException.kt
   - src/test/kotlin/org/forestware/expenseledger/domain/transaction/TransactionTest.kt
@@ -51,7 +52,7 @@ the per-type `requireValid()` / `withoutAccount()` polymorphism.
 |---|---|---|
 | `id` | `Long?` | DB identity |
 | `amount` | [[Money]] | The primary amount. For a cross-currency [[Transfer]] this is the *source* amount. Settable. |
-| `category` | [[Category]] | Defaults to `DefaultCategories.OTHER`. Settable. |
+| `category` | [[Category]] | Defaults to `DefaultCategories.OTHER`. Settable. Column `category_id NOT NULL` (`V15`). |
 | `description` | `String?` | Free text, optional, no length limit. Column `description TEXT` (`V4`). Settable. |
 | `dtype` | `String?` | Read-only mirror of the `type` discriminator. |
 | `occurredAt` | `Instant` | When the money moved. Constructor argument, defaults to `Instant.now()`; any instant, past or future. Settable (back-dating). Column `occurred_at NOT NULL` (`V5`). Decides which [[Balance Check]] a transaction falls before or after. |

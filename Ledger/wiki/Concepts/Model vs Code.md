@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-13
 tags: [concept, model-vs-code, findings]
 sources:
+  - src/main/resources/db/migration/V15__require_transaction_category.sql
   - src/main/kotlin/org/forestware/expenseledger/
 ---
 
@@ -80,7 +81,7 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 | # | Topic | Model | Code | Verdict |
 |---|---|---|---|---|
 | N2 | Lifecycle state diagram *(superseded by N24, 2026-12-04)* | `create → Pending`; edits only from `Committed` | A loaded transaction starts `Committed` (`@PostLoad`); editing a `Pending` one just assigns; repeated edits stay `Edited` | Fix drafted 2026-10-18 (load entry, self-edits, in-memory note); author to copy into the model. |
-| N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; DB `category_id` is nullable | **Model resolved 2026-12-13.** Code: consider `NOT NULL`. |
+| N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; `category_id NOT NULL` (V15) | **Resolved 2026-12-13:** the model states the default; V15 moved uncategorised rows to their user's "Other" and made the column `NOT NULL`. |
 | N19 | Changing a category or description *(superseded by N24, 2026-12-04)* | `Committed → Edited : set amount / category / description / convertedAmount`; each takes a snapshot (`raw/domain-models.md`) | Setting `category` or `description` takes no snapshot and leaves a committed transaction committed: neither moves money (2026-10-19). `occurredAt` behaves the same; the model doesn't list it as an edit | Drop `category` and `description` from the edit transition and add a `Committed → Committed : set category, description, occurredAt` self-loop. No operation to add: all three are plain properties (2026-12-04). |
 | N14 | `commit()` validation *(superseded by N24, 2026-12-04)* | Pseudo-code goes straight to `snapshot?.reverseImpl()`; class box has no validation method | `commit()` first calls abstract `requireValid()` (T2–T5), because accounts are settable and the rules span fields (2026-10-18) | Add `requireValid()` to the Transaction class box and as `commit()`'s first step after the `committed` check. |
 | N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
