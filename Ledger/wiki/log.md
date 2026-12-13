@@ -600,3 +600,8 @@ L8; `CategoryController` loads the category.
 `CategoryRepository.findOther()` replaces the two lookups of "Other", and
 `DefaultCategoryNotFoundException` moves into the domain. Pages:
 [[Category]], [[Invariants]], [[Domain Model Overview]].
+
+## [2026-12-13] compare | CategoryDeletion vs domain-models.drawio
+
+The drawio has no `CategoryDeletion` beside `AccountDeletion`: new gap
+N26. Pages: [[Model vs Code]], [[Category]].

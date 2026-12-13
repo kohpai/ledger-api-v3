@@ -108,6 +108,10 @@ and hands it to the `CategoryDeletion` domain service's
 (`TransactionRepository.findLockedByCategoryOrderById`) and
 sets each one's `category`. That moves no money, so no balance changes.
 
+> [!warning] Model vs code
+> The drawio draws `AccountDeletion` but no `CategoryDeletion`.
+> [[Model vs Code]] N26.
+
 ## Invariants
 
 - One [[Transaction]] → exactly one Category (defaulting to "Other").
