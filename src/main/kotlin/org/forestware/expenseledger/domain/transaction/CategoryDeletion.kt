@@ -3,7 +3,7 @@ package org.forestware.expenseledger.domain.transaction
 import org.springframework.stereotype.Service
 
 /**
- * Deletes a category, moving its transactions to "Other" (C1). "Other"
+ * Deletes a category, moving its transactions to "Other" (C3). "Other"
  * itself can't be deleted.
  */
 @Service
