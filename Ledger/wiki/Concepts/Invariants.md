@@ -17,8 +17,8 @@ test — cited where known.
 
 Numbers follow the author's model (`raw/domain-models.drawio`): `M` for
 [[Money]], `T` for the Transaction page, `A` for [[App User]], `B1` for
-[[Balance Check]]. T10 (overdraft, N29), M2, B2–B4, `L*` and `C*` are
-wiki-only until the model numbers them.
+[[Balance Check]]. M2, B2–B4, `L*` and `C*` are wiki-only until the
+model numbers them.
 
 ## Currency consistency
 
@@ -152,8 +152,8 @@ these names are the only unique keys a client sets. Tests:
 
 ## Rules that are *deliberately absent*
 
-- **T10 — no sufficient-funds check** (T9 in the model, which numbers two
-  rules T9: [[Model vs Code]] N29). Overdraft is allowed — see [[Account]].
+- **T10 — no sufficient-funds check.** Overdraft is allowed — see
+  [[Account]].
   Tests: `TransactionControllerTest.*_moreThanBalance_*`.
 
 ## Planned — decided, not yet enforced

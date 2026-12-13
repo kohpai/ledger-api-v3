@@ -129,10 +129,10 @@ wrong.
 - Every transaction amount on it matches its currency (T2, T3, T9). See
   [[Invariants#Currency consistency]].
 - It always has a [[Balance Check]] (B2).
-- Balance may be negative (overdraft, T10; [[Model vs Code]] N29). The
-  ledger records reality even when it goes below zero — expenses entered
-  out of order, credit-like accounts, genuine overdrafts — so the API has
-  no "insufficient funds" failure. Reporting must handle negative balances. Locked in by
+- Balance may be negative (overdraft, T10). The ledger records reality
+  even when it goes below zero — expenses entered out of order,
+  credit-like accounts, genuine overdrafts — so the API has no
+  "insufficient funds" failure. Reporting must handle negative balances. Locked in by
   `TransactionControllerTest.*_moreThanBalance_*`.
 
 > [!warning] Model vs code

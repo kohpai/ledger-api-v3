@@ -640,3 +640,9 @@ resolved. Renumbered [[Invariants]]: T7→T8, T8→T9, T10→T7. New N29: the
 model numbers overdraft T9 too; the wiki calls it T10 for now. Pages:
 [[Model vs Code]], [[Invariants]], [[Transaction]], [[Account]],
 [[Money]], [[Multi-Currency Transfer]], [[Transaction Lifecycle]].
+
+## [2026-12-13] compare | overdraft renumbered T10
+
+The model now numbers the overdraft rule T10, as the wiki already did:
+N29 resolved; T1–T10 match. Also restored N28's Related cell. Pages:
+[[Model vs Code]], [[Invariants]], [[Account]].
