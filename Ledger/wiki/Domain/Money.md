@@ -84,7 +84,7 @@ closed four-currency set needs.
   would round to zero keeps one minor unit), so every row loads valid.
 - No positivity constraint. `Money(-5, USD)` is a valid value and is how
   negative balances are representable. Transaction amounts are checked
-  separately (T1/T7 in [[Invariants#Amounts]]).
+  separately (T1/T8 in [[Invariants#Amounts]]).
 
 ## Rationale
 

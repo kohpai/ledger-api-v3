@@ -631,3 +631,12 @@ N19; N24 now only asks for `requireValid()` in the boxes. [[Budgets]],
 [[Reporting]] and banking auto-record stay as roadmap (author, 2026-12-13).
 Pages: [[Model vs Code]], [[Transaction]], [[Domain Model Overview]],
 [[Open Questions]], [[Budgets]], [[Reporting]], [[index]].
+
+## [2026-12-13] compare | saved drawio: T7–T9 renumbered
+
+The model adds T7 (a converted amount is in the `to` account's currency)
+and draws Transaction → Category as a plain association: N27, N28
+resolved. Renumbered [[Invariants]]: T7→T8, T8→T9, T10→T7. New N29: the
+model numbers overdraft T9 too; the wiki calls it T10 for now. Pages:
+[[Model vs Code]], [[Invariants]], [[Transaction]], [[Account]],
+[[Money]], [[Multi-Currency Transfer]], [[Transaction Lifecycle]].

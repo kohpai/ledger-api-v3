@@ -17,8 +17,8 @@ test — cited where known.
 
 Numbers follow the author's model (`raw/domain-models.drawio`): `M` for
 [[Money]], `T` for the Transaction page, `A` for [[App User]], `B1` for
-[[Balance Check]]. T10, M2, B2–B4, `L*` and `C*` are wiki-only until the
-model numbers them.
+[[Balance Check]]. T10 (overdraft, N29), M2, B2–B4, `L*` and `C*` are
+wiki-only until the model numbers them.
 
 ## Currency consistency
 
@@ -29,14 +29,14 @@ The model never lets two different [[Currency]] values interact implicitly.
 | M1 | `Money + Money` and `Money - Money` require equal currencies | `Money.kt:31` / `:41` | `MoneyTest.plus_differentCurrencies_exceptionThrown` |
 | T2 | `Expense.amount.currency == from.currency` | `Expense.kt:29` | `TransactionTest.createExpense_differentCurrencies_exceptionThrown` |
 | T3 | `Income.amount.currency == to.currency` | `Income.kt:29` | `TransactionTest.createIncome_differentCurrencies_exceptionThrown` |
-| T8 | `Transfer.amount.currency == from.currency` | `Transfer.kt:56` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
-| T10 | Cross-currency `Transfer`: `convertedAmount.currency == to.currency` (wiki-only, [[Model vs Code]] N28) | `Transfer.kt:69` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| T7 | Cross-currency `Transfer`: `convertedAmount.currency == to.currency` | `Transfer.kt:69` | `TransactionTest.createTransfer_differentCurrenciesToAccount_exceptionThrown` |
+| T9 | `Transfer.amount.currency == from.currency` | `Transfer.kt:56` | `TransactionTest.createTransfer_differentCurrenciesFromAccount_exceptionThrown` |
 | B1 | A [[Balance Check]]'s `balance` is in its account's currency | `BalanceCheck.kt:42` | `BalanceCheckTest.create_differentCurrency_exceptionThrown`, `AccountControllerTest.patchAccount_balanceInOtherCurrency_returnsCurrencyMismatch` |
 
-T2–T8 and T10 are checked by each subclass's `requireValid()`, at construction and
+T2–T9 are checked by each subclass's `requireValid()`, at construction and
 at the end of every patch, not in setters: a patch can change an amount
 and an account together (`*Test.requireValid_*`). Violations throw
-`CurrencyMismatchException` (or `TransferException` for T4–T7 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
+`CurrencyMismatchException` (or `TransferException` for T4–T6 and T8 below). Owner pages: [[Money]], [[Account]], [[Multi-Currency Transfer]].
 
 ## Transfer well-formedness
 
@@ -72,12 +72,12 @@ balance, so there is nothing to apply twice or undo.
 |---|---|---|---|
 | M2 | A [[Money]] amount has at most its [[Currency]]'s `minorUnits` decimal places (trailing zeros ignored) | `Money` init | `MoneyTest.init_subMinorUnitAmount_exceptionThrown`, `MoneyTest.init_fractionalJpy_exceptionThrown`, `TransactionControllerTest.*_subMinorUnit*`, `AccountControllerTest.*_subMinorUnitBalance_*` |
 | T1 | A [[Transaction]] `amount` must be **strictly `> 0`** (create and set) | `requirePositive` in `Transaction.kt` | `TransactionTest.create*_nonPositiveAmount_exceptionThrown`, `*Test.setAmount_nonPositiveAmount_*` |
-| T7 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `requirePositive` in the `convertedAmount` setter and `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
+| T8 | `Transfer.convertedAmount`, when present, must be **`> 0`** | `requirePositive` in the `convertedAmount` setter and `Transfer.requireValidConvertedAmount` | `TransactionTest.createTransfer_nonPositiveConvertedAmount_exceptionThrown`, `TransferTest.setConvertedAmount_nonPositive_*` |
 
 M2 covers every [[Money]]: balances, amounts, converted amounts. It is
 `BAD_REQUEST` / `SUB_MINOR_UNIT_AMOUNT`.
 
-T1 and T7 are on **transaction amounts**, not on [[Money]]: balances can go
+T1 and T8 are on **transaction amounts**, not on [[Money]]: balances can go
 negative (overdraft, see [[Account]]), so `Money` stays sign-agnostic. It
 lives in the domain rather than the GraphQL controllers so every caller is
 covered.
@@ -152,7 +152,8 @@ these names are the only unique keys a client sets. Tests:
 
 ## Rules that are *deliberately absent*
 
-- **T9 — no sufficient-funds check.** Overdraft is allowed — see [[Account]].
+- **T10 — no sufficient-funds check** (T9 in the model, which numbers two
+  rules T9: [[Model vs Code]] N29). Overdraft is allowed — see [[Account]].
   Tests: `TransactionControllerTest.*_moreThanBalance_*`.
 
 ## Planned — decided, not yet enforced

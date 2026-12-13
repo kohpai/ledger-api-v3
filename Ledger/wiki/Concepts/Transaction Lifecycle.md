@@ -21,10 +21,10 @@ after it, so saving, patching or deleting a row is all it takes for every
 balance to follow. There is no commit / reverse step and no in-memory
 state beyond the fields.
 
-- **Construction** validates (T1–T8 and T10 in [[Invariants]]) and moves nothing.
+- **Construction** validates (T1–T9 in [[Invariants]]) and moves nothing.
 - **Setters** check what one value can: `amount` and `convertedAmount`
   must be positive.
-- **`requireValid()`** checks the rules that span fields (T2–T8, T10). It runs
+- **`requireValid()`** checks the rules that span fields (T2–T9). It runs
   at construction and at the end of every patch.
 - **`occurredAt`** is a constructor argument (default `Instant.now()`)
   and settable. Dating a transaction before its account's latest check

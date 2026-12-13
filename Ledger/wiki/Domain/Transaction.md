@@ -66,11 +66,6 @@ The lifecycle is the heart of this entity — full detail in
 [[Transaction Lifecycle]].
 
 > [!warning] Model vs code
-> The drawio draws Transaction ◆ Category as composition; a transaction
-> only references its category, and outlives it in "Other".
-> [[Model vs Code]] N27.
-
-> [!warning] Model vs code
 > The drawio's Transaction boxes lack `requireValid()`.
 > [[Model vs Code]] N24.
 
@@ -79,17 +74,17 @@ The lifecycle is the heart of this entity — full detail in
 | constructor | Validate. |
 | setters | Check what one value can (positive amounts). |
 | `withoutAccount(account)` *(abstract)* | What remains once `account` is deleted: itself, a replacement on the account it keeps, or `null`. The replacement moves the kept account's balance as this one did (L8). Used by [[Account#Deletion]]. |
-| `requireValid()` *(abstract)* | Subclass cross-field rules (T2–T8, T10); run by `init` and at the end of every patch. |
+| `requireValid()` *(abstract)* | Subclass cross-field rules (T2–T9); run by `init` and at the end of every patch. |
 
 `TransactionException` is the base; `TransferException` extends it for
 [[Transfer]]-specific construction errors and `NonPositiveAmountException`
-for rules T1/T7.
+for rules T1/T8.
 
 ## Invariants
 
 - **Currency match.** `amount.currency` equals the relevant [[Account]]
   currency, checked in `init` and `requireValid()`.
-- **Positive amounts.** `amount > 0` on create and set (T1, T7).
+- **Positive amounts.** `amount > 0` on create and set (T1, T8).
 - See [[Invariants]] for the consolidated list.
 
 ## Relationships

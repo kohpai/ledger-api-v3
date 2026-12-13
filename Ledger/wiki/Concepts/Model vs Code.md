@@ -53,9 +53,8 @@ Compared 2026-10-12, rechecked 2026-12-13.
 Transaction invariants T1–T9 (one rule each), numbers A2–A4, draws
 ownership as composition, and adds `withoutAccount`, `CategoryDeletion`,
 `minorUnits` and the "Other" default. Resolved: N4–N6, N11, N13, N15,
-N18, N22, N24's state machine, N25, N26. Still open: `requireValid()`
-(N24), two new findings (N27 Transaction ◆ Category, N28 the converted
-amount's currency lost in the split), B3's tie rule and B4, M2, C1–C3, L8
+N18, N22, N24's state machine, N25–N28. Still open: two rules numbered
+T9 (N29), `requireValid()` (N24), B3's tie rule and B4, M2, C1–C3, L8
 and the unstated rules. [[Invariants]] uses the model's numbering.
 
 ### Agreements (model ≡ code ≡ wiki)
@@ -64,7 +63,7 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 |---|---|
 | Money class, Currency enum USD(2), THB(2), EUR(2), JPY(0) with `minorUnits` | [[Money]], [[Currency]] |
 | Account, Category, Transaction → Expense / Income / Transfer, `convertedAmount: Money?` | Identical structure |
-| M1, T1–T9, A1–A4, B1 | Same numbers in [[Invariants]] (renumbered 2026-12-13) |
+| M1, T1–T9, A1–A4, B1 | Same numbers in [[Invariants]] (renumbered 2026-12-13); the overdraft T9 is T10 in the wiki (N29) |
 | Transaction → Category `* → 1`, default `category = Other` | `Transaction.category` defaults to "Other" |
 | `withoutAccount(Account): Transaction?` and its pseudo-code per subclass | `Expense.kt`, `Income.kt`, `Transfer.kt`, verbatim |
 | `CategoryDeletion.delete(Category)`: not "Other", then move its transactions to "Other" | `CategoryDeletion.kt` (C1) |
@@ -82,23 +81,23 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 |---|---|---|---|---|
 | N3 | Transaction → Category | `* → 1`, `category = Other` | Defaults to "Other"; `category_id NOT NULL` (V15) | **Resolved 2026-12-13:** the model states the default; V15 moved uncategorised rows to their user's "Other" and made the column `NOT NULL`. |
 | N22 | Account balance | Both diagrams' Account box: `balance: Money`, `deposit(Money)`, `withdraw(Money)`; T1 "an account accepts deposits and withdrawals only in its own currency" | Account holds `name` and `currency` only; the balance is derived on read from its latest [[Balance Check]] plus the flow after it (author's decision, 2026-12-04). No operation adds or removes money; V13 dropped the column | **Resolved 2026-12-13:** the Account box holds `name` and `currency`, T1 is gone, and the derived balance is a note beside `findBalances`. |
-| N24 | Transaction lifecycle | Transaction boxes have no validation method | No state machine: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Subclasses implement `requireValid()` (T2–T8, T10), run at construction and after a patch | **Mostly resolved 2026-12-13:** the drawio has no commit / reverse, snapshots or Pending / Committed / Edited states. Open: add `requireValid()` to the boxes. |
+| N24 | Transaction lifecycle | Transaction boxes have no validation method | No state machine: a transaction writes no balance, so saving, patching or deleting the row is the whole lifecycle. Subclasses implement `requireValid()` (T2–T9), run at construction and after a patch | **Mostly resolved 2026-12-13:** the drawio has no commit / reverse, snapshots or Pending / Committed / Edited states. Open: add `requireValid()` to the boxes. |
 | N25 | `AccountDeletion` signature | `delete(Account): Unit` | `delete(account: Account)`; `AccountController` loads it, so an unknown or foreign id is `ResourceNotFoundException` | **Resolved 2026-12-13:** the code follows the model: the service works on domain objects, as `withoutAccount(Account)` does. ~~Code took `delete(accountId: Long)` and loaded the account itself.~~ |
-| N27 | Transaction → Category ownership | Filled diamond at Category: a category is composed of its transactions, so deleting it would delete them | A transaction only references its category; deleting one moves its transactions to "Other" (C1), which `CategoryDeletion` beside it draws | Draw a plain association `* → 1` (keeping `category = Other`). Composition belongs to AppUser, which the AppUser page already draws. |
+| N27 | Transaction → Category ownership | Filled diamond at Category: a category is composed of its transactions, so deleting it would delete them | A transaction only references its category; deleting one moves its transactions to "Other" (C1), which `CategoryDeletion` beside it draws | **Resolved 2026-12-13:** drawn as a plain association `* → 1`, `category = Other`. |
 
 ### Gaps (not in the model)
 
 | # | Missing rule / clarification | Related |
 |---|---|---|
 | N4 | ~~Account / Category name uniqueness has no number and doesn't say it ignores case.~~ **Resolved 2026-12-13:** A3, A4. | [[Invariants#Uniqueness (DB-level)]] |
-| N5 | ~~T4's second sentence repeats part of T5; T5 holds three rules.~~ **Resolved 2026-12-13:** one rule per number, T1–T9; but see N28. | [[Invariants]] |
+| N5 | ~~T4's second sentence repeats part of T5; T5 holds three rules.~~ **Resolved 2026-12-13:** one rule per number, T1–T9; but see N29. | [[Invariants]] |
 | N6 | ~~`providerUserId` is unique.~~ **Resolved 2026-12-13:** A2. | [[App User]] |
 | N7 | ~~W1 — concurrent balance changes never lose an update.~~ **Resolved 2026-12-04:** no balance is written, so there is nothing to lose; W1 is gone. | [[Invariants#Concurrency]] |
 | N8 | A transaction's accounts and category belong to the transaction's user. Holds only because RLS hides other rows; no constraint. | [[Tenant Isolation]] |
 | N9 | Every initialised user has the default categories, including "Other". | [[Category]], I1 |
 | N10 | Deleting a referenced Account / Category (and "Other"): **decided 2026-10-18:** L8 for accounts, C1 for categories. The model now draws both as pseudo-code and a note (2026-12-13) but numbers neither. Number them. | G4 |
 | N11 | ~~"owns" arrows are dashed (dependency); draw as composition.~~ **Resolved 2026-12-13:** composition. | G5 |
-| N12 | Money is sign-agnostic (T1/T9 depend on it) and equality ignores scale. | [[Money]], D2a |
+| N12 | Money is sign-agnostic (T1/T10 depend on it) and equality ignores scale. | [[Money]], D2a |
 | N15 | ~~`withoutAccount(account): Transaction?` is not in the Transaction boxes.~~ **Resolved 2026-12-13:** drawn with each subclass's pseudo-code. L8's number moves to N10. | [[Account#Deletion]], N10 |
 | N16 | The Category class box has only `name`; the code adds `type: CategoryType` (ANY/EXPENSE/INCOME/TRANSFER, a picker hint), `requireDeletable()` ("Other" can't be deleted, C1, now a note on `CategoryDeletion`), and the rules that "Other" can't be renamed (C2) and is always ANY (C3), held by the `name` and `type` setters. Add `type` and `requireDeletable()` to the box and number C1–C3. | [[Category#Deletion]], [[Category#Patching]], N10 |
 | N17 | *(Superseded by N22/N23, 2026-12-04: `correctBalance` is gone; a correction is a balance check.)* The Account box has only `deposit` / `withdraw`; the code adds `correctBalance(Money)`, which overwrites the balance in the account's currency without a transaction. Add it, and state that a balance is opening + history only until a correction. | [[Account#Patching]] |
@@ -107,13 +106,13 @@ and the unstated rules. [[Invariants]] uses the model's numbering.
 | N21 | Account and Category names are trimmed and never blank (2026-10-24); neither diagram says so. Add it beside the uniqueness note and number it. | [[Invariants#Names]], N4 |
 | N23 | **Mostly resolved 2026-12-13:** the AccountBalances page draws `BalanceCheck(balance, at)`, Account ◆1 ── 1..* BalanceCheck (B2 by cardinality), B1 and the derivation note. Open: number the note B3 and say a transaction at a check's time is in the check ("since then" leaves the tie open); draw B4, a check's `expected` and `adjustment` computed on read (`ReconciledBalanceCheck`); show on the AppUser page that a user owns its checks (`balance_check.user_id`, RLS). | [[Balance Check]], [[Invariants#Balances]] |
 | N26 | **Resolved 2026-12-13:** drawn as `CategoryDeletion.delete(Category)` with its rule as a note. ~~The Transaction page draws `AccountDeletion` but no `CategoryDeletion`; the code deletes a category through `CategoryDeletion.delete(Category): Unit` (in the transaction module), which runs C1 using `Category.requireDeletable()` and `CategoryRepository.findOther()` (2026-12-13). Draw it beside `AccountDeletion`.~~ | [[Category#Deletion]], N10, N16 |
-| N28 | Splitting the old T4 dropped its second sentence: a cross-currency transfer's converted amount is in the `to` account's currency. T6 requires the converted amount but no rule says its currency. The code enforces it (`Transfer.requireValidConvertedAmount`, `CurrencyMismatchException`); the wiki calls it T10 until the model numbers it. Add it as T10. | [[Invariants#Currency consistency]], [[Multi-Currency Transfer]] |
+| N28 | **Resolved 2026-12-13:** T7, "if exists, the convertedAmount is in the same currency as the `to` account". ~~Splitting the old T4 dropped its second sentence: a cross-currency transfer's converted amount is in the `to` account's currency. T6 requires the converted amount but no rule says its currency. The code enforces it (`Transfer.requireValidConvertedAmount`, `CurrencyMismatchException`); the wiki calls it T10 until the model numbers it. Add it as T10.~~ |
+| N29 | Two invariants are numbered T9: "a transfer's amount is in the `from` account's currency" and "an account balance may go negative" (overdraft). The wiki keeps T9 for the transfer's amount, next to T7 and T8 on the Transfer, and calls the overdraft rule T10 until the model renumbers it. Renumber the overdraft rule T10. | [[Invariants]], [[Account]] | [[Invariants#Currency consistency]], [[Multi-Currency Transfer]] |
 | N13 | ~~AppUser diagram repeats Transaction's attributes; the copy can drift. Show the class name only.~~ **Resolved 2026-12-13:** it shows the class name only. | — |
 
 ### Actions from this comparison
 
-1. Author: draw Transaction → Category as a plain association (N27); add
-   the converted amount's currency as T10 (N28).
+1. Author: renumber the overdraft rule T10 (N29).
 2. Author: number L8 and C1 (N10); draw N16 (`type`, C2, C3); add M2
    (N20).
 3. Author: number B3 with its tie rule, draw B4 and the user's ownership
