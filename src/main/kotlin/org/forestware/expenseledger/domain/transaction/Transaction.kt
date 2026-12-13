@@ -49,7 +49,7 @@ abstract class Transaction(
             field = requirePositive(value)
         }
 
-    @ManyToOne
+    @ManyToOne(optional = false)
     var category: Category = category
 
     var description: String? = description
