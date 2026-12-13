@@ -7,13 +7,7 @@ import org.springframework.test.context.ContextConfiguration
 
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    // Set here (not just application-test.yaml) because Spring Cloud
-    // Vault's config-data import runs while resolving application.yaml,
-    // before profile-specific YAML documents are guaranteed to be bound.
-    properties = ["spring.cloud.vault.enabled=false"],
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureHttpGraphQlTester
 @ContextConfiguration(initializers = [PostgresContainerInitializer::class])
 @ActiveProfiles("test")
