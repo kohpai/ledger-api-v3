@@ -3,7 +3,6 @@ package org.forestware.expenseledger.graphql
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryRepository
 import org.forestware.expenseledger.domain.transaction.CategoryType
-import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.TransactionRepository
 import org.springframework.data.domain.Slice
 import org.springframework.data.repository.findByIdOrNull
@@ -70,12 +69,7 @@ class CategoryController(
         }
         category.requireDeletable()
 
-        val none = categoryRepository
-            .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
-                DefaultCategoryNotFoundException(
-                    "Default category Other not found",
-                )
-            }
+        val none = categoryRepository.findOther()
         transactionRepository.findLockedByCategoryOrderById(category)
             .forEach { it.category = none }
         categoryRepository.delete(category)

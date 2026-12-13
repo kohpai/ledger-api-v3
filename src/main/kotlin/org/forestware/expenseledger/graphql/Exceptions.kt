@@ -60,13 +60,6 @@ class TooFewRowsException(message: String) :
         message,
     )
 
-class DefaultCategoryNotFoundException(message: String) :
-    ExpenseLedgerException(
-        ErrorType.INTERNAL_ERROR,
-        ErrorCode.CATEGORY_DEFAULTS_NOT_FOUND,
-        message,
-    )
-
 class InvalidDateTimeException(message: String) :
     ExpenseLedgerException(
         ErrorType.BAD_REQUEST,

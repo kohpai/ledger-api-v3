@@ -6,7 +6,6 @@ import org.forestware.expenseledger.domain.AccountRepository
 import org.forestware.expenseledger.domain.Money
 import org.forestware.expenseledger.domain.transaction.Category
 import org.forestware.expenseledger.domain.transaction.CategoryRepository
-import org.forestware.expenseledger.domain.transaction.DefaultCategories
 import org.forestware.expenseledger.domain.transaction.Expense
 import org.forestware.expenseledger.domain.transaction.ExpenseRepository
 import org.forestware.expenseledger.domain.transaction.Income
@@ -248,12 +247,7 @@ class TransactionController(
 
     private fun getCategory(categoryId: Long?): Category {
         if (categoryId == null) {
-            return categoryRepository
-                .findCategoryByName(DefaultCategories.OTHER.name).orElseThrow {
-                    DefaultCategoryNotFoundException(
-                        "Default category Other not found",
-                    )
-                }
+            return categoryRepository.findOther()
         }
 
         return categoryRepository.findById(categoryId).orElseThrow {
